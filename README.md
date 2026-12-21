@@ -22,14 +22,14 @@
 
 ![动态交互与多表情切换实机预览](docs/images/live2d-demo.webp)
 
-- 上图为实时渲染循环动图，依次展示转头联动、发束物理回摆、口播张嘴及 `curious → think → wink → softsmile → smile` 多表情过渡。
-- [▶ 下载 / 观看带声实机演示视频（MP4，含 Stage A 原生疑问句 AI 合成配音，647 KB）](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/live2d-showcase.mp4)（本地路径：[docs/media/live2d-showcase.mp4](docs/media/live2d-showcase.mp4)）。
+- 上图为 **25 fps** 实时渲染无缝循环动图（50 Hz 物理子步积分），依次展示转头联动、发束物理回摆、真实语音包络口型同步及 `softsmile → curious → think → wink → smile → softsmile` 平滑表情渐变。
+- [▶ 下载 / 观看带声实机演示视频（MP4，25 fps，含 Stage A 原生疑问句 AI 合成配音与同步口型，1.4 MB）](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/live2d-showcase.mp4)（本地路径：[docs/media/live2d-showcase.mp4](docs/media/live2d-showcase.mp4)）。
 
 ### 控制台界面与伴唱话筒
 
-![Amadeus 控制台、心情栏与 24 表情面板](docs/images/studio-ui.webp)
+![灰泽满控制台、心情栏与 24 表情面板](docs/images/studio-ui.webp)
 
-右侧为 Amadeus 对话与状态面板：顶部展示实时音频波形、`♪ 翻唱` 歌单入口、`心情` 状态栏（`心情不错 · 68` / `答应率 85%` / `炸毛` / `心情答应`），下方为 24 组可组合表情按钮。
+右侧为灰泽满对话与状态面板：顶部展示实时音频波形、`♪ 翻唱` 歌单入口、`心情` 状态栏（`心情不错 · 68` / `答应率 85%` / `炸毛` / `心情答应`），下方为 24 组可组合表情按钮。
 
 ![伴唱模式录音室电容话筒挂件](docs/images/singing-mic.webp)
 
