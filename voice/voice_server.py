@@ -1,13 +1,9 @@
 # -*- coding: utf-8 -*-
 """Local voice bridge for the Hazel Live2D page.
 
-Default backend: GPT-SoVITS v5Dev 6-step Midpoint RK2 (native v5dev e4 + deep GPT e8,
-cfg=1.25 stop=0.80, cut5/0.16s, FlashAttention-2 + B=2 batch CFG + ref cache,
-48 kHz zero-phase studio_natural post-processing).
-Rollback backends: pass `--version v5turbo` (studio_df3_20) or `--version v2`.
-
+GPT-SoVITS v5Dev, Midpoint RK2 with 8 steps. See model/sovits_info.json.
 Run with the GPT-SoVITS venv:
-  D:\LLM_test\amadeus\.venv-sovits\Scripts\python.exe voice_server.py
+  python voice/voice_server.py
 The server binds to 127.0.0.1:8766:
   GET  /health
   POST /tts  {text|input, rate?} -> audio/wav
@@ -20,13 +16,13 @@ HERE = Path(__file__).resolve().parent
 CACHE_DIR = HERE / "cache"
 CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
-AMADEUS_TOOLS = Path(r"D:\LLM_test\amadeus\tools")
-SOVITS_REPO = AMADEUS_TOOLS / "sovits" / "GPT-SoVITS"
-V5_TRIAL_DIR = Path(r"D:\AI_Generated\hazel_gptsovits_20261215\v5_trial")
+AMADEUS_TOOLS = HERE
+SOVITS_REPO = Path(os.environ.get("HZM_GSV_ROOT", HERE.parent / "local" / "GPT-SoVITS")).resolve()
+V5_TRIAL_DIR = HERE
 REF_AUDIO = HERE / "model" / "hazel_ref.wav"
 REF_TEXT = "上班唯一工作内容就是AI聊天，然后把老板的话转发给他吧。"
 LABEL = "AI-generated synthetic voice; not a real recording of the speaker"
-DEFAULT_MODEL_LABEL = "灰泽满 GPT-SoVITS v5Dev · 去电音自然快版 (Midpoint6)"
+DEFAULT_MODEL_LABEL = "灰泽满 GPT-SoVITS v5Dev · 纯干声原生表达版 (Midpoint8)"
 V2_POSTPROCESS_ID = "hazel_v2_clarity_1"
 V2_POSTPROCESS = {
     "type": "equalizer",
@@ -728,7 +724,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8766)
     ap.add_argument("--device", default="cuda", choices=("cuda", "cpu"))
-    ap.add_argument("--version", default="v5dev", choices=("v5dev", "v5turbo", "v2", "v2Pro", "v2ProPlus"))
+    ap.add_argument("--version", default="v5dev", choices=("v5dev",))
     ap.add_argument("--top-k", type=int, default=13)
     ap.add_argument("--top-p", type=float, default=0.87)
     ap.add_argument("--temperature", type=float, default=0.78)

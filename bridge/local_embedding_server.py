@@ -4,7 +4,7 @@
 Hzm-AI-Bot 原本把 ZHIPU_API_KEY 指向智谱 embedding-3（2048 维）。
 本地模式用已下载的 BAAI/bge-small-zh-v1.5（512 维）替代，端口 8090。
 需要带 fastembed + onnxruntime + numpy 的 Python 环境（本机是
-D:\\LLM_test\\amadeus\\.venv）。
+local/bot-env）。
 
 接口：
     GET  /health          {"ok": true, ...}
@@ -15,6 +15,7 @@ D:\\LLM_test\\amadeus\\.venv）。
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 import json
 import sys
 import threading
@@ -28,7 +29,7 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 DEFAULT_MODEL = "BAAI/bge-small-zh-v1.5"
-DEFAULT_CACHE_DIR = r"D:\LLM_test\amadeus\data\models"
+DEFAULT_CACHE_DIR = str(Path(__file__).resolve().parent.parent / "local" / "models")
 MAX_INPUTS = 256
 MAX_TEXT_CHARS = 12000
 
@@ -148,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as e:
         print(f"[x] 缺少 fastembed/onnxruntime：{e}")
         print("    请用已安装依赖的 Python 启动，例如：")
-        print(r"    D:\LLM_test\amadeus\.venv\Scripts\python.exe local_embedding_server.py")
+        print(r"    local\bot-env\Scripts\python.exe bridge\local_embedding_server.py")
         return 2
 
     try:

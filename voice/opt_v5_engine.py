@@ -33,8 +33,7 @@ import soundfile as sf
 
 ROOT = Path(__file__).resolve().parent
 MODEL_ROOT = ROOT.parent
-V5_SOURCE = MODEL_ROOT / "GPT-SoVITS-04a44eb977586645f33594b72af13a035a2056c6"
-OLD_TOOLS = Path("D:/LLM_test/amadeus/tools")
+V5_SOURCE = Path(os.environ.get("HZM_GSV_ROOT", MODEL_ROOT / "local" / "GPT-SoVITS")).resolve()
 CUDA_UNUSED_CACHE_LIMIT = 512 * 1024 * 1024
 
 TEXTS = (
@@ -46,7 +45,7 @@ WARMUP = "准备好了，我们开始吧。"
 
 
 def read_profile():
-    model = Path.home() / "Amadues/proj/hazel-live2d/voice/model"
+    model = ROOT / "model"
     profile = json.loads((model / "sovits_info.json").read_text(encoding="utf-8"))
     return model / profile["reference_audio"], profile["reference_text"], profile["sampling"]
 
@@ -390,8 +389,8 @@ def load_opt_v5(
     sampling = dict(sampling)
     sampling.update(sampling_override or {})
 
-    sys.path.insert(0, str(OLD_TOOLS))
-    from sovits_say import _patch_torchaudio_io, _prepare_nltk
+    from audio_compat import _patch_torchaudio_io, _prepare_nltk, prepare_inference
+    prepare_inference()
 
     _prepare_nltk()
     _patch_torchaudio_io()

@@ -1,0 +1,268 @@
+'use strict';
+
+(() => {
+  const api=window.desktopPet, model=window.petModel;
+  const portrait=document.getElementById('portrait'),field=document.getElementById('input');
+  const inputBox=document.getElementById('composer'),message=document.getElementById('message');
+  const view=document.getElementById('live2d-canvas');
+  const prompt=field.placeholder;
+  const matte=document.createElement('canvas');
+  const brush=matte.getContext('2d',{willReadFrequently:true});
+  let silhouette=null,lastMask=-Infinity,prevHit=null,drag=false;
+  let cursor={x:0,y:0},lastFrame=-Infinity,isReady=false,tracking=true,voiceOn=false;
+  let busy=false,composition=false,compositionEnd=-Infinity,timer,version=0,playback=0;
+  let note=null,currentAudio=null,audioUrl='';
+
+  let quality='balanced',reporting=false,notice='',frameCount=0,rateTime=0,fps=0;
+  function report(){
+    if(reporting)api.status({...model.report(),fps,busy,notice});
+  }
+  function resize(){
+    const w=portrait.clientWidth,h=portrait.clientHeight;
+    if(!w||!h)return;
+    const dpr=window.devicePixelRatio||1;
+    const density=quality==='detail'?Math.min(2.3,Math.max(1.85,dpr),1820/h):
+      quality==='eco'?Math.min(1.1,570/h):Math.min(1.60,Math.max(1.4,dpr),850/h);
+    view.width=Math.round(w*density);view.height=Math.round(h*density);
+    matte.width=Math.max(1,Math.ceil(w*.39));matte.height=Math.max(1,Math.ceil(h*.39));
+    silhouette=null;lastMask=-Infinity;
+  }
+  function hitTest(x,y){
+    const r=inputBox.getBoundingClientRect();
+    if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)return true;
+    if(!silhouette||x<0||y<0||x>=portrait.clientWidth||y>=portrait.clientHeight-3)return false;
+    const px=Math.floor(x*matte.width/portrait.clientWidth);
+    const py=Math.floor(y*matte.height/portrait.clientHeight);
+    const i=4*(py*matte.width+px);
+    return silhouette[i+3]>30;
+  }
+  function updateHit(){
+    const hit=drag||hitTest(cursor.x,cursor.y);
+    if(prevHit!==hit){prevHit=hit;api.hit(hit);}
+  }
+  function point({x,y}){
+    if(!Number.isFinite(x)||!Number.isFinite(y))return;
+    cursor={x,y};
+    const w=portrait.clientWidth,h=portrait.clientHeight;
+    const dx=(x-w*.50)/Math.max(w*.98,290),dy=(h*.401-y)/Math.max(h*.97,320);
+    model.aim(tracking&&!drag?Math.tanh(dx):0,tracking&&!drag?Math.tanh(dy):0);
+    updateHit();
+  }
+  let probe=null;
+  function draw(time){
+    if(time-lastFrame>1000/(quality==='eco'?30:60)-1.4){
+      const dt=Math.min(.06,(time-lastFrame)/1000);
+      lastFrame=time;
+      model.draw(time,dt);
+      if(reporting){
+        frameCount++;
+        if(time-rateTime>=750){
+          fps=Math.round(frameCount*1000/(time-rateTime));
+          frameCount=0;rateTime=time;report();
+        }
+      }
+      if(probe&&time>probe.start){
+        if(probe.previous)probe.frames.push(time-probe.previous);
+        else probe.first=time;
+        probe.previous=time;
+        probe.smiling||=model.isSmiling?.()||false;
+        if(time-probe.first>5000&&probe.frames.length){
+          const sorted=probe.frames.sort((a,b)=>a-b);
+          api.metrics({fps:Math.round(10000*sorted.length/(time-probe.first))/10,
+            p95:Math.round(sorted[Math.floor(.95*sorted.length)]),smiling:probe.smiling,
+            visible:document.visibilityState==='visible',backend:model.backend?.()});
+          probe=null;
+        }
+      }
+      // Snapshot only this canvas while its WebGL buffer is valid. Small
+      // transient alpha map, never a capture of the underlying screen.
+      const inside=cursor.x>=0&&cursor.y>=0&&cursor.x<innerWidth&&cursor.y<innerHeight;
+      if(!silhouette||(!drag&&inside&&time-lastMask>110)){
+        brush.clearRect(0,0,matte.width,matte.height);
+        brush.drawImage(view,0,0,matte.width,matte.height);
+        silhouette=brush.getImageData(0,0,matte.width,matte.height).data;
+        lastMask=time;updateHit();
+      }
+      if(!isReady){
+        isReady=true;document.body.classList.add('loaded');
+        api.ready({expressions:model.expressions,optical:true});
+      }
+    }
+    requestAnimationFrame(draw);
+  }
+  function release(){
+    if(!drag)return;
+    drag=false;portrait.classList.remove('grab');api.drag(false);updateHit();
+  }
+  portrait.addEventListener('pointerdown',e=>{
+    if(e.button!==0||!hitTest(e.clientX,e.clientY))return;
+    drag=true;portrait.classList.add('grab');
+    portrait.setPointerCapture(e.pointerId);api.drag(true);
+  });
+  for(const type of ['lostpointercapture','pointerup','pointercancel'])portrait.addEventListener(type,release);
+  window.addEventListener('blur',release);
+  portrait.addEventListener('dblclick',e=>{if(e.button===0){release();api.panel();}});
+  portrait.addEventListener('contextmenu',e=>{e.preventDefault();release();api.menu();});
+
+  function hideMessage(){
+    clearTimeout(timer);
+    inputBox.classList.remove('reply');
+    message.hidden=true;
+    message.textContent='';
+    updateHit();
+  }
+  function showMessage(){
+    if(!note||composition)return;
+    if(field.value&&document.activeElement===field){
+      inputBox.classList.add('pending');
+      field.title='有新回复，按 Esc 暂时收起草稿查看';
+      return;
+    }
+    inputBox.classList.remove('pending');field.removeAttribute('title');
+    const {text,kind}=note;
+    if(kind!=='busy')note=null;
+    clearTimeout(timer);message.className=kind;
+    message.textContent=text;message.hidden=false;inputBox.classList.add('reply');
+    message.scrollTop=0;
+    if(kind!=='busy')timer=setTimeout(hideMessage,Math.min(80000,Math.max(6500,text.length*250)));
+    updateHit();
+  }
+  function notify(text,kind='answer'){
+    note={text,kind};showMessage();
+  }
+  function stopSound(){
+    playback++;
+    if(currentAudio){currentAudio.pause();currentAudio=null;}
+    if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl='';}
+    model.stop();
+  }
+  message.addEventListener('click',()=>{
+    if(window.getSelection()?.toString())return;
+    hideMessage();field.focus();
+  });
+  field.addEventListener('compositionstart',()=>{composition=true;hideMessage();});
+  field.addEventListener('compositionend',()=>{
+    composition=false;compositionEnd=performance.now();
+    if(note)showMessage();
+  });
+  field.addEventListener('blur',()=>{if(note&&!composition)showMessage();});
+  field.addEventListener('input',()=>{
+    hideMessage();
+    field.placeholder=prompt;
+    if(note&&!composition)showMessage();
+  });
+  field.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&!composition&&!e.isComposing){
+      if(note?.kind==='busy')note=null;
+      hideMessage();field.blur();return;
+    }
+    if(e.key==='Enter'&&(e.repeat||e.isComposing||e.keyCode===229||composition||performance.now()-compositionEnd<60)){
+      if(!composition&&!e.isComposing)e.preventDefault();
+      return;
+    }
+    if(!message.hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key.length===1)hideMessage();
+  });
+  async function speak(reply,turn){
+    const own=playback;
+    try{
+      const response=await api.voice({text:reply.text,emotion:reply.voice});
+      if(turn!==version||own!==playback||!voiceOn||!response?.audio)return;
+      stopSound();
+      audioUrl=URL.createObjectURL(new Blob([response.audio],{type:'audio/wav'}));
+      currentAudio=new Audio(audioUrl);
+      const audio=currentAudio;
+      audio.onended=audio.onerror=()=>{if(currentAudio===audio)stopSound();};
+      try{
+        await audio.play();
+        if(currentAudio===audio)model.say(reply,'neutral',audio);
+      }catch(_){if(currentAudio===audio)stopSound();}
+    }catch(_){/* Text stays visible when optional audio is unavailable. */}
+  }
+  function failed(text,reason){
+    model.expression('neutral');
+    hideMessage();note=null;
+    if(!field.value&&!composition){
+      notify(reason,'error');
+      field.value=text;
+      field.setSelectionRange(text.length,text.length);
+    }else notify(reason,'error');
+  }
+  function chooseFace(key,motion=''){
+    if(!model.expressions.some(([id])=>id===key))return;
+    model.endMotion();stopSound();hideMessage();note=null;notice='';
+    if(motion)model.motion(motion);else model.expression(key);
+    report();
+  }
+  function directExpression(text){
+    if(!/^[\/／]/.test(text))return false;
+    const key=text.slice(1).trim().toLowerCase();
+    const shortcuts=new Map([['笑','smile'],['笑一个','smile'],['笑一下','smile'],
+      ['微笑','softsmile'],['浅笑','softsmile'],['大笑','grin'],['眨眼','wink'],
+      ['正常','neutral'],['恢复','neutral'],['回正','neutral']]);
+    for(const [id,label] of model.expressions){
+      shortcuts.set(id.toLowerCase(),id);shortcuts.set(label.toLowerCase(),id);
+    }
+    field.value='';hideMessage();note=null;
+    const expr=shortcuts.get(key);
+    if(expr&&model.expressions.some(([id])=>id===expr))chooseFace(expr);
+    else notify('试试 /笑、/微笑、/眨眼、/恢复，或输入 / 加右键菜单中的表情名。');
+    return true;
+  }
+  const send=async e=>{
+    e.preventDefault();
+    const text=field.value.trim();
+    if(!text||busy||composition||performance.now()-compositionEnd<60)return;
+    // If a reply arrived during editing, let the user read it without
+    // overwriting or sending the draft. Enter again to send that draft.
+    if(note&&note.kind!=='busy'){
+      field.blur();showMessage();return;
+    }
+    if(directExpression(text))return;
+    model.endMotion();notice='';stopSound();note=null;
+    const turn=++version;
+    busy=true;field.value='';inputBox.setAttribute('aria-busy','true');
+    notify('正在听你说…','busy');report();
+    model.expression('neutral');
+    try{
+      const reply=await api.chat(text);
+      if(turn!==version)return;
+      if(!reply?.ok){
+        failed(text,reply?.error||'对话服务未就绪，点击返回输入框');
+        return;
+      }
+      notify(reply.text);
+      model.say(reply,'neutral');
+      if(voiceOn)void speak(reply,turn);
+    }catch(_){
+      if(turn===version)failed(text,'本机服务暂时不可用，点击返回输入框');
+    }finally{
+      if(turn===version){busy=false;inputBox.removeAttribute('aria-busy');report();}
+    }
+  };
+  inputBox.addEventListener('submit',send);
+  api.onPointer(point);
+  api.onCommand(({action,value})=>{
+    if(action==='expression')chooseFace(value);
+    if(action==='motion')chooseFace('neutral',value);
+    if(action==='pause'){model.pause();report();}
+    if(action==='configure'){
+      model.configure(value);
+      if(quality!==value.quality){quality=value.quality;resize();}
+    }
+    if(action==='report'){reporting=value;rateTime=performance.now();frameCount=0;report();}
+    if(action==='check-render')probe={start:performance.now()+950,frames:[]};
+    if(action==='glasses')model.glasses(value);
+    if(action==='tracking'){tracking=value;point(cursor);report();}
+    if(action==='voice'){voiceOn=value;if(!voiceOn)stopSound();}
+    if(action==='stop'){model.endMotion();stopSound();hideMessage();notice='';report();}
+    if(action==='focus'){hideMessage();field.focus();}
+  });
+  window.addEventListener('beforeunload',()=>{version++;stopSound();});
+  new ResizeObserver(resize).observe(portrait);
+  resize();
+  model.init(view).then(()=>requestAnimationFrame(draw)).catch(error=>{
+    console.error('Avatar initialization failed',error.name);
+    document.body.classList.add('loaded');notify('角色资源加载失败，请重新生成桌宠文件','error');
+    api.ready({expressions:[],error:true});
+  });
+})();

@@ -1,0 +1,16 @@
+{
+  "name": "hzm-desktop-pet",
+  "productName": "灰泽满桌宠",
+  "version": "0.1.0",
+  "private": true,
+  "main": "main.cjs",
+  "license": "PolyForm-Noncommercial-1.0.0",
+  "description": "透明桌面角色与文字输入窗口",
+  "scripts": {
+    "start": "electron .",
+    "install-runtime": "install-electron"
+  },
+  "devDependencies": {
+    "electron": "45.8.2"
+  }
+}

@@ -596,7 +596,7 @@
         </div>
         <input type="text" readonly id="studio-target" aria-label="透明画面地址">
         <p id="studio-help">打开输出后，在 VTS 里选择「生成新的网页挂件」（Web Item），粘贴地址，开启透明背景。建议尺寸 1080 × 1200。</p>
-        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请用项目内的「启动灰泽满演示.bat」。</p>
+        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请用项目内的「02-Chat.cmd」。</p>
       </div>
 
       <!-- Tab 0: Amadeus Conversational Live2D Architecture -->
@@ -622,11 +622,10 @@
           </div>
           <!-- Live Mood ("心情") State Bar -->
           <div id="ama-mood-row" class="ama-mood-row">
-            <span id="ama-mood-badge" data-level="good" title="聊天语气会影响心情和答应做表情的概率">心情不错 · 68</span>
-            <div class="ama-mood-track" aria-hidden="true"><div id="ama-mood-fill" data-level="good" style="width:68%"></div></div>
-            <span id="ama-mood-rate">答应率 85%</span>
+            <span id="ama-mood-badge" data-level="good" title="聊天语气会影响心情和答应做表情的概率">等待连接</span>
+            <div class="ama-mood-track" aria-hidden="true"><div id="ama-mood-fill" data-level="good" style="width:0%"></div></div>
+            <span id="ama-mood-rate">聊天答应率 —</span>
             <button type="button" id="ama-mood-fierce" aria-pressed="false" title="手动强制开启炸毛凶凶模式（不开启时，心情降到 28 以下也会自动进入轻/全炸毛）">炸毛</button>
-            <label class="ama-mood-toggle" title="开启后点击下方表情按钮也会按当前心情概率性答应或拒绝"><input type="checkbox" id="ama-mood-consent" checked /> 心情答应</label>
           </div>
         </div>
 
@@ -651,7 +650,7 @@
                 <button id="voice-test">▶ 试听</button>
               </div>
             </div>
-            <div id="voice-detail">运行“启动Amadeus_Live2D.bat”后会自动连接，也可导入本地音频。</div>
+            <div id="voice-detail">运行“02-Chat.cmd 和 03-Voice.cmd”后会自动连接，也可导入本地音频。</div>
           </div>
           <button id="btn-ama-preset-hzm" class="w-full flex items-center justify-between selected">
             <span>接入本地 Hzm-AI-Bot</span>
@@ -12384,12 +12383,7 @@
           if(performing.demo&&state.routine)setActFace(expr);
           else {
             if(performing.demo)setActFace('');
-            const consentOn = document.getElementById('ama-mood-consent')?.checked;
-            if (!performing.demo && consentOn && expr !== 'neutral' && typeof requestExpressionWithMood === 'function') {
-              requestExpressionWithMood(expr);
-            } else {
-              applyExpression(expr);
-            }
+            applyExpression(expr);
           }
         });
       });
@@ -12631,7 +12625,7 @@
       singVocalSmooth: 0,
       singTrackData: null,
       moodOnline: false,
-      mood: { score: 68, level: 'good', label: '心情不错', accept_rate: 0.85, reason: '' },
+      mood: { score: 78, level: 'great', label: '心情超好', accept_rate: 1, reason: '' },
     };
 
     const SING_MOOD_PALETTES = {
@@ -12971,7 +12965,7 @@
       } catch (err) {
         voiceBridge.online = false;
         voiceBridge.info = null;
-        setVoiceUI(false, '本地灰泽满语音离线', '运行“启动Amadeus_Live2D.bat”后点“检测”。也可导入本地音频测试口型。');
+        setVoiceUI(false, '本地灰泽满语音离线', '运行“02-Chat.cmd 和 03-Voice.cmd”后点“检测”。也可导入本地音频测试口型。');
         if (showFeedback) showToast('本地语音服务未启动，请先运行启动脚本');
         return null;
       } finally {
@@ -13815,10 +13809,10 @@
       const rateEl = document.getElementById('ama-mood-rate');
       const rowEl = document.getElementById('ama-mood-row');
       const fierceBtn = document.getElementById('ama-mood-fierce');
-      const score = arClamp(Number(mood.score ?? 68), 0, 100);
+      const score = arClamp(Number(mood.score ?? 78), 0, 100);
       const lvl = mood.level || 'good';
       const lbl = mood.label || '心情不错';
-      const pct = Math.round(arClamp(Number(mood.accept_rate ?? 0.85), 0, 1) * 100);
+      const pct = Math.round(arClamp(Number(mood.accept_rate ?? 1), 0, 1) * 100);
       const fierceOn = !!mood.fierce_mode;
       const fierceActive = !!mood.fierce_active;
       const fierceTier = mood.fierce_tier || (fierceActive ? 'full' : 'none');
@@ -13842,7 +13836,7 @@
         fill.style.width = `${score}%`;
         fill.dataset.level = lvl;
       }
-      if (rateEl) rateEl.textContent = `答应率 ${pct}%`;
+      if (rateEl) rateEl.textContent = `聊天答应率 ${pct}%`;
       if (rowEl) {
         rowEl.dataset.fierce = String(fierceActive);
         rowEl.dataset.fierceTier = fierceTier;
@@ -13861,36 +13855,6 @@
         const d = await r.json();
         if (d?.ok && d.mood) renderMoodUI(d.mood);
       } catch (_) {}
-    }
-
-    async function requestExpressionWithMood(expr) {
-      const origin = HZM_BRIDGE_PAGE ? window.location.origin : 'http://127.0.0.1:8767';
-      try {
-        const r = await fetch(origin + '/mood/request-expr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ expr }),
-          signal: AbortSignal.timeout(3500),
-        });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        if (d?.mood) renderMoodUI(d.mood);
-        if (d?.ok !== true || typeof d.accepted !== 'boolean' || !Object.hasOwn(FACE,d.actual_expr)
-            || d.accepted !== (d.actual_expr === expr)) throw new Error('Invalid mood decision');
-        if (d.accepted) {
-          applyExpression(expr, { animate: true, gestureScale: 0.9 });
-          showToast(d.message || '好呀，给你做这个表情～');
-        } else {
-          const refExpr = Object.hasOwn(FACE, d?.actual_expr) ? d.actual_expr : 'pout';
-          applyExpression(refExpr, { animate: true, gestureScale: 0.85 });
-          showToast(d.message || '才不要呢，现在没心情做这个表情！');
-          appendAmaNotice(`（${d?.mood?.label || '一般般'} · 拒绝了「${d?.requested_label || expr}」，答应率 ${Math.round((d?.probability ?? 0) * 100)}%）`);
-        }
-        return d;
-      } catch (_) {
-        showToast('暂时连不上心情服务，稍后再问我吧。');
-        return null;
-      }
     }
 
     async function setFierceMode(enabled) {

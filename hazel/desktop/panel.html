@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self'; style-src 'self'; connect-src 'none'; object-src 'none'; base-uri 'none'">
+<title>灰泽满桌宠 · 控制台</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <div class="identity"><img src="cherry.ico" width="35" height="35" alt=""><div><h1>灰泽满</h1><p id="summary">正在连接桌宠…</p></div></div>
+  <button id="tracking" data-toggle="tracking" aria-pressed="true">视线追踪</button>
+</header>
+<nav aria-label="控制台功能"><button data-tab="face">表情</button><button data-tab="motion">动作</button><button data-tab="look">装扮</button><button data-tab="window">桌面</button></nav>
+<main>
+  <section id="face">
+    <h2>切换表情</h2><p>点选立即切换。聊天里请小满做表情，她会看心情决定。</p>
+    <div class="grid" id="faces"></div>
+  </section>
+  <section id="motion" hidden>
+    <h2>动作演出</h2><p>点选立即播放。停止后恢复自然状态。</p>
+    <div class="grid" id="motions"></div>
+    <div class="bar"><button id="pause" data-action="pause">暂停</button><button data-action="stop">停止</button><button data-toggle="loop">循环</button></div>
+    <label>播放速度<select data-key="speed"><option value="0.65">0.65 ×</option><option value="0.85">0.85 ×</option><option value="1">正常</option><option value="1.25">1.25 ×</option></select></label>
+    <h2>自然动作</h2>
+    <div class="bar"><button data-toggle="blink">自动眨眼</button><button data-toggle="breath">呼吸</button></div>
+    <div id="sliders"></div>
+  </section>
+  <section id="look" hidden>
+    <h2>发型</h2><div class="bar" data-choice="hair"></div>
+    <h2>眼镜</h2><div class="bar" data-choice="glasses"></div>
+    <h2>发饰与光影</h2>
+    <div class="bar"><button data-toggle="pin">星星发夹</button><button data-toggle="ears">猫耳</button><button data-toggle="shadow">动态阴影</button></div>
+    <h2>取景</h2><div class="bar" data-choice="view"></div>
+    <p class="tip">装扮保存在本机。重新打开时沿用上次的选择。</p>
+  </section>
+  <section id="window" hidden>
+    <h2>桌宠窗口</h2>
+    <div class="bar"><button data-toggle="top">保持置顶</button><button data-action="home">移回右下角</button></div>
+    <h2>窗口大小</h2><div class="bar" data-choice="zoom"></div>
+    <h2>画质</h2><div class="bar" data-choice="quality"></div>
+    <p class="tip">卡顿时试试「轻量」。高清模式会增加绘制耗时。</p>
+    <h2>转头上限</h2><div class="bar" data-choice="turn"></div>
+    <h2>对话与声音</h2>
+    <div class="bar"><button data-toggle="voice">语音回复</button><button data-action="stop">停止播放</button><button data-action="chat">去输入</button></div>
+    <p class="tip">在桌宠下方输入，回车发送。开启语音后按需加载本机语音服务。</p>
+    <button data-action="quit" class="quit">退出桌宠</button>
+  </section>
+</main>
+<footer><span id="note" aria-live="polite"></span><button data-action="hide">收起控制台</button></footer>
+<script src="panel.js"></script>
+</body>
+</html>

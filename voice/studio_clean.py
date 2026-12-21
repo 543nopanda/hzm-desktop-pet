@@ -20,7 +20,7 @@ from scipy.ndimage import maximum_filter1d
 from scipy.signal import butter, lfilter, sosfiltfilt
 
 ROOT = Path(__file__).resolve().parent
-REF_ORIG = Path.home() / "Amadues/proj/hazel-live2d/voice/model/hazel_ref.wav"
+REF_ORIG = ROOT / "model/hazel_ref.wav"
 
 _DF_CACHE = {"model": None, "state": None, "failed": None}
 _DF_CACHE_NOPF = {"model": None, "state": None, "failed": None}
@@ -787,7 +787,7 @@ def selftest_and_build_ref():
     import torch
     from torchaudio.functional import resample as ta_resample
 
-    old_src = Path("D:/LLM_test/amadeus/tools/sovits/GPT-SoVITS")
+    old_src = Path(os.environ.get("HZM_GSV_ROOT", ROOT.parent / "local" / "GPT-SoVITS")).resolve()
     os.chdir(old_src)
     sys.path[:0] = [str(old_src / "GPT_SoVITS"), str(old_src / "GPT_SoVITS/eres2net")]
     from sv import SV

@@ -93,3 +93,16 @@ build/
 .idea/
 .DS_Store
 Thumbs.db
+
+!hazel/ui/mua.wav
+!hazel/desktop/panel.html
+!hazel/desktop/pet.html
+hazel/desktop/portrait.js
+bridge/mood_state.json
+bridge/music/
+bridge/covers_playlist.json
+bridge/covers_lipsync/
+vendor/Hzm-AI-Bot/user_memory/
+vendor/Hzm-AI-Bot/logs/
+vendor/Hzm-AI-Bot/outputs/
+voice/tts-settings-v5.yaml

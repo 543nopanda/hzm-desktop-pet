@@ -4,13 +4,13 @@
 
 ## 公开版
 
-自有网格、发束曲面、光学配饰、校准人偶、浏览器界面、桌宠窗口和本地桥接按 [LICENSE](LICENSE) 提供。浏览器预览使用原生 Canvas 2D 和 WebGL 2。仓库没有捆绑 Cubism SDK、模型、外部服务或第三方源码。
+自有网格、发束曲面、光学配饰、校准人偶、浏览器界面、桌宠窗口和本地桥接按 [LICENSE](LICENSE) 提供。浏览器预览使用原生 Canvas 2D 和 WebGL 2。随仓包含灰泽满网页模型和 Hzm-AI-Bot 子集。没有捆绑 Cubism SDK 或原生 Cubism 模型。
 
 | 项目 | 用在哪里 | 非商业使用与分发条件 |
 | --- | --- | --- |
 | [python-websockets/websockets](https://github.com/python-websockets/websockets/blob/52b100c233e58fd063a744d3eb0ad642ed2c10cc/LICENSE) | 用户安装的可选回环通信库 | BSD-3-Clause 允许非商用。再分发时保留声明与免责声明，未经许可不得以作者名义背书。 |
-| [MureasAm/Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot/blob/b91255a982ab57fb2bc1aa7c5a2f6dcbe9dfec10/LICENSE) | 公开适配器按其异步接口调用，本机版由上游处理检索和记忆 | MIT 允许非商用。分发其代码或实质部分时保留版权和许可。未附上游源码、模型、提示、语料与记忆。 |
-| [Electron 45.8.2](https://github.com/electron/electron/blob/v45.8.2/LICENSE) | 透明桌宠、托管本地页面、原生菜单和鼠标坐标。只在安装桌面版时下载。 | MIT 允许非商用。版权归 Electron contributors 和 GitHub Inc.。若分发运行时，应保留其 LICENSE，另核对随附的 LICENSES.chromium.html、编解码器等第三方条款。仓库不包含运行时。 |
+| [MureasAm/Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot/tree/fd1ff932c6f31a272e8174e6d1ae1f027d4c3707) | 含 chatbot 和 persona 的适配版本，详见 [变更](vendor/Hzm-AI-Bot/UPSTREAM.md) | 保留 [MIT 版权与许可](vendor/Hzm-AI-Bot/LICENSE)，不附用户历史。 |
+| [Electron 45.8.2](https://github.com/electron/electron/blob/v45.8.2/LICENSE) | 透明桌宠、托管本地页面、原生菜单和鼠标坐标。Windows 整合包附带运行时和原许可文件。 | MIT 允许非商用。版权归 Electron contributors 和 GitHub Inc.。若分发运行时，应保留其 LICENSE，另核对随附的 LICENSES.chromium.html、编解码器等第三方条款。Git 源码不包含运行时。 |
 | [Playwright](https://github.com/microsoft/playwright/blob/ba4fc3602541909f603dd18c3eef8d82c4935b81/LICENSE) | 开发期间驱动浏览器检查界面与采集截图 | Apache-2.0 允许非商用。未打包浏览器或驱动，分发依赖时另查 NOTICE 和对应条款。 |
 
 ### 桌面安装依赖
@@ -42,14 +42,14 @@ GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能�
 
 完整清单见 [本机扩展、参考实现与功能沿革](docs/local-integrations.md)，涵盖情绪引擎、心情交互、检索、语音、降噪、模型评估与歌曲口型。
 
-本地工程与 Antigravity 的开发记录交叉核对后整理如下。这里只记录角色和边界，公开包运行不依赖这些实验。开发工具及其工作区没有作为项目内容上传。
+本地工程与 Antigravity 的开发记录交叉核对后整理如下。这里只记录角色和边界，本次使用的预训练资源与下载源见 [语音安装](voice/README.md)。开发工具及其工作区没有作为项目内容上传。
 
 | 项目 | 用途 | 许可核查 |
 | --- | --- | --- |
-| [nanlingyin/soullink-emotion-sdk](https://github.com/nanlingyin/soullink-emotion-sdk/blob/02cd75ac0a085a87d84d1a885f1b33eca8742d53/LICENSE) | 启发本地连续情绪状态与表情、语音联动 | Apache-2.0 允许非商用。未引入 SDK 源码，未包含本机情绪引擎。 |
+| [nanlingyin/soullink-emotion-sdk](https://github.com/nanlingyin/soullink-emotion-sdk/blob/02cd75ac0a085a87d84d1a885f1b33eca8742d53/LICENSE) | 启发本地连续情绪状态与表情、语音联动 | Apache-2.0 允许非商用。未引入 SDK 源码，本项目情绪引擎在 bridge/vad_emotion.py。 |
 | [nanlingyin/SoulLink_Live2D](https://github.com/nanlingyin/SoulLink_Live2D) | 相关方案调研 | 未核实主仓库许可。不能用同作者 SDK 的许可代替，未收录。 |
-| [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) | 本机中文语义向量与相似度检索 | 模型卡标 MIT，可非商用。未带权重、原始文本或索引。 |
-| [RVC-Boss/GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS/blob/6d51ffceafbf240145619af4c92408a6e54b7924/LICENSE) | 本机语音服务实验 | 仓库代码 MIT 允许非商用，第三方底模、音色和录音需独立确认。 |
+| [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) | 本机中文语义向量与相似度检索 | 模型卡标 MIT，可非商用。附角色语料与索引，BGE 权重由 FastEmbed 下载。 |
+| [RVC-Boss/GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS/blob/04a44eb977586645f33594b72af13a035a2056c6/LICENSE) | 本机语音服务实验 | 仓库代码 MIT 允许非商用，第三方底模、音色和录音需独立确认。 |
 | [3D-Speaker](https://github.com/modelscope/3D-Speaker/blob/main/LICENSE) | GPT-SoVITS 随附的 ERes2NetV2 用于本机说话人筛选和相似度评估 | 该实现注明 Apache-2.0，可非商用。未提供声纹或权重。 |
 | [PyMSS](https://github.com/pymss-project/pymss/blob/main/LICENSE) | 本地通过 RVC 工具目录调用，分离干声 | PyMSS 代码 MIT，版权归 KitsuneX07。BS-RoFormer 的模型文件单独判断，未收录。 |
 | [RVC](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/81eed5e8f68b6bed1789f682fe78cdd324495afc/LICENSE) | 早期音色实验 | 项目 MIT 允许非商用。没有整合或分发权重。 |

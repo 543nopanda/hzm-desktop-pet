@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>灰泽满桌宠</title>
+  <link rel="stylesheet" href="pet.css">
+</head>
+<body>
+  <main>
+    <section id="portrait" aria-label="按住拖动，双击打开控制台，右键切换表情">
+      <canvas id="live2d-canvas" aria-label="桌面角色"></canvas>
+    </section>
+    <form id="composer" autocomplete="off">
+      <div id="message" role="status" aria-live="polite" hidden></div>
+      <input id="input" type="text" aria-label="对话输入，回车发送" placeholder="和小满说点什么…" maxlength="400" spellcheck="false" autocomplete="off">
+    </form>
+  </main>
+  <!-- AVATAR -->
+  <script src="../web/runtime.js"></script>
+  <script src="../web/mesh.js"></script>
+  <script src="../web/locks.js"></script>
+  <script src="../web/optics.js"></script>
+  <script src="../web/avatar.js"></script>
+  <script src="../web/pose.js"></script>
+  <script src="calibration.js"></script>
+  <!-- END AVATAR -->
+  <script src="pet.js"></script>
+</body>
+</html>

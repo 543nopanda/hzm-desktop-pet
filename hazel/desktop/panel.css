@@ -1,0 +1,32 @@
+:root{font:14px/1.45 "Microsoft YaHei UI",sans-serif;color:#263934;background:#f3f6f5;--accent:#216d59;--soft:#d9ede6;--edge:#dce6e2}
+*{box-sizing:border-box}
+body{margin:0;display:flex;flex-direction:column;height:100vh;user-select:none}
+header,footer,nav,.bar,.identity,label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+header{padding:18px 20px 14px;background:white}
+.identity{gap:11px}
+h1,h2,p{margin:0}h1{font-size:18px;letter-spacing:.035em}h2{font-size:15px;margin:19px 0 9px}
+h2:first-child{margin-top:1px}p,#note{font-size:12px;color:#617870}#summary{font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit;background:white;border:1px solid var(--edge);border-radius:10px;cursor:pointer;min-height:37px;padding:7px 9px;transition:background .12s}
+button:hover:not(:disabled){background:#e7f3ef;border-color:#8dbbaa}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #509d87;outline-offset:1px}
+button[aria-pressed=true],button.current{background:var(--soft);color:var(--accent);border-color:#9cc9b9;font-weight:600}
+button[data-toggle]::before{content:'';display:inline-block;border-radius:50%;width:7px;height:7px;background:#b4bebc;margin-right:6px;vertical-align:2px}
+button[aria-pressed=true][data-toggle]::before{background:#278366}
+#tracking{min-width:123px;font-size:13px}
+button:disabled{opacity:.52;cursor:default}
+nav{background:white;border-bottom:1px solid var(--edge);padding:0 16px;gap:0}
+nav button{padding:9px 0 12px;border:0;border-radius:0;flex:1}
+nav button.current{color:var(--accent);box-shadow:inset 0 -3px var(--accent);background:white}
+main{flex:1;padding:16px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b1c9c1 transparent}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin-top:13px}
+.grid button{padding:8px 3px;font-size:13px;min-height:39px}
+#motions{grid-template-columns:repeat(2,1fr);margin-bottom:10px}
+label{margin-top:12px;font-size:13px}
+.bar button{flex:1;font-size:13px;padding-inline:4px}
+input[type=range]{accent-color:var(--accent);flex:1;margin:0 10px;min-width:80px}
+output{width:45px;text-align:right;font-variant-numeric:tabular-nums;color:var(--accent)}
+.tip{margin:12px 0}.quit{width:100%;color:#90444e;margin:5px 0}
+footer{background:white;padding:12px 18px;border-top:1px solid var(--edge)}
+footer button{font-size:13px;flex-shrink:0;background:var(--accent);color:white;border-color:var(--accent)}
+footer button:hover:not(:disabled){background:#185744}
+[hidden]{display:none!important}

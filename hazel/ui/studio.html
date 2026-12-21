@@ -221,7 +221,7 @@
         </div>
         <input type="text" readonly id="studio-target" aria-label="透明画面地址">
         <p id="studio-help">打开输出后，在 VTS 里选择「生成新的网页挂件」（Web Item），粘贴地址，开启透明背景。建议尺寸 1080 × 1200。</p>
-        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请用项目内的「启动灰泽满演示.bat」。</p>
+        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请用项目内的「02-Chat.cmd」。</p>
       </div>
 
       <!-- Tab 0: Amadeus Conversational Live2D Architecture -->
@@ -247,11 +247,10 @@
           </div>
           <!-- Live Mood ("心情") State Bar -->
           <div id="ama-mood-row" class="ama-mood-row">
-            <span id="ama-mood-badge" data-level="good" title="聊天语气会影响心情和答应做表情的概率">心情不错 · 68</span>
-            <div class="ama-mood-track" aria-hidden="true"><div id="ama-mood-fill" data-level="good" style="width:68%"></div></div>
-            <span id="ama-mood-rate">答应率 85%</span>
+            <span id="ama-mood-badge" data-level="good" title="聊天语气会影响心情和答应做表情的概率">等待连接</span>
+            <div class="ama-mood-track" aria-hidden="true"><div id="ama-mood-fill" data-level="good" style="width:0%"></div></div>
+            <span id="ama-mood-rate">聊天答应率 —</span>
             <button type="button" id="ama-mood-fierce" aria-pressed="false" title="手动强制开启炸毛凶凶模式（不开启时，心情降到 28 以下也会自动进入轻/全炸毛）">炸毛</button>
-            <label class="ama-mood-toggle" title="开启后点击下方表情按钮也会按当前心情概率性答应或拒绝"><input type="checkbox" id="ama-mood-consent" checked /> 心情答应</label>
           </div>
         </div>
 
@@ -276,7 +275,7 @@
                 <button id="voice-test">▶ 试听</button>
               </div>
             </div>
-            <div id="voice-detail">运行“启动Amadeus_Live2D.bat”后会自动连接，也可导入本地音频。</div>
+            <div id="voice-detail">运行“02-Chat.cmd 和 03-Voice.cmd”后会自动连接，也可导入本地音频。</div>
           </div>
           <button id="btn-ama-preset-hzm" class="w-full flex items-center justify-between selected">
             <span>接入本地 Hzm-AI-Bot</span>

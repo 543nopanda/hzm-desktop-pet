@@ -10,4 +10,22 @@
 - `build_ui.py`：由 `ui/` 重新打包生成 `haizawa_mitsuru_live2d.html` 的构建脚本。
 - `build_desktop.py`：由 `ui/` 生成桌面透明窗口资源（`portrait.html` / `portrait.js`）的构建脚本。
 
-> 如果只想直接双击使用桌面透明宠物（免装环境），请前往仓库 Releases 下载 Windows 整合包 **`hzm-desktop-pet-v1.0-win64.zip`**（解压双击 `灰泽满桌宠.exe` 即可运行）。
+## Windows 构建
+
+普通用户直接下载 [Windows 整合包](https://github.com/543nopanda/hzm-desktop-pet/releases)，参阅[完整操作](../README.md)。开发者在仓库根目录用 Python 3.11 和 Node.js/npm 运行以下命令。
+
+~~~powershell
+py -3.11 hazel/build_ui.py
+py -3.11 hazel/build_desktop.py
+npm --prefix hazel/desktop ci
+npm --prefix hazel/desktop run install-runtime
+npm --prefix hazel/desktop start
+~~~
+
+这套桌宠连接本机 8767。构建只生成网页和桌宠资源，启动聊天用根目录的 02-Chat.cmd。源代码根目录的 desktop 是独立校准示例。
+
+打包前先审查 Git 跟踪清单，使用干净的 Electron 45.8.2 Windows x64 解压目录。从 Git 工作副本运行以下命令，目标 ZIP 须不存在。省略最后的参数可在首次设置语音时再下载两份权重。
+
+~~~powershell
+py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.1-win64.zip --with-weights
+~~~

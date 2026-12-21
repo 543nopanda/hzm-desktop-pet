@@ -259,12 +259,7 @@
           if(performing.demo&&state.routine)setActFace(expr);
           else {
             if(performing.demo)setActFace('');
-            const consentOn = document.getElementById('ama-mood-consent')?.checked;
-            if (!performing.demo && consentOn && expr !== 'neutral' && typeof requestExpressionWithMood === 'function') {
-              requestExpressionWithMood(expr);
-            } else {
-              applyExpression(expr);
-            }
+            applyExpression(expr);
           }
         });
       });

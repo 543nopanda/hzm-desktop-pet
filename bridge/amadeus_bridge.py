@@ -711,7 +711,11 @@ def _load_covers_manifest() -> list[dict[str, Any]]:
         p_str = str(item.get("path") or "").strip()
         if not tid or not p_str:
             continue
-        p = Path(p_str)
+        if not re.fullmatch(r'[a-zA-Z0-9_-]+',tid):
+            continue
+        p = (COVERS_MANIFEST.parent / p_str).resolve()
+        if not p.is_relative_to((DEFAULT_ROOT / 'music').resolve()) or p.suffix.lower() not in AUDIO_MIME_MAP:
+            continue
         if not p.is_file():
             continue
         try:
@@ -745,7 +749,10 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
         print(f"[http] {self.address_string()} {fmt % args}", flush=True)
 
     def _cors_headers(self) -> None:
-        self.send_header("Access-Control-Allow-Origin", "*")
+        origin = self.headers.get("Origin")
+        if origin in ("null", f"http://127.0.0.1:{self.server.server_port}", f"http://localhost:{self.server.server_port}"):
+            self.send_header("Access-Control-Allow-Origin", origin)
+            self.send_header("Vary", "Origin")
         self.send_header("Access-Control-Allow-Headers", "Content-Type, Authorization, Range")
         self.send_header("Access-Control-Expose-Headers", "Content-Range, Accept-Ranges, Content-Length, X-Voice-Emotion, X-Voice-Backend")
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
@@ -976,9 +983,9 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
             core_ok = bool(runner and runner.core is not None)
             error = runner.import_error if runner else "not started"
             if core_ok and not cfg["ready"]:
-                error = "缺少 API Key: " + ", ".join(cfg["missing"]) + "（请配置 .env.prod）"
+                error = "缺少 API Key: " + ", ".join(cfg["missing"]) + "（请运行 01-Setup.cmd）"
             elif core_ok and cfg["ready"] and not deps.get("llm_ready"):
-                error = f"本地 LLM 未就绪：{deps.get('llm_base_url')}（请先启动本地 Qwen 服务）"
+                error = f"本地 LLM 未就绪：{deps.get('llm_base_url')}（请先启动本地模型服务并检查 /v1/models）"
             elif core_ok and cfg["ready"] and not deps.get("embedding_ready"):
                 error = f"本地 Embedding 未就绪：{deps.get('embedding_base_url')}（请先启动 embedding 服务）"
             elif core_ok and cfg["ready"] and not deps.get("local_vectors_ready", True):
@@ -1017,7 +1024,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
         if path == "/mood":
             from urllib.parse import parse_qs
             qs = parse_qs(self.path.split("?", 1)[1]) if "?" in self.path else {}
-            user_id = (qs.get("user") or [self.default_user_id])[0] or self.default_user_id
+            user_id = self.default_user_id
             self._send_json(200, {"ok": True, "mood": MOOD_ENGINE.snapshot(user_id)})
             return
 
@@ -1031,6 +1038,11 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
         self._send_json(404, {"error": "Not found"})
 
     def do_POST(self) -> None:
+        port = self.server.server_port
+        if (self.headers.get("Host") not in (f"127.0.0.1:{port}", f"localhost:{port}") or
+                self.headers.get("Origin") not in (None, "null", f"http://127.0.0.1:{port}", f"http://localhost:{port}")):
+            self._send_json(403, {"error": "Local requests only"})
+            return
         path = self.path.split("?", 1)[0].rstrip("/") or "/"
         length = int(self.headers.get("Content-Length", "0") or 0)
         if length > 200000:
@@ -1049,13 +1061,13 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
                     or not isinstance(payload.get("fierce_mode"), bool)):
                 self._send_json(400, {"error": "Expected a boolean fierce_mode"})
                 return
-            user_id = str(payload.get("user") or self.default_user_id)
+            user_id = self.default_user_id
             snap = MOOD_ENGINE.set_fierce_mode(user_id, payload["fierce_mode"])
             self._send_json(200, {"ok": True, "mood": snap})
             return
 
         if path == "/mood/request-expr":
-            user_id = str(payload.get("user") or self.default_user_id)
+            user_id = self.default_user_id
             expr = str(payload.get("expr") or "neutral").strip().lower()
             if expr not in VALID_EXPRS:
                 self._send_json(400, {"ok": False, "error": f"未知表情: {expr}"})
@@ -1078,7 +1090,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
                 return
             deps = self.runner.dependency_status() if self.runner else {}
             if not deps.get("llm_ready"):
-                self._send_json(503, {"error": f"本地 LLM 未就绪：{deps.get('llm_base_url')}（请先启动本地 Qwen 服务）"})
+                self._send_json(503, {"error": f"本地 LLM 未就绪：{deps.get('llm_base_url')}（请先启动本地模型服务并检查 /v1/models）"})
                 return
             if not deps.get("embedding_ready"):
                 self._send_json(503, {"error": f"本地 Embedding 未就绪：{deps.get('embedding_base_url')}（请先启动 embedding 服务）"})
@@ -1086,7 +1098,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
             if not deps.get("local_vectors_ready", True):
                 self._send_json(503, {"error": "本地向量文件缺失，请运行 build_local_vectors.py"})
                 return
-            user_id = str(payload.get("user") or self.default_user_id)
+            user_id = self.default_user_id
             try:
                 req_expr = detect_expr_request(user_msg)
                 # A request has its own mood delta. Do not award a chat bonus
@@ -1281,7 +1293,7 @@ def _resolve_repo(arg: str | None) -> Path:
     candidates.append(DEFAULT_ROOT)
     candidates.append(DEFAULT_ROOT.parent)
     candidates.append(DEFAULT_ROOT.parent / "Hzm-AI-Bot")
-    candidates.append(Path.home() / "Amadues" / "proj" / "Hzm-AI-Bot")
+    candidates.append(DEFAULT_ROOT.parent / "vendor" / "Hzm-AI-Bot")
     for p in candidates:
         try:
             p = p.resolve()
@@ -1313,7 +1325,7 @@ def main(argv: list[str] | None = None) -> None:
     page_name = "haizawa_mitsuru_live2d.html"
     html = Path(args.html).expanduser().resolve() if args.html else DEFAULT_ROOT / page_name
     if not args.html and not html.is_file():
-        html = repo / page_name
+        html = DEFAULT_ROOT.parent / "hazel" / page_name
     if not html.is_file():
         ap.error(f"找不到 Live2D 页面 {html}")
     os.chdir(repo)
@@ -1358,6 +1370,7 @@ def main(argv: list[str] | None = None) -> None:
     srv = ThreadingHTTPServer((args.host, args.port), AmadeusBridgeHandler)
     if args.host in ("127.0.0.1", "localhost"):
         try:
+            sys.path.insert(0, str(DEFAULT_ROOT.parent))
             from studio_link import StudioLink
             AmadeusBridgeHandler.studio = StudioLink(srv.server_port)
         except (ImportError, OSError, TypeError) as exc:

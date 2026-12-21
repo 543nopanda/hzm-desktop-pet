@@ -54,7 +54,7 @@
       singVocalSmooth: 0,
       singTrackData: null,
       moodOnline: false,
-      mood: { score: 68, level: 'good', label: '心情不错', accept_rate: 0.85, reason: '' },
+      mood: { score: 78, level: 'great', label: '心情超好', accept_rate: 1, reason: '' },
     };
 
     const SING_MOOD_PALETTES = {
@@ -394,7 +394,7 @@
       } catch (err) {
         voiceBridge.online = false;
         voiceBridge.info = null;
-        setVoiceUI(false, '本地灰泽满语音离线', '运行“启动Amadeus_Live2D.bat”后点“检测”。也可导入本地音频测试口型。');
+        setVoiceUI(false, '本地灰泽满语音离线', '运行“02-Chat.cmd 和 03-Voice.cmd”后点“检测”。也可导入本地音频测试口型。');
         if (showFeedback) showToast('本地语音服务未启动，请先运行启动脚本');
         return null;
       } finally {
@@ -1238,10 +1238,10 @@
       const rateEl = document.getElementById('ama-mood-rate');
       const rowEl = document.getElementById('ama-mood-row');
       const fierceBtn = document.getElementById('ama-mood-fierce');
-      const score = arClamp(Number(mood.score ?? 68), 0, 100);
+      const score = arClamp(Number(mood.score ?? 78), 0, 100);
       const lvl = mood.level || 'good';
       const lbl = mood.label || '心情不错';
-      const pct = Math.round(arClamp(Number(mood.accept_rate ?? 0.85), 0, 1) * 100);
+      const pct = Math.round(arClamp(Number(mood.accept_rate ?? 1), 0, 1) * 100);
       const fierceOn = !!mood.fierce_mode;
       const fierceActive = !!mood.fierce_active;
       const fierceTier = mood.fierce_tier || (fierceActive ? 'full' : 'none');
@@ -1265,7 +1265,7 @@
         fill.style.width = `${score}%`;
         fill.dataset.level = lvl;
       }
-      if (rateEl) rateEl.textContent = `答应率 ${pct}%`;
+      if (rateEl) rateEl.textContent = `聊天答应率 ${pct}%`;
       if (rowEl) {
         rowEl.dataset.fierce = String(fierceActive);
         rowEl.dataset.fierceTier = fierceTier;
@@ -1284,36 +1284,6 @@
         const d = await r.json();
         if (d?.ok && d.mood) renderMoodUI(d.mood);
       } catch (_) {}
-    }
-
-    async function requestExpressionWithMood(expr) {
-      const origin = HZM_BRIDGE_PAGE ? window.location.origin : 'http://127.0.0.1:8767';
-      try {
-        const r = await fetch(origin + '/mood/request-expr', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ expr }),
-          signal: AbortSignal.timeout(3500),
-        });
-        if (!r.ok) throw new Error('HTTP ' + r.status);
-        const d = await r.json();
-        if (d?.mood) renderMoodUI(d.mood);
-        if (d?.ok !== true || typeof d.accepted !== 'boolean' || !Object.hasOwn(FACE,d.actual_expr)
-            || d.accepted !== (d.actual_expr === expr)) throw new Error('Invalid mood decision');
-        if (d.accepted) {
-          applyExpression(expr, { animate: true, gestureScale: 0.9 });
-          showToast(d.message || '好呀，给你做这个表情～');
-        } else {
-          const refExpr = Object.hasOwn(FACE, d?.actual_expr) ? d.actual_expr : 'pout';
-          applyExpression(refExpr, { animate: true, gestureScale: 0.85 });
-          showToast(d.message || '才不要呢，现在没心情做这个表情！');
-          appendAmaNotice(`（${d?.mood?.label || '一般般'} · 拒绝了「${d?.requested_label || expr}」，答应率 ${Math.round((d?.probability ?? 0) * 100)}%）`);
-        }
-        return d;
-      } catch (_) {
-        showToast('暂时连不上心情服务，稍后再问我吧。');
-        return null;
-      }
     }
 
     async function setFierceMode(enabled) {
