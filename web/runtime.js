@@ -4,7 +4,7 @@ const RAD=Math.PI/180, DENSITY=3, CX=0, PIVOT_Y=202;
 const MANIFEST={eyes:{r:{center:[-44,198]},l:{center:[44,198]}}};
 const materialSheets=new Map();
 const state={
-  backend:'',eyewear:2,showMesh:false,layerVisible:{'back hair':true},
+  backend:'',eyewear:1,showMesh:false,layerVisible:{'back hair':true},
   trackingHair:1,physGain:1,dragImpulse:0
 };
 const twinKeys=['twinWestRoot','twinWestMid','twinWestEnd','twinEastRoot','twinEastMid','twinEastEnd'];
