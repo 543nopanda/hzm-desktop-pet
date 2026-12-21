@@ -11,8 +11,9 @@
 *有路人看到也请关注灰泽满Hazel谢谢喵*。
 
 
-**本仓库已包含灰泽满完整 Live2D 网页模型、桥接与语音服务代码、干声情绪参考音及 Release 托管的微调语音模型权重**：
-- **灰泽满完整 Live2D 网页模型**：[hazel/haizawa_mitsuru_live2d.html](hazel/haizawa_mitsuru_live2d.html)（下载后可直接双击浏览器离线预览，含 24 表情、发束物理、光学眼镜与话筒挂件；详见 [hazel/README.md](hazel/README.md)）。
+**本仓库已包含 Windows 免安装 EXE 整合包、灰泽满完整 Live2D 网页模型与分层源文件、桥接与语音服务代码、干声情绪参考音及微调语音模型权重**：
+- **一键使用 · Windows 免安装整合包（GitHub Releases `v1.0-models`）**：[`hzm-desktop-pet-v1.0-win64.zip`](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hzm-desktop-pet-v1.0-win64.zip)（约 `170 MB`，解压后双击 **`灰泽满桌宠.exe`** 即可运行透明桌面宠物，内置完整 Live2D 模型、24 组表情、10 组动作、3 款发型、光学眼镜与 `F2` 控制台，并附 `网页完整控制台.html`）。
+- **灰泽满完整 Live2D 网页模型与分层源文件**：[hazel/haizawa_mitsuru_live2d.html](hazel/haizawa_mitsuru_live2d.html) 及分层源文件/贴图/构建脚本 [hazel/ui/](hazel/ui/)、[hazel/build_ui.py](hazel/build_ui.py)、[hazel/build_desktop.py](hazel/build_desktop.py)（详见 [hazel/README.md](hazel/README.md)）。
 - **桥接与语音推理代码 + 7 类干声参考音**：[bridge/](bridge/) 与 [voice/](voice/)（含 `voice_server.py`、`studio_clean.py`、`opt_v5_engine.py`、`hazel_ref.wav` 与 `emotion_refs/*.wav`；详见 [voice/README.md](voice/README.md)）。
 - **微调语音模型权重（GitHub Releases `v1.0-models`，下载后放入 `voice/model/weights/`）**：
   - GPT 语调权重（Stage A，155 MB）：[`hazel_v5_expressive_gpt-e6.ckpt`](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5_expressive_gpt-e6.ckpt)
@@ -43,7 +44,7 @@
 
 ![灰泽满控制台、心情栏与 24 表情面板](docs/images/studio-ui.webp)
 
-右侧为灰泽满对话与状态面板：顶部展示实时音频波形、`♪ 翻唱` 歌单入口、`心情` 状态栏（`心情不错 · 68` / `答应率 85%` / `炸毛` / `心情答应`），下方为 24 组可组合表情按钮。
+右侧为灰泽满对话与状态面板：顶部展示实时音频波形、`♪ 翻唱` 歌单入口、`心情` 状态栏（`心情不错 · 68` / `答应率 85%` / `炸毛` / `心情答应`；最新版本已将默认初始好感上调至 `78`），下方为 24 组可组合表情按钮。
 
 ![伴唱模式录音室电容话筒挂件](docs/images/singing-mic.webp)
 
@@ -66,7 +67,9 @@ flowchart LR
 
 上半身直接显示在桌面。拖动角色可以换位置，透明区域能点到下面的窗口。右键切换表情、眼镜和视线跟随。人物下方只有一个输入框，回车提交文字，回复在原位短暂显示。
 
-Windows 用户可安装 Node.js 24，在仓库根目录运行以下命令。
+**直接下载即用（推荐）**：前往 GitHub Releases `v1.0-models` 下载 [`hzm-desktop-pet-v1.0-win64.zip`](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hzm-desktop-pet-v1.0-win64.zip)（约 `170 MB`），解压后双击 **`灰泽满桌宠.exe`** 即可运行。无需安装 Node.js 或 Python，内置完整灰泽满 Live2D 模型、24 组表情、10 组动作、3 款发型、光学眼镜与 `F2` 控制台。
+
+若从仓库源码启动（安装 Node.js 24 后在仓库根目录运行）：
 
 ```powershell
 Set-Location desktop
@@ -75,13 +78,17 @@ npm.cmd run install-runtime
 npm.cmd start
 ```
 
-桌宠启动不依赖 Python。公开版使用原创人偶，文字对话需另接自己的服务。详见[安装、操作与隐私说明](desktop/README.md)。
+从 `desktop/` 源码直接启动默认加载原创校准人偶「潮汐」便于纯引擎调试；如需从分层源码构建完整灰泽满桌宠整合包，使用 [hazel/build_desktop.py](hazel/build_desktop.py)。
+
+> **桌宠语音回复说明**：在桌宠右键菜单中勾选「语音回复」即可按需连接本机 `8766` GPT-SoVITS 语音服务（`voice/`）。若本机同时在进行大模型/语音微调训练占满 GPU 显存，语音服务可能因显存不足在预热阶段超时而暂时无声，待训练结束或释放显存后再启用即可。
+
+文字对话需另接本地桥接与模型服务，详见[安装、操作与隐私说明](desktop/README.md)。
 
 <br clear="right">
 
 ## 快速试用
 
-下载并解压仓库，双击 [web/index.html](web/index.html) 即可在现代桌面浏览器预览。无需账号和摄像头。页面不会自动向 Bot 发消息。
+下载并解压仓库后，双击 **[hazel/haizawa_mitsuru_live2d.html](hazel/haizawa_mitsuru_live2d.html)** 即可在现代桌面浏览器离线预览**灰泽满完整 Live2D 网页模型**；也可双击 [web/index.html](web/index.html) 预览轻量原创校准人偶「潮汐」。无需账号和摄像头，页面不会自动向 Bot 发消息。
 
 1. 在「自动」模式中观察甩动和回摆，点击「暂停」定格。
 2. 选「跟随」后在角色区域移动光标。切换到「手动」可以逐项改变转头、俯仰、侧倾。
@@ -118,7 +125,7 @@ python3 -m venv .venv
 python serve.py --bot-module my_local_core --user-id desktop-test
 ```
 
-网页控制页只有启用此参数才会出现聊天框。桌宠窗口始终显示输入框，连接失败时保留原文。输入会交给你选择的模块。该模块可能写入记忆或访问模型服务，先确认其隐私设置和计费方式。这里没有内置模型、聊天记录或共享密钥。
+网页控制页只有启用此参数才会出现聊天框。桌宠窗口始终显示输入框，连接失败时保留原文。输入会交给你选择的模块。该模块可能写入记忆或访问模型服务，先确认其隐私设置和计费方式。这里没有内置对话大模型、聊天记录或共享密钥（语音合成微调权重单独托管在 GitHub Releases `v1.0-models`）。
 
 ## 开发和测试
 
@@ -131,6 +138,9 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | [serve.py](serve.py) · [studio_link.py](studio_link.py) | 回环服务与透明网页源 |
 | [bot_adapter.py](bot_adapter.py) | 可选文字对话适配器 |
 | [desktop](desktop/README.md) | Electron 透明窗口、菜单、鼠标跟随、单输入框与聊天适配 |
+| [hazel/](hazel/README.md) | 灰泽满完整 Live2D 网页模型、分层源文件 `ui/` 与构建脚本 `build_ui.py` / `build_desktop.py` |
+| [bridge/](bridge/) | 本机 `8767` 桥接服务、VAD 情绪与心情系统、BGE 嵌入服务 |
+| [voice/](voice/README.md) | 本机 `8766` GPT-SoVITS v5Dev 语音服务、`studio_pure_v2` 净化链与 7 类干声参考音 |
 
 ```sh
 node tests/geometry.cjs
@@ -142,7 +152,7 @@ python -m unittest discover -s tests -v
 
 ## 本机完整工程能力与最新迭代
 
-完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。本仓库已同步公开渲染核心、透明桌宠与网页舞台、灰泽满完整网页模型（[hazel/](hazel/)）、桥接与语音服务脚本（[bridge/](bridge/)、[voice/](voice/)）、7 类干声参考音及 Releases 托管的微调权重（`v1.0-models`）；私有密钥、用户记忆、原始训练切片与完整商业翻唱曲目仍仅保留在本机。公开的短音频是 AI 合成试听。
+完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。本仓库已同步公开渲染核心、透明桌宠与网页舞台、Windows 免安装 EXE 整合包（Releases `v1.0-models`）、灰泽满完整网页模型与分层源文件（[hazel/](hazel/)）、桥接与语音服务脚本（[bridge/](bridge/)、[voice/](voice/)）、7 类干声参考音及 Releases 托管的微调权重（`v1.0-models`）；私有密钥、用户记忆、原始训练切片与完整商业翻唱曲目仍仅保留在本机。公开的短音频是 AI 合成试听。
 
 ### 1. 角色渲染、发束物理与舞台配饰
 - **双渲染后端**：默认 WebGL 2，支持 `?renderer=canvas` 无缝回退至 Canvas 2D。
@@ -155,10 +165,10 @@ python -m unittest discover -s tests -v
 - 说话期间叠加音节级眉眼微动、自然扫视与头部微倾；减少对话中突兀的 `smug`（得意侧目）自动触发，优先使用更自然的 `tease` / `wink` 等表情。
 
 ### 3. 心情系统、BGE 语义打分与分级「炸毛」模式
-- **持久化心情值（`0–100`）**：随聊天语气变化，按 30 分钟半衰期向基线 `62` 回落。“绿冻”是灰泽满对粉丝的称呼，提及这个称呼或粉丝报到不会加分。
+- **持久化心情值（`0–100`）**：随聊天语气变化，默认**初始好感 `78`**，按 30 分钟半衰期向**基线 `74`** 回落。“绿冻”是灰泽满对粉丝的称呼，提及这个称呼或粉丝报到不会加分。
 - **本机 BGE 语义情绪打分**：复用本机 `BAAI/bge-small-zh-v1.5` 锚点区分隐性善意、反讽陷阱与恶意吐槽，避免单纯关键词误判。
 - **概率性表情答应机制**：角色根据当前心情回应表情请求，有时也会撒娇拒绝。
-- **无脏话可爱「炸毛」吐槽（支持自动分级触发）**：基于真实直播语料整理的非粗口口癖（如 `活了 / sm / wqndyd / 怎么这么区 / 闹麻了 / 真服了`），除手动开关外，心情 `< 38` 自动进入**轻炸毛**（`mild`）、`< 20` 自动进入**全开炸毛**（`full`），并联动 `fierce` 声线与 `angry / pout / half` 表情时间轴。
+- **无脏话可爱「炸毛」吐槽（支持自动分级触发）**：基于真实直播语料整理的非粗口口癖（如 `活了 / sm / wqndyd / 怎么这么区 / 闹麻了 / 真服了`），除手动开关外，心情 `< 28` 自动进入**轻炸毛**（`mild`）、`< 14` 自动进入**全开炸毛**（`full`），并已温和调低负面扣分幅度，日常轻度吐槽不易轻易炸毛；触发后联动 `fierce` 声线与 `angry / pout / half` 表情时间轴。
 
 ### 4. 本机语音与干声训练实验（GPT-SoVITS v5Dev）
 - **7 类 BS-RoFormer 干声情绪参考**：覆盖 `neutral / happy / playful / curious / gentle / soft_low / fierce`（其中 `fierce` 为严厉吐槽原声，`curious` 为真实句尾上扬问句），每类配置独立语速、温度、片段间隔与 CFG，并对网语缩写做仅限语音端的发音归一化。

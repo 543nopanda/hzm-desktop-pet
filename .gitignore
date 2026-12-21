@@ -20,6 +20,9 @@
 !docs/images/singing-mic.webp
 !docs/images/voice-training-comparison.webp
 !docs/images/live2d-demo.webp
+!hazel/ui/**/*.png
+!hazel/ui/**/*.webp
+!hazel/ui/**/*.jpg
 *.wav
 !voice/model/hazel_ref.wav
 !voice/model/emotion_refs/*.wav
@@ -53,6 +56,7 @@
 !web/index.html
 !desktop/pet.html
 !hazel/haizawa_mitsuru_live2d.html
+!hazel/ui/**/*.html
 # Personal data
 .env*
 *.pem

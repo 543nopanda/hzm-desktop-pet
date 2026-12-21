@@ -1,0 +1,46 @@
+{
+  "density": 4,
+  "plateSHA256": "d6bdfd38157b6b660742433bf8443146d601358ef926e9898b2e85529b3454a4",
+  "files": {
+    "jelly.png": {
+      "width": 180,
+      "height": 156,
+      "sha256": "f11bc1a8a3eed90a1df4bfe97e916fd435416b43a1c650e4e25daaaf79c8f7e2"
+    },
+    "topwear.png": {
+      "width": 1624,
+      "height": 2072,
+      "sha256": "49bdfccad731308eead8aff2f58feb1be197651f8195a5c4924b82b9974a8ffb"
+    },
+    "front_hair.png": {
+      "width": 1112,
+      "height": 1096,
+      "sha256": "07dd910ca7a038294a44a870c34a47479496a2a81a4bb5a6714af97a5cb512aa"
+    },
+    "back_hair.png": {
+      "width": 1112,
+      "height": 1096,
+      "sha256": "625f47b7a2854ca5217618671ccd11448a111763403f2c5a394f4c5238ee32f6"
+    },
+    "ponytail_left.png": {
+      "width": 424,
+      "height": 848,
+      "sha256": "856500cfd26e82e1a39c5f5a553d7907fee7e8bb48f146321b28944ad138c81b"
+    },
+    "irides-r.png": {
+      "width": 128,
+      "height": 128,
+      "sha256": "e9d548db486b5b9492af67f27ca7e187899659cdcea26f4b95471be3fae29095"
+    },
+    "irides-l.png": {
+      "width": 128,
+      "height": 128,
+      "sha256": "99c5148d69c44747158eea7262bc18c5a33165e028b297bfaf651729fc0c5bc5"
+    },
+    "face.png": {
+      "width": 760,
+      "height": 908,
+      "sha256": "39db37bb3ad9416ded9f5d82a676ad2300a210618cd59c51a1382f0baf395d4d"
+    }
+  }
+}

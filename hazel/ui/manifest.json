@@ -1,0 +1,596 @@
+{
+  "canvas_size": 768,
+  "texture_density": 4,
+  "head_pivot": [
+    384.9,
+    266.9
+  ],
+  "face_box": [
+    289.8,
+    58.2,
+    480.0,
+    285.0
+  ],
+  "eyes": {
+    "r": {
+      "center": [
+        340.2,
+        205.2
+      ],
+      "sclera_r": [
+        21.0,
+        15.0
+      ],
+      "iris_center": [
+        343.5,
+        204.9
+      ],
+      "iris_r": [
+        15.9,
+        15.9
+      ]
+    },
+    "l": {
+      "center": [
+        429.3,
+        205.2
+      ],
+      "sclera_r": [
+        20.7,
+        15.0
+      ],
+      "iris_center": [
+        426.3,
+        204.9
+      ],
+      "iris_r": [
+        15.9,
+        15.9
+      ]
+    }
+  },
+  "mouth_center": [
+    384.7,
+    252.1
+  ],
+  "qa": {
+    "full_canvas_rgb_mae": 2.361,
+    "visible_fg_rgb_mae": 2.178,
+    "threshold": 8.0,
+    "passed": true
+  },
+  "layers": [
+    {
+      "name": "back hair",
+      "file": "back_hair.png",
+      "x": 245.4,
+      "y": 25.8,
+      "w": 278,
+      "h": 274,
+      "parent": "head",
+      "physics": "swing",
+      "pivot": [
+        0.5,
+        0.18
+      ],
+      "tip": [
+        0.5,
+        0.94
+      ],
+      "max_deg": 5,
+      "opacity": 1.0
+    },
+    {
+      "name": "topwear",
+      "file": "topwear.png",
+      "x": 176.4,
+      "y": 250.2,
+      "w": 406,
+      "h": 518,
+      "parent": "body",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "ponytail_left",
+      "file": "ponytail_left.png",
+      "x": 409.8,
+      "y": 249.0,
+      "w": 106,
+      "h": 212,
+      "parent": "head",
+      "physics": "strand",
+      "pivot": [
+        0.42,
+        0.08
+      ],
+      "tip": [
+        0.58,
+        0.96
+      ],
+      "max_deg": 11,
+      "opacity": 1.0
+    },
+    {
+      "name": "cherry_ornament",
+      "file": "cherry_ornament.png",
+      "x": 420.6,
+      "y": 229.8,
+      "w": 91,
+      "h": 70,
+      "parent": "head",
+      "physics": "swing",
+      "pivot": [
+        0.45,
+        0.18
+      ],
+      "tip": [
+        0.55,
+        0.88
+      ],
+      "max_deg": 6,
+      "opacity": 1.0
+    },
+    {
+      "name": "face",
+      "file": "face.png",
+      "x": 289.8,
+      "y": 58.2,
+      "w": 190,
+      "h": 227,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "eyewhite-r",
+      "file": "eyewhite-r.png",
+      "x": 319.2,
+      "y": 190.2,
+      "w": 42,
+      "h": 30,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "eyewhite-l",
+      "file": "eyewhite-l.png",
+      "x": 408.6,
+      "y": 190.2,
+      "w": 41,
+      "h": 30,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "irides-r",
+      "file": "irides-r.png",
+      "x": 327.6,
+      "y": 189.0,
+      "w": 32,
+      "h": 32,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "irides-l",
+      "file": "irides-l.png",
+      "x": 410.4,
+      "y": 189.0,
+      "w": 32,
+      "h": 32,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "eyelash-r",
+      "file": "eyelash-r.png",
+      "x": 307.8,
+      "y": 181.8,
+      "w": 55,
+      "h": 40,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "eyelash-l",
+      "file": "eyelash-l.png",
+      "x": 406.8,
+      "y": 181.8,
+      "w": 55,
+      "h": 40,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "mouth",
+      "file": "mouth.png",
+      "x": 376.2,
+      "y": 250.8,
+      "w": 17,
+      "h": 3,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 1.0
+    },
+    {
+      "name": "front hair",
+      "file": "front_hair.png",
+      "x": 245.4,
+      "y": 25.8,
+      "w": 278,
+      "h": 274,
+      "parent": "head",
+      "physics": "swing",
+      "pivot": [
+        0.5,
+        0.12
+      ],
+      "tip": [
+        0.5,
+        0.92
+      ],
+      "max_deg": 6,
+      "opacity": 1.0
+    },
+    {
+      "name": "eyebrow-r",
+      "file": "eyebrow-r.png",
+      "x": 306.6,
+      "y": 148.8,
+      "w": 70,
+      "h": 10,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 0.78
+    },
+    {
+      "name": "eyebrow-l",
+      "file": "eyebrow-l.png",
+      "x": 400.2,
+      "y": 148.8,
+      "w": 62,
+      "h": 10,
+      "parent": "head",
+      "physics": "fixed",
+      "pivot": null,
+      "tip": null,
+      "max_deg": 0,
+      "opacity": 0.78
+    }
+  ],
+  "plan_json": {
+    "character": "灰泽满 (Haizawa Mitsuru / Hazel)",
+    "intent": "直播半身，眨眼、说话、九向转头。左侧绿色挑染螺旋马尾需要两段式发束回摆，樱桃发饰随头固定并微幅摆动，眉毛支持半透明穿透刘海与 VBridger 眉形变化。",
+    "rationale": "采用标准 Live2D 语义分层，将灰泽满标志性的左侧浅绿内层挑染螺旋马尾与红樱桃发饰独立拆层，分别赋予两段式 strand 物理与单段 swing 物理，确保转头与歪头时发梢延迟回摆自然且不穿帮。",
+    "layers": [
+      {
+        "name": "back hair",
+        "box": [
+          320,
+          34,
+          681,
+          390
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "align",
+        "physics": "swing",
+        "reason": "灰泽满 Live2D 语义拆层：back hair（挂接至 head，物理模式 swing）",
+        "pivot": [
+          0.5,
+          0.18
+        ],
+        "tip": [
+          0.5,
+          0.94
+        ],
+        "max_deg": 5
+      },
+      {
+        "name": "topwear",
+        "box": [
+          230,
+          326,
+          759,
+          1000
+        ],
+        "parent": "body",
+        "mesh": "auto",
+        "finish": "align",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：topwear（挂接至 body，物理模式 fixed）"
+      },
+      {
+        "name": "ponytail_left",
+        "box": [
+          534,
+          324,
+          671,
+          600
+        ],
+        "parent": "head",
+        "mesh": "dense",
+        "finish": "align",
+        "physics": "strand",
+        "reason": "灰泽满 Live2D 语义拆层：ponytail_left（挂接至 head，物理模式 strand）",
+        "pivot": [
+          0.42,
+          0.08
+        ],
+        "tip": [
+          0.58,
+          0.96
+        ],
+        "max_deg": 11
+      },
+      {
+        "name": "cherry_ornament",
+        "box": [
+          548,
+          299,
+          666,
+          391
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "swing",
+        "reason": "灰泽满 Live2D 语义拆层：cherry_ornament（挂接至 head，物理模式 swing）",
+        "pivot": [
+          0.45,
+          0.18
+        ],
+        "tip": [
+          0.55,
+          0.88
+        ],
+        "max_deg": 6
+      },
+      {
+        "name": "face",
+        "box": [
+          377,
+          76,
+          625,
+          371
+        ],
+        "parent": "head",
+        "mesh": "dense",
+        "finish": "align",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：face（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "eyewhite-r",
+        "box": [
+          416,
+          248,
+          470,
+          287
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：eyewhite-r（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "eyewhite-l",
+        "box": [
+          532,
+          248,
+          586,
+          287
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：eyewhite-l（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "irides-r",
+        "box": [
+          427,
+          246,
+          468,
+          288
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：irides-r（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "irides-l",
+        "box": [
+          534,
+          246,
+          576,
+          288
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：irides-l（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "eyelash-r",
+        "box": [
+          401,
+          237,
+          472,
+          289
+        ],
+        "parent": "head",
+        "mesh": "dense",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：eyelash-r（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "eyelash-l",
+        "box": [
+          530,
+          237,
+          601,
+          289
+        ],
+        "parent": "head",
+        "mesh": "dense",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：eyelash-l（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "mouth",
+        "box": [
+          490,
+          327,
+          512,
+          330
+        ],
+        "parent": "head",
+        "mesh": "dense",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：mouth（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "front hair",
+        "box": [
+          320,
+          34,
+          681,
+          390
+        ],
+        "parent": "head",
+        "mesh": "dense",
+        "finish": "align",
+        "physics": "swing",
+        "reason": "灰泽满 Live2D 语义拆层：front hair（挂接至 head，物理模式 swing）",
+        "pivot": [
+          0.5,
+          0.12
+        ],
+        "tip": [
+          0.5,
+          0.92
+        ],
+        "max_deg": 6
+      },
+      {
+        "name": "eyebrow-r",
+        "box": [
+          399,
+          194,
+          491,
+          206
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：eyebrow-r（挂接至 head，物理模式 fixed）"
+      },
+      {
+        "name": "eyebrow-l",
+        "box": [
+          521,
+          194,
+          602,
+          206
+        ],
+        "parent": "head",
+        "mesh": "auto",
+        "finish": "keep",
+        "physics": "fixed",
+        "reason": "灰泽满 Live2D 语义拆层：eyebrow-l（挂接至 head，物理模式 fixed）"
+      }
+    ]
+  },
+  "rig_json": {
+    "head_mode": "spherical-xy",
+    "translucent_brows_over_bangs": true,
+    "enable_vbridger": true,
+    "vbridger": {
+      "brow_form_tilt": 0.14
+    },
+    "physics_profiles": {
+      "swing": {
+        "damping": 0.18,
+        "stiffness": 14.0,
+        "gravity": 1.0
+      },
+      "strand": {
+        "root_damping": 0.16,
+        "root_stiffness": 13.5,
+        "tip_damping": 0.12,
+        "tip_stiffness": 9.5,
+        "tip_delay_factor": 1.35
+      }
+    },
+    "expressions": {
+      "smile_crescent": {
+        "ParamEyeLOpen": 0.0,
+        "ParamEyeROpen": 0.0,
+        "ParamEyeLSmile": 1.0,
+        "ParamEyeRSmile": 1.0,
+        "ParamMouthOpenY": 0.48
+      },
+      "pout_angry": {
+        "ParamBrowLY": -0.6,
+        "ParamBrowRY": -0.6,
+        "ParamBrowLForm": -0.8,
+        "ParamBrowRForm": -0.8,
+        "ParamCheek": 0.65
+      },
+      "shy_sad": {
+        "ParamBrowLY": -0.35,
+        "ParamBrowRY": -0.35,
+        "ParamBrowLForm": 0.75,
+        "ParamBrowRForm": 0.75,
+        "ParamCheek": 0.85
+      }
+    }
+  }
+}

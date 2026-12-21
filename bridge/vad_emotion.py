@@ -757,9 +757,9 @@ _MOOD_POSITIVE_RULES: list[tuple[str, float]] = [
 ]
 
 _MOOD_NEGATIVE_RULES: list[tuple[str, float]] = [
-    (r"(滚|垃圾|废物|恶心|讨厌你|去死|闭嘴|傻逼|笨死了|蠢)", -15.0),
-    (r"(烦死|好烦|真烦|差评|难看|难听|太差|别吵|别烦|凶你|生气了|不理你)", -10.0),
-    (r"(笨蛋|傻瓜|菜|慢死|无聊|切[，,！!]|哼[！!]|才不要)", -4.5),
+    (r"(滚|垃圾|废物|恶心|讨厌你|去死|闭嘴|傻逼|笨死了|蠢)", -11.0),
+    (r"(烦死|好烦|真烦|差评|难看|难听|太差|别吵|别烦|凶你|生气了|不理你)", -7.0),
+    (r"(笨蛋|傻瓜|菜|慢死|无聊|切[，,！!]|哼[！!]|才不要)", -3.0),
 ]
 
 SCOLD_REQUEST_RE = re.compile(
@@ -797,7 +797,7 @@ MOOD_SEMANTIC_ANCHORS: dict[str, tuple[float, str, list[str]]] = {
         ],
     ),
     "neutral_chat": (
-        0.6,
+        1.0,
         "日常闲聊",
         [
             "今天中午外面在下雨，出门得带伞。",
@@ -809,7 +809,7 @@ MOOD_SEMANTIC_ANCHORS: dict[str, tuple[float, str, list[str]]] = {
         ],
     ),
     "sarcasm_tease": (
-        -6.0,
+        -4.0,
         "语义感受到阴阳怪气",
         [
             "哇你可真厉害呢，也就这样吧。",
@@ -821,7 +821,7 @@ MOOD_SEMANTIC_ANCHORS: dict[str, tuple[float, str, list[str]]] = {
         ],
     ),
     "hostile_annoy": (
-        -12.5,
+        -9.0,
         "语义感受到冒犯或不满",
         [
             "你说话怎么这么让人不舒服，真令人讨厌。",
@@ -903,13 +903,13 @@ def detect_expr_request(text: str) -> str | None:
 
 def mood_level_info(score: float) -> tuple[str, str]:
     s = _clamp(float(score), 0.0, 100.0)
-    if s >= 78.0:
+    if s >= 76.0:
         return "great", "心情超好"
-    if s >= 58.0:
+    if s >= 52.0:
         return "good", "心情不错"
-    if s >= 38.0:
+    if s >= 28.0:
         return "normal", "一般般"
-    if s >= 20.0:
+    if s >= 14.0:
         return "low", "有点小烦"
     return "bad", "心情不好"
 
@@ -919,12 +919,12 @@ def accept_probability(score: float, expr: str = "smile") -> float:
     if expr == "neutral":
         return 1.0
     s = _clamp(float(score), 0.0, 100.0)
-    if s >= 78.0:
+    if s >= 76.0:
         p = 1.0
-    elif s >= 58.0:
-        p = 0.72 + ((s - 58.0) / 20.0) * 0.26
-    elif s >= 38.0:
-        p = 0.35 + ((s - 38.0) / 20.0) * 0.37
+    elif s >= 52.0:
+        p = 0.78 + ((s - 52.0) / 24.0) * 0.22
+    elif s >= 28.0:
+        p = 0.38 + ((s - 28.0) / 24.0) * 0.40
     else:
         return 0.0
     # Slightly shy about embarrassing poses unless mood is really good
@@ -936,8 +936,8 @@ def accept_probability(score: float, expr: str = "smile") -> float:
 class MoodEngine:
     """Per-user persistent mood state with gentle time drift and probabilistic expression consent."""
 
-    BASELINE = 62.0
-    DEFAULT_SCORE = 68.0
+    BASELINE = 74.0
+    DEFAULT_SCORE = 78.0
     DRIFT_HALF_LIFE_S = 1800.0  # 30 minutes
 
     def __init__(self, state_file: Path | str | None = None, embed_base_url: str = "", embed_model: str = "BAAI/bge-small-zh-v1.5"):
@@ -1055,9 +1055,9 @@ class MoodEngine:
         s = float(rec.get("score", MoodEngine.DEFAULT_SCORE))
         lvl, label = mood_level_info(s)
         fm = bool(rec.get("fierce_mode", False))
-        if fm or s < 20.0:
+        if fm or s < 14.0:
             fierce_tier = "full"
-        elif s < 38.0:
+        elif s < 28.0:
             fierce_tier = "mild"
         else:
             fierce_tier = "none"
@@ -1143,7 +1143,7 @@ class MoodEngine:
                 break
         if neg_d < 0:
             kw_delta += neg_d
-            if abs(neg_d) >= 10:
+            if abs(neg_d) >= 9:
                 kw_reason = "被说得有点不开心"
             elif not kw_reason:
                 kw_reason = "被怼了一下"
@@ -1174,11 +1174,11 @@ class MoodEngine:
                 final_reason = sem_reason
                 src = "bge_mood"
             else:
-                final_delta = kw_delta if kw_delta != 0.0 else (0.0 if fan_context else 0.6)
+                final_delta = kw_delta if kw_delta != 0.0 else (0.0 if fan_context else 1.0)
                 final_reason = kw_reason or sem_reason
                 src = "bge_mood+rule" if kw_delta != 0.0 else "bge_mood"
         else:
-            final_delta = kw_delta if kw_delta != 0.0 else (0.6 if txt and not fan_context else 0.0)
+            final_delta = kw_delta if kw_delta != 0.0 else (1.0 if txt and not fan_context else 0.0)
             final_reason = kw_reason
             src = "rule_mood"
 

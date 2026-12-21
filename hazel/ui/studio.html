@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>灰泽满 Hazel · Amadeus Live2D</title>
+  <meta name="theme-color" content="#131a23"/>
+  <link rel="icon" href="data:,"/>
+  <!-- STYLES -->
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg width="36" height="36" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M12 25Q13 14 24 8Q30 14 28 22" fill="none" stroke="#a1dfce" stroke-width="2"/>
+        <path d="M24 8Q15 0 8 9Q16 15 24 8" fill="#a1dfce"/>
+        <circle cx="12" cy="27" r="7" fill="#f08591"/><circle cx="27" cy="24" r="8" fill="#dc5068"/>
+        <circle cx="10" cy="24" r="1.7" fill="#fff"/><circle cx="25" cy="20" r="1.8" fill="#fff"/>
+      </svg>
+      <h1>灰泽满 <span>Hazel</span></h1>
+      <small>AMADEUS &nbsp; / &nbsp; LIVE2D</small>
+    </div>
+    <div class="header-actions">
+      <button hidden id="watch-film" aria-haspopup="dialog" title="9.6 秒 · 带配乐和 Mua 原声">
+        <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1 11 6 2 11Z"/></svg>播放成片
+      </button>
+      <select id="view-select" aria-label="镜头距离">
+        <option value="wide">半身</option>
+        <option value="portrait" selected>直播近景</option>
+        <option value="face">表情特写</option>
+      </select>
+      <button id="btn-turn" aria-pressed="false" title="12 秒双向侧脸、闭眼歪头和俯仰回眸">▶ 立体转头</button>
+      <select id="head-mode-select" aria-label="头部动作模式">
+        <option value="spherical-xy" selected>九向曲面</option>
+        <option value="cylindrical-x">水平转头</option>
+        <option value="parallax">分层视差</option>
+        <option value="planar">平面锁定</option>
+      </select>
+      <button id="btn-sway" aria-pressed="false" title="12 秒得意小摇、歪头三连和笑眼摇">▶ 娘摇</button>
+      <button id="btn-routine" aria-pressed="false" title="18 秒转脸、回眸和肩腰联动">▶ 动作展示</button>
+      <button id="btn-stress">▶ 28s 压力测试</button>
+      <button id="btn-export-grid" title="导出当前表情的 3072 × 3072 九向姿态 PNG">导出九宫格</button>
+      <button id="btn-reset">回正复位</button>
+    </div>
+  </header>
+  <main>
+    <section>
+      <div class="toolbar">
+        <div>
+          <label class="turn-range">转头
+            <select id="turn-range" aria-label="左右转头幅度">
+              <option value="20">±20° 小幅</option>
+              <option value="25" selected>±25° 标准</option>
+            </select>
+          </label>
+          <button id="toggle-mouse" class="selected">鼠标追踪: 开</button>
+          <button id="toggle-blink" class="selected">自动眨眼: 开</button>
+          <button id="toggle-breath" class="selected">呼吸待机: 开</button>
+          <button id="toggle-sway" class="selected" aria-pressed="true">自然摆动 · 开</button>
+          <label class="flex items-center" title="调节身体/脖子/头部三段摇晃力度">
+            <span>力度</span>
+            <input id="rng-sway-gain" type="range" min="0" max="1.8" step="0.05" value="0.55" />
+            <span id="val-sway-gain" class="font-mono selected">0.55×</span>
+          </label>
+          <button id="toggle-talk">口播模拟: 关</button>
+        </div>
+        <div class="act-controls pursuit" title="控制鼠标追踪时的额外发梢随动，预设动作保持原有力度">
+          <label for="tracking-hair">追踪时发梢摆幅</label>
+          <input type="range" id="tracking-hair" min="0" max="1.5" step=".05" value="1" />
+          <output id="tracking-hair-value" for="tracking-hair">1.00×</output>
+        </div>
+        <div class="flex items-center flex-wrap">
+          <button id="btn-chart" aria-pressed="false">物理曲线</button>
+          <button id="toggle-pivots">关节轴心</button>
+          <button id="toggle-mesh">变形网格</button>
+          <select id="bg-select" aria-label="背景切换">
+            <option value="canvas-bg-sage" selected>薄荷晨光</option>
+            <option value="canvas-bg-studio">暗色工作室</option>
+            <option value="canvas-bg-checker">透明棋盘格</option>
+            <option value="canvas-bg-light">浅灰棚拍</option>
+            <option value="canvas-bg-classroom">教室晴空</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Canvas Viewport -->
+      <div id="stage-wrap" class="canvas-bg-sage">
+        <canvas id="live2d-canvas" aria-label="灰泽满实时角色"></canvas>
+        <button id="btn-focus" title="按 Esc 退出" aria-pressed="false">纯净预览</button>
+        <!-- Stress Test HUD -->
+        <div id="stress-hud" class="hidden">
+          <div class="flex items-center justify-between">
+            <span>28s 压力测试运行中</span>
+            <span id="stress-timer" class="font-mono">0.0s / 28.0s</span>
+          </div>
+          <div id="stress-phase">阶段 1/4：眨眼与视线扫视</div>
+          <div class="w-full">
+            <div id="stress-bar" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div id="chart-panel" class="hidden">
+          <div class="flex items-center justify-between">
+            <span>螺旋马尾 · 三段跟随</span>
+            <span id="fps-readout" class="font-mono selected">60 FPS</span>
+          </div>
+          <canvas id="physics-chart" width="236" height="48" class="w-full"></canvas>
+          <div class="flex items-center justify-between">
+            <span class="selected">● 发根 θ_root: <span id="val-root" class="font-mono">0.0°</span></span>
+            <span>● 发梢 θ_tip: <span id="val-tip" class="font-mono">0.0°</span></span>
+          </div>
+        </div>
+
+      </div>
+      <div id="motion-player" role="group" aria-label="动作回放" class="hidden">
+        <div class="motion-time">
+          <b id="motion-title">动作展示</b>
+          <output id="motion-time">0.00 / 18 s</output>
+        </div>
+        <progress id="motion-progress" value="0" max="18" aria-label="动作进度"></progress>
+        <div class="motion-actions">
+          <button id="motion-play" aria-pressed="false">暂停</button>
+          <button id="motion-next" title="前进 1/60 秒并停住">下一帧</button>
+          <select id="motion-rate" aria-label="播放速度">
+            <option value="0.25">0.25×</option>
+            <option value="0.5">0.5×</option>
+            <option value="1" selected>1×</option>
+          </select>
+          <button id="motion-loop" aria-pressed="false">循环</button>
+          <button id="motion-stop">结束</button>
+        </div>
+      </div>
+      <div id="expressions" aria-label="表情"></div>
+    </section>
+    <!-- Right Control Panel -->
+    <aside class="flex flex-col">
+      <!-- Tabs -->
+      <div class="grid studio-tabs">
+        <button data-tab="perform" class="tab-btn">演出</button>
+        <button data-tab="amadeus" class="tab-btn selected">对话</button>
+        <button data-tab="params" class="tab-btn">参数</button>
+        <button data-tab="layers" class="tab-btn">图层</button>
+        <button data-tab="config" class="tab-btn">绑定</button>
+      </div>
+
+      <div id="tab-perform" class="tab-panel hidden flex-1">
+        <div class="act-title look-title">
+          <span>造型</span>
+          <button type="button" id="ear-flick" title="打开猫耳并轻抖一次">抖抖耳朵</button>
+        </div>
+        <div class="look-row">
+          <div role="group" aria-label="发型" class="hair-options">
+            <button data-hair="bob" aria-pressed="true">樱桃短发</button>
+            <button data-hair="long" aria-pressed="false">缎带长发</button>
+            <button data-hair="twin" aria-pressed="false">双马尾</button>
+          </div>
+          <button id="cat-ears" aria-pressed="false">猫耳</button>
+        </div>
+        <div class="look-row accessory-row" role="group" aria-label="眼镜与发夹">
+          <button id="silver-glasses" aria-pressed="false" title="戴上或摘下银白色下半框眼镜">银白半框</button>
+          <button id="sun-glasses" aria-pressed="false" title="戴上或摘下全黑不透光大框墨镜">全黑墨镜</button>
+          <button id="star-pin" aria-pressed="false">星星发夹</button>
+        </div>
+        <div class="act-title act-rule">
+          <span>动作</span>
+          <label title="只在前倾 Mua 和心动连拍播放短音效"><input type="checkbox" id="act-sound" checked> Mua 原声</label>
+          <label><input type="checkbox" id="act-loop"> 循环</label>
+        </div>
+        <audio id="mua-audio" preload="auto" src="data:audio/wav;base64,{{MUA_WAV}}"></audio>
+        <div class="act-grid" id="acts">
+          <button data-act="turn"><b>左右转头</b><small>侧脸与回眸 · 12 s</small></button>
+          <button data-act="sway"><b>娘摇</b><small>歪头三连 · 12 s</small></button>
+          <button data-act="fringe"><b>刘海试转</b><small>换向与回弹 · 8 s</small></button>
+          <button data-act="pitch"><b>俯仰</b><small>发顶与后脑 · 8 s</small></button>
+          <button data-act="twist"><b>扭身</b><small>肩腰摆动 · 8 s</small></button>
+          <button data-act="full"><b>连续展示</b><small>表情与动作 · 18 s</small></button>
+          <button data-act="rest"><b>侧倾小憩</b><small>低头闭眼 · 8 s</small></button>
+          <button data-act="ma"><b>前倾 Mua</b><small>闭眼亲亲 · 3 s</small></button>
+          <button data-act="sweep"><b>转头与回摆</b><small>侧转 · 半眯眼 · 9 s</small></button>
+          <button data-act="encore"><b>心动连拍</b><small>娘摇 · 前倾 Mua · 9.6 s</small></button>
+        </div>
+        <div class="act-controls">
+          <label for="act-face">动作中切换表情</label>
+          <select id="act-face"><option value="">跟随动作</option></select>
+        </div>
+        <div class="act-controls">
+          <span>镜头跟随动作</span>
+          <button id="act-camera" aria-pressed="true">自动取景</button>
+        </div>
+        <div class="act-title act-rule" id="cover-section"><span>AI 翻唱歌单</span><span id="cover-count">加载中…</span></div>
+        <div class="cover-box">
+          <div class="cover-tabs" id="cover-filter" role="group" aria-label="翻唱分类">
+            <button type="button" data-cover-group="all" aria-pressed="true">全部</button>
+            <button type="button" data-cover-group="精选单曲" aria-pressed="false">精选单曲</button>
+            <button type="button" data-cover-group="二人称全专" aria-pressed="false">二人称全专</button>
+          </div>
+          <div class="cover-list" id="cover-list" role="listbox" aria-label="灰泽满 AI 翻唱列表"></div>
+          <div class="cover-now-row">
+            <span id="cover-now">未选择曲目</span>
+            <span id="cover-time">00:00 / 00:00</span>
+          </div>
+          <input type="range" id="cover-seek" class="cover-seek" min="0" max="1000" value="0" aria-label="播放进度" />
+          <div class="cover-transport">
+            <button type="button" id="cover-prev" title="上一首">⏮</button>
+            <button type="button" id="cover-play" class="primary" title="播放或暂停">▶ 播放</button>
+            <button type="button" id="cover-next" title="下一首">⏭</button>
+            <button type="button" id="cover-stop" title="停止">■</button>
+            <label class="cover-import" title="从本地导入其他翻唱音频">＋ 导入<input id="cover-local-file" type="file" accept="audio/*" class="hidden" /></label>
+          </div>
+          <div class="cover-opts">
+            <label><input type="checkbox" id="cover-auto-next" checked /> 播完自动下一首</label>
+            <label><input type="checkbox" id="cover-expr-sync" checked /> 伴唱切换表情</label>
+            <label><input type="checkbox" id="cover-mic-show" checked /> 演唱话筒</label>
+          </div>
+        </div>
+        <div class="act-title act-rule"><span>透明画面</span><span id="studio-viewers"></span></div>
+        <div class="act-controls">
+          <button class="primary" id="studio-publish" aria-pressed="false">开启输出</button>
+          <button id="studio-copy">复制地址</button>
+          <a id="studio-open" href="/stage" target="_blank" rel="noopener">预览 ↗</a>
+        </div>
+        <input type="text" readonly id="studio-target" aria-label="透明画面地址">
+        <p id="studio-help">打开输出后，在 VTS 里选择「生成新的网页挂件」（Web Item），粘贴地址，开启透明背景。建议尺寸 1080 × 1200。</p>
+        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请用项目内的「启动灰泽满演示.bat」。</p>
+      </div>
+
+      <!-- Tab 0: Amadeus Conversational Live2D Architecture -->
+      <div id="tab-amadeus" class="tab-panel flex-1 flex flex-col">
+        <!-- Amadeus Call Telemetry Header -->
+        <div>
+          <div class="flex items-center justify-between">
+            <div class="flex items-center">
+              <span id="ama-dot"></span>
+              <span>AMADEUS // 灰泽满</span>
+              <span id="ama-status" class="font-mono selected">STANDBY</span>
+            </div>
+            <div class="flex items-center">
+              <span id="ama-timer" class="font-mono">00:00</span>
+              <button id="ama-stop">打断</button>
+            </div>
+          </div>
+          <!-- Live Lip-Sync Audio Envelope Visualizer -->
+          <div class="flex items-center">
+            <canvas id="ama-wave" width="240" height="24" class="flex-1"></canvas>
+            <button type="button" id="ama-open-covers" title="打开 AI 翻唱歌单伴唱">♪ 翻唱</button>
+            <button id="ama-toggle-cfg">语音与模型</button>
+          </div>
+          <!-- Live Mood ("心情") State Bar -->
+          <div id="ama-mood-row" class="ama-mood-row">
+            <span id="ama-mood-badge" data-level="good" title="聊天语气会影响心情和答应做表情的概率">心情不错 · 68</span>
+            <div class="ama-mood-track" aria-hidden="true"><div id="ama-mood-fill" data-level="good" style="width:68%"></div></div>
+            <span id="ama-mood-rate">答应率 85%</span>
+            <button type="button" id="ama-mood-fierce" aria-pressed="false" title="手动强制开启炸毛凶凶模式（不开启时，心情降到 28 以下也会自动进入轻/全炸毛）">炸毛</button>
+            <label class="ama-mood-toggle" title="开启后点击下方表情按钮也会按当前心情概率性答应或拒绝"><input type="checkbox" id="ama-mood-consent" checked /> 心情答应</label>
+          </div>
+        </div>
+
+        <!-- Collapsible External LLM + Local TTS (CosyVoice / Fish Speech / GPT-SoVITS) Config -->
+        <div id="ama-cfg-panel" class="hidden">
+          <div class="flex items-center justify-between">
+            <span>模型地址由桥接自动填入，不提供离线默认回复</span>
+            <label class="flex items-center">
+              <input type="checkbox" id="ama-tts-enable" checked />
+              <span>语音播报</span>
+            </label>
+          </div>
+          <!-- Local Hazel GPT-SoVITS voice service (few-shot reference from recent talk; AI-labelled) -->
+          <div>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center">
+                <span id="voice-dot"></span>
+                <span id="voice-status" class="truncate">本地灰泽满语音：未检测</span>
+              </div>
+              <div class="flex items-center">
+                <button id="voice-reconnect">检测</button>
+                <button id="voice-test">▶ 试听</button>
+              </div>
+            </div>
+            <div id="voice-detail">运行“启动Amadeus_Live2D.bat”后会自动连接，也可导入本地音频。</div>
+          </div>
+          <button id="btn-ama-preset-hzm" class="w-full flex items-center justify-between selected">
+            <span>接入本地 Hzm-AI-Bot</span>
+            <span id="hzm-conn-badge">未检测</span>
+          </button>
+          <div id="hzm-memory" role="status" hidden>
+            <span>Bot 记忆</span>
+            <span id="hzm-memory-state"></span>
+          </div>
+          <div class="grid grid-cols-2">
+            <input id="ama-llm-url" type="text" placeholder="LLM Base URL (如 https://api.openai.com/v1)" class="col-span-2" />
+            <input id="ama-llm-key" type="password" placeholder="API Key (仅保存在本地)" />
+            <input id="ama-llm-model" type="text" placeholder="Model (如 gpt-4o-mini)" />
+          </div>
+          <div class="grid grid-cols-2">
+            <input id="ama-tts-url" type="text" value="http://127.0.0.1:8766/tts" placeholder="本地 TTS API（默认 http://127.0.0.1:8766/tts）" class="col-span-2" />
+            <input id="ama-tts-voice" type="text" placeholder="音色/Speaker ID (可选)" />
+            <label class="flex items-center justify-center">
+              <span>🔊 本地音频对口型测试</span>
+              <input id="ama-audio-file" type="file" accept="audio/*" class="hidden" />
+            </label>
+          </div>
+          <div class="grid grid-cols-2">
+            <label class="flex items-center justify-between"><span>音调</span><input id="ama-pitch" type="range" min="0.7" max="1.5" step="0.05" value="1.15" /></label>
+            <label class="flex items-center justify-between"><span>语速</span><input id="ama-rate" type="range" min="0.75" max="1.35" step="0.05" value="1.00" /></label>
+          </div>
+          <label class="flex items-center">
+            <input type="checkbox" id="ama-auto-neutral" checked />
+            <span>说完话后自动恢复「常规风纪（不笑）」基础表情</span>
+          </label>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="ama-messages" class="flex-1"></div>
+
+        <!-- Quick Conversational Prompts -->
+        <div class="flex items-center">
+          <button data-quick="今天风纪巡查怎么样？" class="ama-quick">风纪巡查怎么样？</button>
+          <button data-quick="小满，绿冻来报到啦！" class="ama-quick">绿冻来报到啦！</button>
+          <button data-quick="凑近一点看看嘛" class="ama-quick">凑近一点看看</button>
+          <button data-quick="有点累了，陪我聊会儿" class="ama-quick">有点累了</button>
+        </div>
+
+        <!-- Input Bar (Text + Web Speech ASR) -->
+        <div class="flex items-center">
+          <button id="ama-mic" title="浏览器语音输入 (ASR)">语音</button>
+          <input id="ama-input" type="text" placeholder="和灰泽满说点什么… (Enter 发送)" class="flex-1" />
+          <button id="ama-send" class="selected">发送</button>
+        </div>
+      </div>
+
+      <!-- Tab 1: Parameters -->
+      <div id="tab-params" class="tab-panel hidden flex-1">
+        <div>
+          <div class="flex items-center justify-between">
+            <h2>头部与身体</h2>
+            <span id="pose-status" role="status">点击九宫格锁定角度</span>
+          </div>
+          <div class="twist-tools flex items-center justify-between">
+            <button id="btn-twist" aria-pressed="false" title="8 秒半身展示，保留表情">▶ 试转身体</button>
+            <span>8 秒 · 肩腰反转、摆臂与回正</span>
+          </div>
+          <div id="pose-grid-pad" class="grid grid-cols-3">
+            <button data-px="-25" data-py="30" class="pose-btn" aria-pressed="false">↖ 左上</button>
+            <button data-px="0" data-py="30" class="pose-btn" aria-pressed="false">↑ 抬头</button>
+            <button data-px="25" data-py="30" class="pose-btn" aria-pressed="false">↗ 右上</button>
+            <button data-px="-25" data-py="0" class="pose-btn" aria-pressed="false">← 左转</button>
+            <button data-px="0" data-py="0" class="pose-btn" aria-pressed="false">● 回正</button>
+            <button data-px="25" data-py="0" class="pose-btn" aria-pressed="false">→ 右转</button>
+            <button data-px="-25" data-py="-30" class="pose-btn" aria-pressed="false">↙ 左下</button>
+            <button data-px="0" data-py="-30" class="pose-btn" aria-pressed="false">↓ 低头</button>
+            <button data-px="25" data-py="-30" class="pose-btn" aria-pressed="false">↘ 右下</button>
+          </div>
+          <div class="grid grid-cols-3">
+            <button data-depth="0.85" class="depth-btn">前倾</button>
+            <button data-depth="0" class="depth-btn">回正</button>
+            <button data-depth="-0.75" class="depth-btn">后仰</button>
+          </div>
+          <div class="grid grid-cols-4">
+            <button data-lean-algo="hybrid" class="lean-algo-btn selected">混合</button>
+            <button data-lean-algo="psd2live" class="lean-algo-btn">psd2live</button>
+            <button data-lean-algo="langcore" class="lean-algo-btn">langcore</button>
+            <button data-lean-algo="agent-kit" class="lean-algo-btn">agent-kit</button>
+          </div>
+          <div id="sliders-head"></div>
+        </div>
+        <div>
+          <h2>五官与 VBridger 眉眼口型</h2>
+          <div id="sliders-face"></div>
+        </div>
+        <div>
+          <h2>物理与渲染选项</h2>
+          <label class="flex items-center justify-between">
+            <span>眉毛半透明穿透刘海 (translucent_brows)</span>
+            <input type="checkbox" id="chk-translucent-brows" />
+          </label>
+          <div>
+            <div class="flex justify-between">
+              <span>头发与配饰物理强度</span>
+              <span id="lbl-phys-gain" class="font-mono selected">1.0x</span>
+            </div>
+            <input type="range" id="rng-phys-gain" min="0" max="2" step="0.1" value="1" class="w-full" />
+          </div>
+        </div>
+      </div>
+
+      <!-- Tab 2: Layers -->
+      <div id="tab-layers" class="tab-panel hidden flex-1">
+        <div class="flex items-center justify-between">
+          <strong id="layer-total">载入图层…</strong>
+          <button id="reset-parts" title="恢复鬓发、侧马尾、配饰和眼部高光的摆动">重置细节</button>
+          <button id="btn-show-all-layers" class="selected" title="恢复常用图层，保留两侧外沿细发关闭">恢复默认图层</button>
+        </div>
+        <div id="layer-summary"></div>
+        <div class="bob-review">
+          <div class="flex items-center justify-between">
+            <strong>发片与网格</strong>
+            <output id="bob-angles" aria-live="off" class="font-mono">X 0.0°  Y 0.0°  Z 0.0°</output>
+          </div>
+          <div class="bob-views" role="group" aria-label="发片与网格检查">
+            <button data-bob-view="" aria-pressed="true">完整角色</button>
+            <button data-bob-view="hair" aria-pressed="false">侧后发</button>
+            <button data-bob-view="grid" aria-pressed="false">球面网格</button>
+            <button data-bob-view="dome" aria-pressed="false" title="只显示后脑、发根和两侧外缘共用的网格">只看后脑</button>
+            <button data-bob-view="locks" aria-pressed="false">看刘海</button>
+            <button data-bob-view="fringe" aria-pressed="false">刘海网格</button>
+          </div>
+          <div id="bob-colours" hidden>
+            <span>后脑与发根</span><span>贴脸侧发</span><span>外缘回钩</span>
+          </div>
+          <div class="bob-clips">
+            <button data-bob-clip="turn" aria-pressed="false">左右转头</button>
+            <button data-bob-clip="sway" aria-pressed="false">娘摇</button>
+            <button data-bob-clip="pitch" aria-pressed="false">俯仰</button>
+            <button data-bob-clip="rest" aria-pressed="false" title="2.6 秒向右侧倾，6 秒向左侧倾">侧倾小憩</button>
+          </div>
+          <div class="rest-stills" role="group" aria-label="左右转头定格">
+            <span>转头</span>
+            <button data-turn-frame="250" aria-pressed="false" title="定格到银灰回钩与短发的连接处">发梢衔接 <time>4.17 s</time></button>
+            <button data-turn-frame="295" aria-pressed="false" title="检查侧倾时的后脑和耳边短束">侧倾 <time>4.92 s</time></button>
+          </div>
+          <div class="rest-stills" role="group" aria-label="侧倾小憩定格">
+            <span>小憩</span>
+            <button data-rest-frame="2.6" aria-pressed="false" title="停在向画面右侧倾斜的第 2.60 秒">短发侧 <time>2.60 s</time></button>
+            <button data-rest-frame="6" aria-pressed="false" title="停在向画面左侧倾斜的第 6.00 秒">樱桃侧 <time>6.00 s</time></button>
+          </div>
+        </div>
+        <div class="light-controls">
+          <label><input type="checkbox" checked id="shadow-hair">刘海投影</label>
+          <label><input type="checkbox" checked id="shadow-neck">下颌投影</label>
+          <label title="对比后脑发束的明暗轮廓与基础渐变，仅用于本地检查"><input type="checkbox" checked id="dome-ink">发束明暗</label>
+        </div>
+          <div class="fringe-panel">
+            <label for="fringe-gain" class="flex justify-between">
+              <span>刘海独立摆动</span>
+              <output id="fringe-value" class="font-mono selected">1.00×</output>
+            </label>
+            <input class="w-full" id="fringe-gain" type="range" min="0" max="1.5" step="0.05" value="1">
+            <div class="fringe-tools flex items-center">
+              <button id="btn-fringe" aria-pressed="false" title="8 秒近景试转，保留当前表情，播放时可调节下方各束">▶ 试转刘海</button>
+              <button id="btn-pitch" aria-pressed="false" title="8 秒低头、抬头和斜转，观察后脑顶层的遮挡变化">▶ 俯仰露发</button>
+              <button id="reset-fringe">恢复默认</button>
+            </div>
+          </div>
+          <input id="layer-filter" class="w-full" type="search" placeholder="查找部件，如耳朵、领带、绿冻" aria-label="搜索图层">
+          <div id="layer-list"></div>
+      </div>
+
+      <!-- Tab 3: AutoRig Plan & Rig JSON -->
+      <div id="tab-config" class="tab-panel hidden flex-1">
+        <div>
+          <div class="selected">高清图层与驱动</div>
+          <div class="flex justify-between"><span>整模画布</span><span id="art-size" class="font-mono selected"></span></div>
+          <div class="flex justify-between"><span>图层来源</span><span>高清立绘、补绘与曲线</span></div>
+          <div class="flex justify-between"><span>表情参考层</span><span>12 层由曲线驱动</span></div>
+          <div id="layer-config" class="selected"></div>
+        </div>
+        <div>
+          <div class="flex items-center justify-between">
+            <span>分层、绑定及表情参数</span>
+            <button id="btn-copy-json" class="selected">复制 JSON</button>
+          </div>
+          <pre id="json-preview" class="font-mono"></pre>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <dialog id="film-view" aria-labelledby="film-name">
+    <div class="film-bar">
+      <strong id="film-name">心动连拍 · 配乐版</strong>
+      <button id="film-return" autofocus>返回演出</button>
+    </div>
+    <video id="film-player" controls playsinline preload="none" aria-label="樱桃短发 · 心动连拍"></video>
+    <p hidden id="film-error" role="status">未能播放成片。请将 Hazel-love.mp4 与演示页放在同一个文件夹中，也可以用本地播放器打开视频。</p>
+  </dialog>
+
+  <!-- Toast -->
+  <div id="toast">
+    已复制
+  </div>
+
+  <!-- PLAYER -->
+</body>
+</html>
