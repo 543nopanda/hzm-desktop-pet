@@ -4,9 +4,9 @@
 
 非官方同人项目。让角色随鼠标转头、眨眼、切换表情，并通过本地桥接与对话模块联动。
 
-**图中是维护者本机的效果。** 本仓库公开了可以独立运行的渲染核心、发束模拟、眼镜、透明舞台和 Bot 接口。公开包使用原创校准人偶「潮汐」，便于没有角色授权素材的开发者检查动作。灰泽满原画、完整模型、语音、歌曲、私有记忆及本机配置未随仓库发布。
+**图中是维护者本机的效果。** 本仓库公开了可以独立运行的 Windows 桌宠窗口、渲染核心、发束模拟、眼镜、透明舞台和 Bot 接口。公开包使用原创校准人偶「潮汐」，便于没有角色授权素材的开发者检查动作。灰泽满原画源文件、完整绑定模型、原始训练切片、完整翻唱、模型权重、私有记忆及本机配置未随仓库发布；`docs/images/` 与 `docs/media/` 仅收录维护者确认用于技术展示的实机截图、动图、短演示视频与 3 条短 AI 合成试听样例。
 
-[快速试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [本地新增功能与借鉴来源](docs/local-integrations.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
+[Windows 桌宠](desktop/README.md) · [网页试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [本地新增功能与借鉴来源](docs/local-integrations.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
 
 ## 本机效果
 
@@ -17,6 +17,52 @@
 ![灰泽满原版短发，银白下半框眼镜的左转、正面和右转](docs/images/glasses.webp)
 
 银白下半框贴合眼眶，转头时鼻桥和镜片随角度变化。眼镜、眨眼与视线相互独立。
+
+### 动态演示与带声视频
+
+![动态交互与多表情切换实机预览](docs/images/live2d-demo.webp)
+
+- 上图为实时渲染循环动图，依次展示转头联动、发束物理回摆、口播张嘴及 `curious → think → wink → softsmile → smile` 多表情过渡。
+- [▶ 下载 / 观看带声实机演示视频（MP4，含 Stage A 原生疑问句 AI 合成配音，647 KB）](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/live2d-showcase.mp4)（本地路径：[docs/media/live2d-showcase.mp4](docs/media/live2d-showcase.mp4)）。
+
+### 控制台界面与伴唱话筒
+
+![Amadeus 控制台、心情栏与 24 表情面板](docs/images/studio-ui.webp)
+
+右侧为 Amadeus 对话与状态面板：顶部展示实时音频波形、`♪ 翻唱` 歌单入口、`心情` 状态栏（`心情不错 · 68` / `答应率 85%` / `炸毛` / `心情答应`），下方为 24 组可组合表情按钮。
+
+![伴唱模式录音室电容话筒挂件](docs/images/singing-mic.webp)
+
+伴唱模式下启用按真实机械拓扑绘制的录音室电容话筒挂件：斜向悬臂、铰链旋钮、防震架与交叉弹性悬绳、半透明防喷罩及 XLR 屏蔽线缆随头身微幅视差平移，并叠加高音眯眼、动情脸红与节拍摇晃。
+
+### 系统架构
+
+```mermaid
+flowchart LR
+  UI["浏览器 Live2D 舞台<br/>WebGL 2 / 122段发束 / 电容话筒"] <-->|"WebSocket /studio & /stage<br/>HTTP /v1/chat/completions & /tts"| BR["8767 本地桥接<br/>VAD 情绪时间轴 + 心情系统"]
+  BR -->|"512维语义情绪打分 & 检索"| BGE["8090 本机 BGE<br/>bge-small-zh-v1.5"]
+  BR <-->|"单聊 & 会话/长期记忆"| BOT["Hzm-AI-Bot<br/>persona-pipeline 语料"]
+  BR <-->|"emotion + VAD / 干声口型"| TTS["8766 GPT-SoVITS v5Dev<br/>961条干声 Stage A/B + studio_pure_v2"]
+```
+
+## 透明桌宠
+
+<img align="right" width="208" src="docs/images/desktop.webp" alt="本机桌宠透明窗口，原版短发和银白眼镜">
+
+上半身直接显示在桌面。拖动角色可以换位置，透明区域能点到下面的窗口。右键切换表情、眼镜和视线跟随。人物下方只有一个输入框，回车提交文字，回复在原位短暂显示。
+
+Windows 用户可安装 Node.js 24，在仓库根目录运行以下命令。
+
+```powershell
+Set-Location desktop
+npm.cmd ci --ignore-scripts
+npm.cmd run install-runtime
+npm.cmd start
+```
+
+桌宠启动不依赖 Python。公开版使用原创人偶，文字对话需另接自己的服务。详见[安装、操作与隐私说明](desktop/README.md)。
+
+<br clear="right">
 
 ## 快速试用
 
@@ -57,7 +103,7 @@ python3 -m venv .venv
 python serve.py --bot-module my_local_core --user-id desktop-test
 ```
 
-只有启用此参数才会出现聊天框。输入会交给你选择的模块。该模块可能写入记忆或访问模型服务，先确认其隐私设置和计费方式。这里没有内置模型、聊天记录或共享密钥。
+网页控制页只有启用此参数才会出现聊天框。桌宠窗口始终显示输入框，连接失败时保留原文。输入会交给你选择的模块。该模块可能写入记忆或访问模型服务，先确认其隐私设置和计费方式。这里没有内置模型、聊天记录或共享密钥。
 
 ## 开发和测试
 
@@ -69,9 +115,11 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | [pose.js](web/pose.js) · [studio.js](web/studio.js) | 交互、动作、姿态编码与回放 |
 | [serve.py](serve.py) · [studio_link.py](studio_link.py) | 回环服务与透明网页源 |
 | [bot_adapter.py](bot_adapter.py) | 可选文字对话适配器 |
+| [desktop](desktop/) | Electron 透明窗口、菜单、鼠标跟随、单输入框与聊天适配 |
 
 ```sh
 node tests/geometry.cjs
+node --test tests/desktop.cjs
 python -m unittest discover -s tests -v
 ```
 
@@ -79,7 +127,7 @@ python -m unittest discover -s tests -v
 
 ## 本机完整工程能力与最新迭代
 
-完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。公开仓库仅分发可独立运行的渲染核心、透明舞台、校准人偶和通用 Bot 接口；私有美术、角色模型、音频、权重、歌单和用户记忆均保留在本机。
+完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。公开仓库仅分发可独立运行的渲染核心、透明桌宠与网页舞台、校准人偶和通用 Bot 接口。私有美术、角色模型、音频、权重、歌单和用户记忆均保留在本机。
 
 ### 1. 角色渲染、发束物理与舞台配饰
 - **双渲染后端**：默认 WebGL 2，支持 `?renderer=canvas` 无缝回退至 Canvas 2D。
@@ -92,21 +140,33 @@ python -m unittest discover -s tests -v
 - 说话期间叠加音节级眉眼微动、自然扫视与头部微倾；减少对话中突兀的 `smug`（得意侧目）自动触发，优先使用更自然的 `tease` / `wink` 等表情。
 
 ### 3. 心情系统、BGE 语义打分与分级「炸毛」模式
-- **持久化心情值（`0–100`）**：随聊天态度与「投喂绿冻」互动实时变化，30 分钟半衰回落至基线 `62`。
+- **持久化心情值（`0–100`）**：随聊天语气变化，按 30 分钟半衰期向基线 `62` 回落。“绿冻”是灰泽满对粉丝的称呼，提及这个称呼或粉丝报到不会加分。
 - **本机 BGE 语义情绪打分**：复用本机 `BAAI/bge-small-zh-v1.5` 锚点区分隐性善意、反讽陷阱与恶意吐槽，避免单纯关键词误判。
-- **概率性表情答应机制**：主动请求角色做表情时，按当前心情概率性答应或傲娇拒绝（心情好时几乎必答应，心情差时拒绝并要求哄哄或投喂）。
+- **概率性表情答应机制**：角色根据当前心情回应表情请求，有时也会撒娇拒绝。
 - **无脏话可爱「炸毛」吐槽（支持自动分级触发）**：基于真实直播语料整理的非粗口口癖（如 `活了 / sm / wqndyd / 怎么这么区 / 闹麻了 / 真服了`），除手动开关外，心情 `< 38` 自动进入**轻炸毛**（`mild`）、`< 20` 自动进入**全开炸毛**（`full`），并联动 `fierce` 声线与 `angry / pout / half` 表情时间轴。
 
-### 4. 本地高相似度语音克隆与原生干声训练（GPT-SoVITS v5Dev）
+### 4. 本机语音与干声训练实验（GPT-SoVITS v5Dev）
 - **7 类 BS-RoFormer 干声情绪参考**：覆盖 `neutral / happy / playful / curious / gentle / soft_low / fierce`（其中 `fierce` 为严厉吐槽原声，`curious` 为真实句尾上扬问句），每类配置独立语速、温度、片段间隔与 CFG，并对网语缩写做仅限语音端的发音归一化。
-- **48 kHz 零相位 `studio_pure_v2` 净化链**：`DeepFilterNet3`（关闭 `post_filter` 避免金属电音）+ 100% 零相位 `sosfiltfilt` EQ + 前置轻压缩 + 动态高频去气声 + 深门控压底噪，彻底消除直播 BGM 渗透与沙沙底噪。
+- **48 kHz 零相位 `studio_pure_v2` 净化链**：`DeepFilterNet3`（关闭 `post_filter` 避免金属电音）+ 100% 零相位 `sosfiltfilt` EQ + 前置轻压缩 + 动态高频去气声 + 深门控压底噪，用于减轻背景音乐残留与底噪。
 - **真实素材原生重训（彻底关闭人工 TD-PSOLA 变调）**：针对人工拉高音高容易发尖失真的问题，从 9 场直播共 **1,445 条**候选切片经 **ERes2NetV2 声纹提纯 + BS-RoFormer 干声分离**产出 **961 条（48.68 分钟）**纯灰泽满独白；结合 F0 轮廓校准还原真实疑问尾音 **`？`（`7 → 34`）** 与强情绪 **`！`（`2 → 406`）**，并对 **369 条**高表现力真声在 GPT 阶段做 2× 加权：
-  - **Stage A（已完成并选型）**：重训原生表达版 `v5 GPT`（`hazel_v5_expressive_gpt-e6.ckpt`，10 轮导出 `e4/e6/e8/e10`），彻底移除人工 TD-PSOLA 变调；纯 `studio_pure_v2` 评测下 `mean_ref=0.7045`、`mean_cent=0.8523`、`mean_cps=5.46`、`mean_hnr=17.6`（`neutral HNR=19.7`、`fierce ref=0.7700 / cent=0.8981 / span=11.0st`、`curious cps=4.63 / ref=0.7481`），听感自然无失真。
-  - **Stage B（本机训练中）**：在同一 961 条 BS-RoFormer 干声扩展集上从 `clean2` 温和续训 `v5Dev` 声学模型（VITS/CFM，2 轮），完成后继续对比 `clean2 / e1 / e2` 择优部署。
+  - **Stage A（已完成并选型）**：重训原生表达版 `v5 GPT`（`hazel_v5_expressive_gpt-e6.ckpt`，10 轮导出 `e4/e6/e8/e10`），彻底移除人工 TD-PSOLA 变调；纯 `studio_pure_v2` 评测下 `mean_ref=0.7045`、`mean_cent=0.8523`、`mean_cps=5.46`、`mean_hnr=17.6`（`neutral HNR=19.7`、`fierce ref=0.7700 / cent=0.8981 / span=11.0st`、`curious cps=4.63 / ref=0.7481`）。这些数值只描述该次本机实验，不能替代对自然度和发音的听感评估。
+  - **Stage B（本机对照实验）**：在同一 961 条 BS-RoFormer 干声扩展集上从 `clean2` 温和续训 `v5Dev` 声学模型（VITS/CFM，2 轮），以 `clean2 / e1 / e2` 作为对比项。
+
+![Stage A 纯干声训练声纹相似度与原生疑问 F0 曲线](docs/images/voice-training-comparison.webp)
+
+#### AI 合成语音试听样例（Stage A · 零人工 TD-PSOLA 变调）
+
+> 以下音频均为 **GPT-SoVITS v5Dev AI 合成演示样例**，并非真实本人录音；仅用于技术效果说明，不授予再分发、再训练或商用授权。
+
+| 情绪预设 | 台词文本 | 试听文件 | 实测指标 |
+| --- | --- | --- | --- |
+| 日常自然 (`neutral`) | 今天下班回去准备吃点什么呀？别又光啃面包敷衍自己了。 | [▶ demo-neutral-ai.mp3](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/demo-neutral-ai.mp3)（[本地](docs/media/demo-neutral-ai.mp3)） | `cos_cent=0.864` · `HNR=19.7 dB` |
+| 疑问上扬 (`curious`) | 诶，你真的觉得这样没问题吗？不会又在逗灰泽满吧？ | [▶ demo-curious-ai.mp3](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/demo-curious-ai.mp3)（[本地](docs/media/demo-curious-ai.mp3)） | `cos_cent=0.861` · `cps=4.63` · 原生双处上扬 |
+| 炸毛吐槽 (`fierce`) | 你活了吧，怎么这么区啊，sm真是气死灰泽满了，赶紧滚去睡觉！ | [▶ demo-fierce-ai.mp3](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/demo-fierce-ai.mp3)（[本地](docs/media/demo-fierce-ai.mp3)） | `cos_cent=0.898` · `span=11.0 st` · 底噪 `-91 dB` |
 
 ### 5. AI 翻唱歌单伴唱与干声口型驱动
 - 本机歌单精简保留 **35 首**最终成片版翻唱（13 首精选单曲 + 22 首全专）。
-- 预计算使用 **HTDemucs** 分离干声/伴奏，再用 **Parselmouth** 按 25 Hz 提取张口、圆唇、展唇、真实 F0 高音用力与鼓点节拍曲线，实现前奏/间奏精确闭嘴、高音用力眯眼、动情脸红与随节拍自然摇晃（伴唱期间屏蔽 `awestruck` 闪亮期待表情）。
+- 预计算使用 **HTDemucs** 分离干声/伴奏，再用 **Parselmouth** 按 25 Hz 提取张口、圆唇、展唇、真实 F0 高音用力与鼓点节拍曲线，用于在前奏和间奏闭嘴、高音用力眯眼、动情脸红与随节拍自然摇晃（伴唱期间屏蔽 `awestruck` 闪亮期待表情）。
 
 ### 6. 记忆检索与角色语料蒸馏
 - 衔接 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 的会话记忆与长期记忆，通过本机 BGE 服务提供 512 维向量检索（不依赖云端 embedding）。
