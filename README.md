@@ -16,7 +16,7 @@
 | 听她用训练好的声音回复 | 另按 [语音安装](voice/README.md) 准备环境，启动 **03-Voice.cmd** | 支持 CUDA 的 NVIDIA 显卡、驱动、FFmpeg 与模型文件 |
 | 唱歌与口型 | 网页「翻唱」面板导入自己的音频，或用 **04-Music.cmd** 读取本机歌单 | 导入音频无需模型服务。歌单模式需要 Python 3.11 |
 
-**下载区别**　源码 ZIP 没有 EXE。新版 Windows 包包含桌宠、完整网页、分层源文件、Bot 组件、语音参考和配置工具。v1.1 的完整包还附带两份微调权重。源码版和精简包可在安装语音时从本仓库下载。[旧版 v1.0-models](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.0-models) 的桌宠包没有本次新增的配置入口，两个权重附件仍然有效。
+**下载区别**　源码 ZIP 没有 EXE。新版 Windows 包包含桌宠、完整网页、分层源文件、Bot 组件、语音参考和配置工具。完整包附带两份微调权重。源码版和精简包在安装语音时自动从本仓库补齐，无需另外找模型。保持对话和语音两个 Python 环境独立。[旧版 v1.0-models](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.0-models) 的桌宠包没有本次新增的配置入口，两个权重附件仍然有效。
 
 ## 桌面上怎么用
 
