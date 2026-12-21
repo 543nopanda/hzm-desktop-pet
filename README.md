@@ -180,11 +180,11 @@ python -m unittest discover -s tests -v
 | 炸毛吐槽 (`fierce`) | 你活了吧，怎么这么区啊，sm真是气死灰泽满了，赶紧滚去睡觉！ | [▶ demo-fierce-ai.mp3](https://github.com/543nopanda/hzm-desktop-pet/raw/main/docs/media/demo-fierce-ai.mp3)（[本地](docs/media/demo-fierce-ai.mp3)） | `cos_cent=0.898` · `span=11.0 st` · 底噪 `-91 dB` |
 
 ### 5. AI 翻唱歌单伴唱与干声口型驱动
-- 本机歌单精简保留 **35 首**最终成片版翻唱（13 首精选单曲 + 22 首全专）。
+- 之前做的几首ai翻唱也塞到了里面，同时给唱歌配合了表情动作表演。有些没有精修质量可能不是很高，之后可以考虑用户导入做rvc。
 - 预计算使用 **HTDemucs** 分离干声/伴奏，再用 **Parselmouth** 按 25 Hz 提取张口、圆唇、展唇、真实 F0 高音用力与鼓点节拍曲线，用于在前奏和间奏闭嘴、高音用力眯眼、动情脸红与随节拍自然摇晃（伴唱期间屏蔽 `awestruck` 闪亮期待表情）。
 
 ### 6. 记忆检索与角色语料蒸馏
-- 衔接 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 的会话记忆与长期记忆，通过本机 BGE 服务提供 512 维向量检索（不依赖云端 embedding）。
+- 衔接 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 的会话记忆与长期记忆，通过本机 BGE 服务提供 512 维向量检索（不依赖云端 embedding），感谢大佬的开源避免了重复造轮子。
 - 配合离线 `persona-pipeline` 对真实直播转写语料做去幻觉、去水词、复核提纯与行为归纳。
 
 ### 同步约定与开发记录
