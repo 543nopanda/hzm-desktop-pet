@@ -21,6 +21,8 @@
 !docs/images/voice-training-comparison.webp
 !docs/images/live2d-demo.webp
 *.wav
+!voice/model/hazel_ref.wav
+!voice/model/emotion_refs/*.wav
 *.mp3
 !docs/media/demo-neutral-ai.mp3
 !docs/media/demo-curious-ai.mp3
@@ -50,6 +52,7 @@
 *.html
 !web/index.html
 !desktop/pet.html
+!hazel/haizawa_mitsuru_live2d.html
 # Personal data
 .env*
 *.pem
@@ -70,7 +73,8 @@ memory/
 runtime/
 models/
 preview/
-voice/
+voice/cache/
+voice/model/weights/
 local/
 # Working files
 .venv/

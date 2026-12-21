@@ -1,6 +1,6 @@
 # 本机扩展、参考实现与功能沿革
 
-整理依据包括本机开发分支、Antigravity 的灰泽满联动开发记录、语音实验脚本和上游许可文件。此页说明维护者自己的开发过程，便于复查谁提供了什么。文中“本机”指截图对应的完整工作区。下载仓库不会安装这些模型，也不会连接维护者的服务。
+整理依据包括本机开发分支、Antigravity 的灰泽满联动开发记录、语音实验脚本和上游许可文件。此页说明维护者自己的开发过程，便于复查谁提供了什么。本仓库现已同步公开灰泽满完整网页模型（`hazel/`）、桥接与语音服务代码（`bridge/`、`voice/`）、7 类干声参考音及 Release `v1.0-models` 微调权重（**严禁商用，如有侵权联系即删**）；私有密钥、用户记忆、原始训练切片与完整商业翻唱仍仅保留在本机。
 
 ## 功能清单
 
@@ -58,6 +58,6 @@
 - [noisereduce](https://github.com/timsainb/noisereduce) 为 MIT，[OpenCC](https://github.com/BYVoid/OpenCC) 为 Apache-2.0。[edge-tts](https://github.com/rany2/edge-tts/blob/master/LICENSE) 按文件分别适用 LGPL 与 MIT，其访问的网络服务另有条件。
 - 上游资料中还出现 [ConvNeXt V2](https://github.com/facebookresearch/ConvNeXt-V2)、[rotary-embedding-torch](https://github.com/lucidrains/rotary-embedding-torch)、[E2-TTS](https://github.com/bfs18/e2_tts)、[fast-DiT](https://github.com/chuanyangjin/fast-DiT)、[RSSHub](https://github.com/DIYgod/RSSHub) 和 [NapCatQQ](https://github.com/NapNeko/NapCatQQ)。这些链接仅供追溯。这里没有引入这些项目的源码或分发授权，也无需为桌宠安装即时通讯框架。
 
-## 作品与数据
+## 作品与数据（严禁商用 · 侵权即删）
 
-角色展示来自本地演出画面。仓库中的演示短片和三条 AI 合成短音频仅用于展示。原画、模型层、直播录播、音乐、音色模型、语料、聊天和用户记忆未提供下载。不得把本项目的许可用于这些外部作品。若发现署名、版本或许可资料有遗漏，请在仓库提交不含私密信息的说明。
+角色模型（`hazel/`）、7 类干声参考音（`voice/model/`）、Releases `v1.0-models` 微调权重及 `docs/images/`、`docs/media/` 中的演示媒体仅供非官方同人学习交流与技术演示，**严禁商用、付费售卖或冒充角色本人**。原始直播录播、完整商业翻唱、私人聊天和用户记忆未随仓库发布。不得把本项目的代码许可用于原角色形象与声音权益。**如涉及侵权或有任何异议，请提交 Issue 或联系维护者，确认后将第一时间彻底删除。**

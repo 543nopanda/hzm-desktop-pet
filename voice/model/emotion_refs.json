@@ -1,0 +1,166 @@
+{
+  "default": "neutral",
+  "expr_map": {
+    "neutral": "neutral",
+    "smile": "happy",
+    "grin": "happy",
+    "wink": "happy",
+    "winkr": "happy",
+    "jelly": "happy",
+    "smug": "happy",
+    "softsmile": "gentle",
+    "shy": "gentle",
+    "pout": "playful",
+    "angry": "fierce",
+    "dark": "fierce",
+    "curious": "curious",
+    "surprise": "curious",
+    "cry": "soft_low",
+    "half": "soft_low",
+    "think": "curious",
+    "tease": "playful",
+    "warm": "gentle",
+    "awestruck": "happy",
+    "fluster": "gentle",
+    "sigh": "soft_low",
+    "serious": "neutral",
+    "listen": "neutral"
+  },
+  "presets": {
+    "neutral": {
+      "file": "emotion_refs/neutral.wav",
+      "label": "日常自然",
+      "text": "上班唯一工作内容就是AI聊天，然后把老板的话转发给他吧。",
+      "source_name": "hazel_ref.wav",
+      "metrics": {
+        "dur": 3.98,
+        "f0_med": 271.2,
+        "span_st": 5.9,
+        "hnr": 7.6,
+        "b8_16k": 0.0032
+      },
+      "speed_mult": 0.98,
+      "temperature": 0.77,
+      "top_k": 12,
+      "top_p": 0.87,
+      "fragment_interval": 0.1,
+      "cfg_rate": 1.3
+    },
+    "happy": {
+      "file": "emotion_refs/happy.wav",
+      "label": "开心轻快",
+      "text": "没有，弹幕说的呀，我念的弹幕，想多了吧！",
+      "source_name": "BV1kdUFzyERP_0004592762.wav",
+      "metrics": {
+        "dur": 3.76,
+        "f0_med": 281.0,
+        "span_st": 9.9,
+        "hnr": 7.4,
+        "b8_16k": 0.0042
+      },
+      "speed_mult": 1.02,
+      "temperature": 0.79,
+      "top_k": 13,
+      "top_p": 0.88,
+      "fragment_interval": 0.09,
+      "cfg_rate": 1.34
+    },
+    "playful": {
+      "file": "emotion_refs/playful.wav",
+      "label": "俏皮吐槽",
+      "text": "没有，弹幕说的呀，我念的弹幕，想多了吧！",
+      "source_name": "BV1kdUFzyERP_0004592762.wav",
+      "metrics": {
+        "dur": 3.76,
+        "f0_med": 281.0,
+        "span_st": 9.9,
+        "hnr": 7.4,
+        "b8_16k": 0.0042
+      },
+      "speed_mult": 1.03,
+      "temperature": 0.8,
+      "top_k": 13,
+      "top_p": 0.88,
+      "fragment_interval": 0.09,
+      "cfg_rate": 1.35
+    },
+    "curious": {
+      "file": "emotion_refs/curious.wav",
+      "label": "好奇灵动",
+      "text": "3D舞台就是接触更多世界吗？",
+      "source_name": "BV15aCczpErk_0006691290.wav",
+      "metrics": {
+        "dur": 2.73,
+        "tail_rise_st": 12.0,
+        "bs_roformer_dry": true
+      },
+      "speed_mult": 1.0,
+      "temperature": 0.79,
+      "top_k": 13,
+      "top_p": 0.88,
+      "fragment_interval": 0.09,
+      "cfg_rate": 1.35
+    },
+    "gentle": {
+      "file": "emotion_refs/gentle.wav",
+      "label": "温柔软语",
+      "text": "行吧，我放我的这个中文歌单，如果随机到一首我能唱的我就唱。",
+      "source_name": "BV19DUgzZEka_0014812562.wav",
+      "metrics": {
+        "dur": 4.36,
+        "f0_med": 271.2,
+        "span_st": 5.6,
+        "hnr": 7.78,
+        "b5_8k": 0.0027,
+        "b8_16k": 0.00507,
+        "cos_vs_hazel_ref": 0.8561
+      },
+      "speed_mult": 0.96,
+      "temperature": 0.76,
+      "top_k": 12,
+      "top_p": 0.86,
+      "fragment_interval": 0.11,
+      "cfg_rate": 1.25
+    },
+    "soft_low": {
+      "file": "emotion_refs/soft_low.wav",
+      "label": "低柔舒缓",
+      "text": "行吧，我放我的这个中文歌单，如果随机到一首我能唱的我就唱。",
+      "source_name": "BV19DUgzZEka_0014812562.wav",
+      "metrics": {
+        "dur": 4.36,
+        "f0_med": 271.2,
+        "span_st": 5.6,
+        "hnr": 7.78,
+        "b5_8k": 0.0027,
+        "b8_16k": 0.00507,
+        "cos_vs_hazel_ref": 0.8561
+      },
+      "speed_mult": 0.94,
+      "temperature": 0.76,
+      "top_k": 12,
+      "top_p": 0.86,
+      "fragment_interval": 0.12,
+      "cfg_rate": 1.25
+    },
+    "fierce": {
+      "file": "emotion_refs/fierce.wav",
+      "label": "炸毛凶凶",
+      "text": "这样绝对不行，我要求你立刻关上电门！",
+      "source_name": "BV19DUgzZEka_0001690906.wav",
+      "metrics": {
+        "dur": 3.02,
+        "f0_med": 284.5,
+        "span_st": 19.1,
+        "hnr": 12.8,
+        "bs_roformer_dry": true
+      },
+      "speed_mult": 1.05,
+      "temperature": 0.81,
+      "top_k": 14,
+      "top_p": 0.89,
+      "fragment_interval": 0.08,
+      "cfg_rate": 1.4
+    }
+  }
+}

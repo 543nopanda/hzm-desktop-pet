@@ -2,11 +2,23 @@
 
 # 灰泽满桌宠
 
+> [!WARNING]
+> **严禁商用 · 侵权即删声明**：本项目为非官方同人学习与技术演示项目，**严禁任何形式的商业用途、付费售卖、二改牟利或冒充角色本人**。项目公开的灰泽满 Live2D 模型、AI 语音参考及微调权重所涉原角色形象与声音权益均归相应权利人所有；**如涉及侵权或有任何异议，请提交 Issue 或联系维护者，确认后将第一时间彻底删除全部相关模型、音频与权重文件。**
+
 之前尝试做红莉栖的amadues但在live2d上就不太过的了自己心里的关，结果短短半年ai for live2d的效果就远远超过我的预期，所以这次想试试桌宠效果，希望能在小满不播的时候给绿冻们带来些许陪伴。当然可爱程度远远不及满神本人的万分之一，如果看到了也请关注灰泽满Hazel谢谢喵。非官方非商用同人项目。
 
-**图中是维护者本机的效果。** 本仓库公开了可以独立运行的 Windows 桌宠窗口、渲染核心、发束模拟、眼镜、透明舞台和 Bot 接口。公开包使用原创校准人偶「潮汐」，便于没有角色授权素材的开发者检查动作。灰泽满原画源文件、完整绑定模型、原始训练切片、完整翻唱、模型权重、私有记忆及本机配置未随仓库发布；`docs/images/` 与 `docs/media/` 收录用于技术展示的实机截图、动图、短演示视频与 3 条短 AI 合成试听样例。
+非官方同人项目。让角色随鼠标转头、眨眼、切换表情，并通过本地桥接与对话、语音模块联动。
 
-[Windows 桌宠](desktop/README.md) · [网页试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [本地新增功能与借鉴来源](docs/local-integrations.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
+**本仓库已包含灰泽满完整 Live2D 网页模型、桥接与语音服务代码、干声情绪参考音及 Release 托管的微调语音模型权重**：
+- **灰泽满完整 Live2D 网页模型**：[hazel/haizawa_mitsuru_live2d.html](hazel/haizawa_mitsuru_live2d.html)（下载后可直接双击浏览器离线预览，含 24 表情、发束物理、光学眼镜与话筒挂件；详见 [hazel/README.md](hazel/README.md)）。
+- **桥接与语音推理代码 + 7 类干声参考音**：[bridge/](bridge/) 与 [voice/](voice/)（含 `voice_server.py`、`studio_clean.py`、`opt_v5_engine.py`、`hazel_ref.wav` 与 `emotion_refs/*.wav`；详见 [voice/README.md](voice/README.md)）。
+- **微调语音模型权重（GitHub Releases `v1.0-models`，下载后放入 `voice/model/weights/`）**：
+  - GPT 语调权重（Stage A，155 MB）：[`hazel_v5_expressive_gpt-e6.ckpt`](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5_expressive_gpt-e6.ckpt)
+  - v5Dev 声学权重（clean2，766 MB）：[`hazel_v5dev_lastmonth_clean2_e2_s1156.pth`](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5dev_lastmonth_clean2_e2_s1156.pth)
+- **框架调试用原创校准人偶「潮汐」**：[web/index.html](web/index.html)（不依赖角色素材，方便纯引擎调试与二次开发）。
+- **仍不随仓库上传的内容**：`.env.prod` 密钥、私人记忆/聊天记录、原始训练切片与完整商业翻唱曲目。
+
+[灰泽满完整模型](hazel/README.md) · [语音服务与权重](voice/README.md) · [Windows 桌宠](desktop/README.md) · [网页试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [本地新增功能与借鉴来源](docs/local-integrations.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
 
 ## 本机效果
 
@@ -128,7 +140,7 @@ python -m unittest discover -s tests -v
 
 ## 本机完整工程能力与最新迭代
 
-完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。公开仓库仅分发可独立运行的渲染核心、透明桌宠与网页舞台、校准人偶和通用 Bot 接口。原画、角色模型、源录音、权重、歌单和用户记忆均保留在本机。公开的短音频是 AI 合成试听。
+完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。本仓库已同步公开渲染核心、透明桌宠与网页舞台、灰泽满完整网页模型（[hazel/](hazel/)）、桥接与语音服务脚本（[bridge/](bridge/)、[voice/](voice/)）、7 类干声参考音及 Releases 托管的微调权重（`v1.0-models`）；私有密钥、用户记忆、原始训练切片与完整商业翻唱曲目仍仅保留在本机。公开的短音频是 AI 合成试听。
 
 ### 1. 角色渲染、发束物理与舞台配饰
 - **双渲染后端**：默认 WebGL 2，支持 `?renderer=canvas` 无缝回退至 Canvas 2D。

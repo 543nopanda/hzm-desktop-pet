@@ -58,6 +58,6 @@ GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能�
 | [Parselmouth](https://github.com/YannickJadoul/Parselmouth/blob/20480a3f1783f969e56137bab2711e9e0b391c38/LICENSE) | 本机口型曲线工具估计音高和元音特征 | GPL-3.0 允许非商用，未包含该工具链。 |
 | [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg/blob/06bfcb1c45363066dea2c02ab0dda2999642d5a3/LICENSE) 与 [FFmpeg](https://ffmpeg.org/legal.html) | 开发机视频编码和格式转换 | 包装器 BSD-2-Clause。FFmpeg 取决于实际编译选项，常见为 LGPL 或 GPL。未分发二进制。 |
 
-## 角色、截图与演示媒体
+## 角色、模型、语音与演示媒体（严禁商用 · 侵权即删）
 
-灰泽满、原角色设计、原模型与原作品的权利由相应权利人保留。`docs/images/` 与 `docs/media/` 中的实机截图、动态预览、演示视频与 3 条短 AI 合成试听音频用于展示交互、外观与技术效果。合成音频为 AI 演示。上述展示媒体不适用本仓库的代码和文档许可，未授予读者提取、再分发、训练或商用角色素材的权利。使用第三方图片、声音或角色前请自行取得相应授权。
+灰泽满、原角色设计、原模型、声音权益及原作品的权利均归相应权利人所有。本仓库 `hazel/`、`voice/model/`、Releases `v1.0-models` 权重及 `docs/images/`、`docs/media/` 中的展示媒体仅供非官方同人学习交流与技术演示，**严禁任何形式的商业用途、付费售卖、二改牟利或冒充角色本人**（合成音频为 AI 合成语音，并非真实本人录音）。上述角色模型、声音参考与权重不适用本仓库代码和文档许可，未授予读者商用授权。**如涉及侵权或有任何异议，请提交 Issue 或联系维护者，确认后将第一时间彻底删除全部相关内容。** 使用第三方图片、声音或角色前请自行取得相应授权。
