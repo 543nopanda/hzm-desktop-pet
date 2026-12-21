@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Amadeus · 绑定实验室</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="runtime.js" defer></script>
+  <script src="mesh.js" defer></script>
+  <script src="locks.js" defer></script>
+  <script src="optics.js" defer></script>
+  <script src="avatar.js" defer></script>
+  <script src="pose.js" defer></script>
+  <script src="studio.js" defer></script>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <svg viewBox="0 0 46 46" aria-hidden="true"><rect width="46" height="46" rx="15" fill="#163f41"/>
+        <path d="M10 31Q18 7 23 11T36 31M14 24H32" fill="none" stroke="#c0ffe0" stroke-width="4" stroke-linecap="round"/>
+        <circle cx="23" cy="31" r="3" fill="#ffb66c"/>
+      </svg>
+      <div><strong>Amadeus</strong> <span>绑定实验室</span></div>
+    </div>
+    <div class="mono" id="backend">LOCAL</div>
+  </header>
+  <main>
+    <section class="viewport" aria-label="角色预览">
+      <div class="reticle"></div>
+      <div class="tag"><i></i><span id="source">自动转头</span></div>
+      <canvas id="view" aria-label="角色随鼠标或触摸方向转头"></canvas>
+      <canvas id="wire" hidden aria-hidden="true"></canvas>
+      <div class="footer">
+        <button type="button" id="pause">暂停</button>
+        <output class="mono" id="angles" aria-label="角度"></output>
+        <button type="button" id="mesh" aria-pressed="false">网格</button>
+      </div>
+    </section>
+    <aside>
+      <div class="top"><div><div class="kicker">RIG 01</div><h1>潮汐</h1></div><button id="reset">回正</button></div>
+      <div class="group" aria-label="动作方式">
+        <button data-mode="auto" aria-pressed="true">自动</button>
+        <button data-mode="pointer" aria-pressed="false">跟随</button>
+        <button data-mode="manual" aria-pressed="false">手动</button>
+      </div>
+      <label>转头<input id="x" type="range" min="-25" max="25" value="0" step=".5"><output for="x">0°</output></label>
+      <label>俯仰<input id="y" type="range" min="-25" max="25" value="0" step=".5"><output for="y">0°</output></label>
+      <label>侧倾<input id="z" type="range" min="-20" max="20" value="0" step=".5"><output for="z">0°</output></label>
+      <label>回摆<input id="gain" type="range" min="0" max="1.5" value="1" step=".05"><output for="gain">1.0</output></label>
+      <hr>
+      <h2>眼镜</h2>
+      <div class="group" aria-label="眼镜">
+        <button data-optic="0" aria-pressed="false">摘下</button>
+        <button data-optic="1" aria-pressed="false">银白半框</button>
+        <button data-optic="2" aria-pressed="true">全黑大框</button>
+      </div>
+      <div class="row"><button id="wink">眨单眼</button><button id="talk">说话</button><button id="tilt">歪头笑</button></div>
+      <hr>
+      <h2>本机连接</h2>
+      <p id="link" role="status">离线预览 · 运行 python serve.py 可开启透明输出</p>
+      <div class="network" hidden>
+        <div class="row"><button id="publish">输出到舞台</button><a href="/stage" target="_blank" rel="noopener">透明舞台 ↗</a></div>
+        <output id="viewers"></output>
+        <form id="chat" hidden>
+          <label for="message">本机 Bot</label>
+          <input type="text" id="message" maxlength="400" placeholder="发送给已配置的 Bot" required>
+          <button>发送</button><p id="reply" role="status"></p>
+        </form>
+      </div>
+    </aside>
+  </main>
+  <footer>AMADEUS RIG LAB · NONCOMMERCIAL</footer>
+</body>
+</html>

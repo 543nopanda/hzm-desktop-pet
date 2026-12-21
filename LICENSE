@@ -1,0 +1,28 @@
+灰泽满桌宠 / HZM Desktop Pet
+
+1. Original software
+SPDX-License-Identifier: PolyForm-Noncommercial-1.0.0
+Required Notice: Copyright 2026 543nopanda
+
+The original source code in this repository is licensed under the
+PolyForm Noncommercial License 1.0.0. The controlling terms are at
+https://polyformproject.org/licenses/noncommercial/1.0.0
+
+You may run, modify, and distribute the software for permitted purposes.
+Keep the terms or their URL and the Required Notice line with every copy.
+Read the license for all conditions, including permitted organizational
+uses. This is a source-available project with use restrictions.
+
+2. Original written documentation
+The original text of README.md, CONTRIBUTING.md, SECURITY.md and docs/*.md
+is licensed under Creative Commons Attribution-NonCommercial 4.0
+International (CC BY-NC 4.0), https://creativecommons.org/licenses/by-nc/4.0/
+Credit 543nopanda and this project, link the license and mark changes.
+Embedded source examples follow the software license.
+
+3. Exclusions
+The rendered examples in docs/images/, character artwork, names,
+performances, recordings, third-party works and dependencies are excluded
+from both grants. No right to redistribute the character, original model,
+voice, music or likeness is granted here. See THIRD_PARTY.md for scope and
+upstream terms. This independent fan project implies no endorsement.

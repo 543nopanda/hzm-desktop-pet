@@ -1,0 +1,46 @@
+# 上游项目、参考与非商用范围
+
+下表分别说明公开仓库、个人本地工程和早期实验。链接尽量固定到检查的提交。非商业使用和重新分发是两个问题。代码许可不自动覆盖模型权重、角色、画师作品、歌曲、声音、聊天数据、训练集或商标。
+
+## 公开版
+
+自有网格、发束曲面、光学配饰、校准人偶、浏览器界面和本地桥接按 [LICENSE](LICENSE) 提供。浏览器预览使用原生 Canvas 2D 和 WebGL 2。仓库没有捆绑 Cubism SDK、模型、外部服务或第三方源码。
+
+| 项目 | 用在哪里 | 非商业使用与分发条件 |
+| --- | --- | --- |
+| [python-websockets/websockets](https://github.com/python-websockets/websockets/blob/52b100c233e58fd063a744d3eb0ad642ed2c10cc/LICENSE) | 用户安装的可选回环通信库 | BSD-3-Clause 允许非商用。再分发时保留声明与免责声明，未经许可不得以作者名义背书。 |
+| [MureasAm/Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot/blob/b91255a982ab57fb2bc1aa7c5a2f6dcbe9dfec10/LICENSE) | 公开适配器按其异步接口调用，本机版由上游处理检索和记忆 | MIT 允许非商用。分发其代码或实质部分时保留版权和许可。未附上游源码、模型、提示、语料与记忆。 |
+| [Playwright](https://github.com/microsoft/playwright/blob/ba4fc3602541909f603dd18c3eef8d82c4935b81/LICENSE) | 开发期间驱动浏览器检查界面与采集截图 | Apache-2.0 允许非商用。未打包浏览器或驱动，分发依赖时另查 NOTICE 和对应条款。 |
+
+### 形变、投影与制作参考
+
+| 项目 | 实际关系 | 许可核查 |
+| --- | --- | --- |
+| [InariNGT-Ofiicial/Live2D-AutoRig](https://github.com/InariNGT-Ofiicial/Live2D-AutoRig/blob/8071277613d6ec977ab408c37d2af8df3c949290/LICENSE) | 参考分束、九向转头、发根约束和发梢滞后。本项目在运行时计算截面和弹簧 | 链接版本 MIT，允许非商业使用。[早期参考提交](https://github.com/InariNGT-Ofiicial/Live2D-AutoRig/commit/6965e9813f7a0f0501b0d70deb44caebd8fe0dfd) 未核实独立许可，未复制该版本源码。 |
+| [Talking Head Anime 4 demo](https://github.com/pkhungurn/talking-head-anime-4-demo/blob/320640116abd604de22d7b56faec85b4d95770e0/LICENSE) | 姿态联动概念参考 | 示例代码 MIT，可非商用。未使用或发布预训练模型。 |
+| [psd2live](https://github.com/tsunehimatoi/psd2live/blob/bfadd8343774d5b6208146060c4fa175d84a0f4f/LICENSE) | 本地分层与导出工具研究 | GPL-3.0 允许非商用。未将其代码或衍生版本并入本仓库。 |
+| [langcore-live2d-studio](https://github.com/Misakago/langcore-live2d-studio/blob/36eaabf35673c76fad0c324110a6d3ad906b1af7/LICENSE) | 早期制作方案对照 | AGPL-3.0 允许非商用。修改版网络服务还有对应源码义务。未集成。 |
+| [live2d-agent-kit 候选来源](https://github.com/Ariakage/live2d-agent-kit) | 早期资料里的名称，仅用于追溯 | 未核实仓库及其许可，不作授权依据，未收录。 |
+| [VTube Studio Public API](https://github.com/DenchiSoft/VTubeStudio/blob/edc695a39ebc99b740c5898b519bb529a7cff6eb/LICENSE) | 历史互操作实验。当前保留通用透明网页输出 | API 仓库 MIT 允许非商用，仅限其覆盖的内容。本仓库没有捕捉入口，不包含 VTube Studio 应用。 |
+| [Live2D Cubism](https://www.live2d.com/en/terms/) | 了解制作流程与概念 | 软件、SDK 和内容各自适用相应协议。未使用 SDK 驱动公开演示，不提供可导入的原生模型。 |
+
+GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能随意附加非商业限制。请分别查阅 [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) 与 [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html)。
+
+## 本地开发记录中的其他组件
+
+本地工程与 Antigravity 的开发记录交叉核对后整理如下。这里只记录角色和边界，公开包运行不依赖这些实验。开发工具及其工作区没有作为项目内容上传。
+
+| 项目 | 用途 | 许可核查 |
+| --- | --- | --- |
+| [nanlingyin/soullink-emotion-sdk](https://github.com/nanlingyin/soullink-emotion-sdk/blob/02cd75ac0a085a87d84d1a885f1b33eca8742d53/LICENSE) | 启发本地连续情绪状态与表情、语音联动 | Apache-2.0 允许非商用。未引入 SDK 源码，未包含本机情绪引擎。 |
+| [nanlingyin/SoulLink_Live2D](https://github.com/nanlingyin/SoulLink_Live2D) | 相关方案调研 | 未核实主仓库许可。不能用同作者 SDK 的许可代替，未收录。 |
+| [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) | 本机中文语义向量与相似度检索 | 模型卡标 MIT，可非商用。未带权重、原始文本或索引。 |
+| [RVC-Boss/GPT-SoVITS](https://github.com/RVC-Boss/GPT-SoVITS/blob/6d51ffceafbf240145619af4c92408a6e54b7924/LICENSE) | 本机语音服务实验 | 仓库代码 MIT 允许非商用，第三方底模、音色和录音需独立确认。 |
+| [RVC](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/81eed5e8f68b6bed1789f682fe78cdd324495afc/LICENSE) | 早期音色实验 | 项目 MIT 允许非商用。没有整合或分发权重。 |
+| [Demucs](https://github.com/facebookresearch/demucs/blob/e976d93ecc3865e5757426930257e200846a520a/LICENSE) | 本地歌曲预处理，分离歌声与节奏 | 代码 MIT 允许非商用，音乐和权重独立审核。 |
+| [Parselmouth](https://github.com/YannickJadoul/Parselmouth/blob/20480a3f1783f969e56137bab2711e9e0b391c38/LICENSE) | 本机口型曲线工具估计音高和元音特征 | GPL-3.0 允许非商用，未包含该工具链。 |
+| [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg/blob/06bfcb1c45363066dea2c02ab0dda2999642d5a3/LICENSE) 与 [FFmpeg](https://ffmpeg.org/legal.html) | 开发机视频编码和格式转换 | 包装器 BSD-2-Clause。FFmpeg 取决于实际编译选项，常见为 LGPL 或 GPL。未分发二进制。 |
+
+## 角色和截图
+
+灰泽满、原角色设计、原模型与原作品的权利由相应权利人保留。README 图片是项目维护者确认用于展示的本地运行截图，只说明交互与外观。图片不适用本仓库的代码和文档许可，未授予读者提取、再分发、训练或商用角色素材的权利。使用第三方图片、声音或角色前请自行取得相应授权。
