@@ -6,14 +6,14 @@
 
 | 部分 | 本机实现或实验 | 公开版边界 |
 | --- | --- | --- |
-| 角色与交互 | 原版短发、长发和樱桃双马尾。演示统一使用短发。头颈与衣领联动，眨眼时高光随眼睑裁切。银白半框、星夹和可选墨镜分开控制。支持鼠标跟随、限幅转头、动作回放与定格检查。 | 提供网格、发束、眼镜、动作接口及校准人偶。图中角色的图层和绑定素材留在本机。 |
-| 表情演出 | 24 个表情选项，包括浅笑、左右眨眼、惊讶、害羞、思索、轻叹和倾听。10 个动作入口涵盖转头、摇摆、刘海、俯仰、扭身、组合、静息、前倾、检查和返场。 | 演示自动、跟随、手动三种控制，含单眼眨眼、说话和歪头笑。 |
-| 对话与检索 | 以 Hzm-AI-Bot 单聊为入口，调用上游会话与长期记忆。可检查依赖、向量索引与就绪状态。检索语料和核心故事采用本地向量，避免把用户的记忆库放进客户端。 | 可选异步模块适配器。用户负责初始化上游、配置身份、存储及模型。 |
-| 情绪与动作 | 借鉴 SoulLink 的连续三维情绪和锚点匹配。10 类情绪原型加上语义向量与词语规则，保留时间衰减和对话惯性。从短句构建表情时间线。表情、视线、眉眼微动、姿态与语音情绪可同步变化。 | 提供模型接口说明，不附私有语料、情绪状态或说话人声音。 |
-| 心情交互 | 心情值随消息变化，支持投喂、主动表情请求、按心情选择反应和可切换的强化语气。语气样本有单独筛选流程。 | 仅记载设计。未上传语料、聊天、样本分类结果和存储。 |
-| 语音合成 | 有 v2、v5Turbo、v5Dev 和 RVC 对照研究。本机服务提供情绪参考选择、标点与长句分段、发音和清晰度调节、缓存和多阶段计时。参考音频与合成结果分开保存。 | 本仓库没有录音、外部模型下载器、推理补丁或音色。 |
-| 推理与音质 | 试验过参考条件缓存、批量 CFG、非均匀时间步、Midpoint、流式窗口和 CUDA 路径，以及均衡、轻压缩、底噪与气声抑制、疑问和感叹句韵律控制。实验选项不代表默认同时开启。 | 只记录方案和来源。未分发推理实现、模型或实测波形。 |
-| 唱歌与口型 | 歌单选择、播放控制、局部文件试听、话筒开关、按歌曲情绪调整表情。分离干声与节奏后，以 25 Hz 预计算张口、圆唇、展唇、音高用力和节拍曲线。实时播放也能从音频能量估计嘴型。 | 未公开翻唱、原音乐、歌词、单曲曲线、录播切片、亲吻声和歌单。 |
+| 角色与交互 | 原版短发、长发和樱桃双马尾。演示统一使用短发。头颈与衣领联动，眨眼时高光随眼睑裁切。银白半框、星夹和可选墨镜分开控制。伴唱时显示按悬臂/铰链/防震架/交叉悬绳/XLR 线缆真实物理拓扑绘制的录音室电容话筒。支持鼠标跟随、限幅转头、动作回放与定格检查。 | 提供网格、发束、眼镜、动作接口及校准人偶。图中角色的图层和绑定素材留在本机。 |
+| 表情演出 | 24 个表情选项，包括浅笑、左右眨眼、惊讶、害羞、思索、轻叹和倾听。10 个动作入口涵盖转头、摇摆、刘海、俯仰、扭身、组合、静息、前倾、检查和返场。对话中减少 `smug` 自动触发，优先自然过渡。 | 演示自动、跟随、手动三种控制，含单眼眨眼、说话和歪头笑。 |
+| 对话与检索 | 以 Hzm-AI-Bot 单聊为入口，调用上游会话与长期记忆。可检查依赖、向量索引与就绪状态。检索语料和核心故事采用本地 BGE 512 维向量，并完成离线 `persona-pipeline` 直播语料蒸馏与复核。 | 可选异步模块适配器。用户负责初始化上游、配置身份、存储及模型。 |
+| 情绪与动作 | 借鉴 SoulLink 的连续三维情绪（VAD）和锚点匹配。按约 10 字子句切分多拍表情时间轴并防单调递进，结合音频 `onReady` 回调同步播放（修复句中切换卡死首拍）。表情、视线、眉眼微动、姿态与语音情绪同步变化。 | 提供模型接口说明，不附私有语料、情绪状态或说话人声音。 |
+| 心情交互 | 持久化心情值（`0–100`，30 分钟半衰回落至 `62`），接入本机 BGE 锚点语义情绪打分（识别隐性善意、反讽陷阱与恶意吐槽）；支持投喂绿冻、主动表情请求与概率性答应/拒绝。内置无脏话可爱「炸毛」吐槽，除手动开关外，心情 `< 38` 自动轻炸毛（`mild`）、`< 20` 自动全开炸毛（`full`）。 | 仅记载设计。未上传语料、聊天、样本分类结果和存储。 |
+| 语音合成 | 提供 v2、v5Turbo、v5Dev 与 RVC 对照研究。线上主路径为 v5Dev + 7 类 BS-RoFormer 干声情绪参考（含严厉 `fierce` 与真实上扬问句 `curious`），各情绪独立语速/温度/CFG 标定与网语发音映射；已从 9 场直播 1,445 条切片提纯出 **961 条（48.68 分钟）**干声集，结合 F0 校准还原 `？`（`7→34`）与 `！`（`2→406`），完成 **Stage A** 原生表达 GPT 重训（`e6`），**Stage B** 正温和续训 v5Dev 声学模型（2 轮）。 | 本仓库没有录音、外部模型下载器、推理补丁或音色。 |
+| 推理与音质 | 默认采用 Midpoint 8 步 RK2、`cut0` 平衡切句、参考条件缓存与批量 CFG，配合 48 kHz 零相位 `studio_pure_v2` 净化链（`DeepFilterNet3` 无 `post_filter` + 零相位 EQ + 前置轻压缩 + 动态高频去气声 + 深门控压底噪）。已彻底关闭人工 TD-PSOLA 掰音高，改由 Stage A/B 原生干声训练学习真实语调与尾音上扬，避免尖锐失真。 | 只记录方案和来源。未分发推理实现、模型或实测波形。 |
+| 唱歌与口型 | 本机精简保留 **35 首**最终成片版翻唱（13 首精选单曲 + 22 首全专）。使用 HTDemucs 分离干声/伴奏，Parselmouth 以 25 Hz 预计算张口、圆唇、展唇、真实 F0 高音用力与节拍曲线；实现间奏精确闭嘴、高音用力眯眼、动情脸红与随节拍摇晃，伴唱期间屏蔽 `awestruck`。 | 未公开翻唱、原音乐、歌词、单曲曲线、录播切片、亲吻声和歌单。 |
 | 输出与隐私 | 高分辨率浏览器演出，透明网页源，按需本机桥接。面捕入口和采集逻辑已移除。 | 只向透明舞台传递数字姿态，默认不开聊天、不读取摄像头。 |
 
 ## 哪些项目提供了哪些方法
@@ -38,6 +38,8 @@
 | [DeepFilterNet](https://github.com/Rikorose/DeepFilterNet/blob/main/LICENSE-MIT) | 本机降噪路径可调用 DeepFilterNet 3，出错可回到传统处理。链接为代码 MIT 条款。权重独立核查。 |
 | [Praat](https://www.fon.hum.uva.nl/praat/) · [Parselmouth](https://github.com/YannickJadoul/Parselmouth/blob/20480a3f1783f969e56137bab2711e9e0b391c38/LICENSE) | 用于语调、音高和元音分析。Parselmouth 采用 GPL-3.0，允许非商用，不合并到本仓库的非商用程序。 |
 | [Demucs](https://github.com/facebookresearch/demucs/blob/e976d93ecc3865e5757426930257e200846a520a/LICENSE) · [RVC](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/81eed5e8f68b6bed1789f682fe78cdd324495afc/LICENSE) | 声部分离与早期音色试验。两者仓库代码为 MIT，不涵盖待处理的歌曲、人物声音或其他模型。 |
+| [BS-RoFormer / Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/main/LICENSE) | 本机语音训练集与情绪参考音的干声去 BGM 分离。仓库代码 MIT，不含预训练分离权重与待处理录音。 |
+| [ERes2NetV2 / 3D-Speaker](https://github.com/alibaba-damo-academy/3D-Speaker/blob/main/LICENSE) | 本机训练集说话人提纯与合成相似度客观评测（余弦相似度）。仓库代码 Apache-2.0，不含权重与声音样本。 |
 | [Whisper](https://github.com/openai/whisper/blob/86098128c0b4f24f0e2aa2994de830614b474227/LICENSE) · [faster-whisper](https://github.com/SYSTRAN/faster-whisper/blob/a2c9cae2717c23cc62daf01c0975b9b8e4ce4445/LICENSE) | 转写与发音评估相关工具，代码 MIT。核对转写正确率和说话人相似度是两个独立步骤。 |
 | [PyTorch](https://github.com/pytorch/pytorch/blob/main/LICENSE) · [torchaudio](https://github.com/pytorch/audio/blob/main/LICENSE) · [Transformers](https://github.com/huggingface/transformers/blob/main/LICENSE) | 本机推理、音频重采样或模型工具。PyTorch 与 torchaudio 为 BSD 系，Transformers 为 Apache-2.0，均允许非商用。打包二进制还须检查各自第三方声明。 |
 | [NumPy](https://github.com/numpy/numpy/blob/main/LICENSE.txt) · [SciPy](https://github.com/scipy/scipy/blob/main/LICENSE.txt) · [SoundFile](https://github.com/bastibe/python-soundfile/blob/master/LICENSE) · [librosa](https://github.com/librosa/librosa/blob/main/LICENSE.md) | 数值运算、滤波与音频分析。前三者的项目许可属 BSD 系，librosa 为 ISC，可非商用。SoundFile 所依赖的原生音频库另计。 |
