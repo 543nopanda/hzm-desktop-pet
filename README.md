@@ -4,7 +4,7 @@
 
 非官方同人项目。让角色随鼠标转头、眨眼、切换表情，并通过本地桥接与对话模块联动。
 
-**图中是维护者本机的效果。** 本仓库公开了可以独立运行的 Windows 桌宠窗口、渲染核心、发束模拟、眼镜、透明舞台和 Bot 接口。公开包使用原创校准人偶「潮汐」，便于没有角色授权素材的开发者检查动作。灰泽满原画源文件、完整绑定模型、原始训练切片、完整翻唱、模型权重、私有记忆及本机配置未随仓库发布；`docs/images/` 与 `docs/media/` 仅收录维护者确认用于技术展示的实机截图、动图、短演示视频与 3 条短 AI 合成试听样例。
+**图中是维护者本机的效果。** 本仓库公开了可以独立运行的 Windows 桌宠窗口、渲染核心、发束模拟、眼镜、透明舞台和 Bot 接口。公开包使用原创校准人偶「潮汐」，便于没有角色授权素材的开发者检查动作。灰泽满原画源文件、完整绑定模型、原始训练切片、完整翻唱、模型权重、私有记忆及本机配置未随仓库发布；`docs/images/` 与 `docs/media/` 收录用于技术展示的实机截图、动图、短演示视频与 3 条短 AI 合成试听样例。
 
 [Windows 桌宠](desktop/README.md) · [网页试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [本地新增功能与借鉴来源](docs/local-integrations.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
 
@@ -35,10 +35,11 @@
 
 伴唱模式下启用按真实机械拓扑绘制的录音室电容话筒挂件：斜向悬臂、铰链旋钮、防震架与交叉弹性悬绳、半透明防喷罩及 XLR 屏蔽线缆随头身微幅视差平移，并叠加高音眯眼、动情脸红与节拍摇晃。
 
-### 系统架构
+### 本机完整工程的系统架构
 
 ```mermaid
 flowchart LR
+  Desk["桌面窗口<br/>鼠标跟随与单输入框"] <-->|"按需连接"| BR
   UI["浏览器 Live2D 舞台<br/>WebGL 2 / 122段发束 / 电容话筒"] <-->|"WebSocket /studio & /stage<br/>HTTP /v1/chat/completions & /tts"| BR["8767 本地桥接<br/>VAD 情绪时间轴 + 心情系统"]
   BR -->|"512维语义情绪打分 & 检索"| BGE["8090 本机 BGE<br/>bge-small-zh-v1.5"]
   BR <-->|"单聊 & 会话/长期记忆"| BOT["Hzm-AI-Bot<br/>persona-pipeline 语料"]
@@ -115,7 +116,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | [pose.js](web/pose.js) · [studio.js](web/studio.js) | 交互、动作、姿态编码与回放 |
 | [serve.py](serve.py) · [studio_link.py](studio_link.py) | 回环服务与透明网页源 |
 | [bot_adapter.py](bot_adapter.py) | 可选文字对话适配器 |
-| [desktop](desktop/) | Electron 透明窗口、菜单、鼠标跟随、单输入框与聊天适配 |
+| [desktop](desktop/README.md) | Electron 透明窗口、菜单、鼠标跟随、单输入框与聊天适配 |
 
 ```sh
 node tests/geometry.cjs
@@ -127,7 +128,7 @@ python -m unittest discover -s tests -v
 
 ## 本机完整工程能力与最新迭代
 
-完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。公开仓库仅分发可独立运行的渲染核心、透明桌宠与网页舞台、校准人偶和通用 Bot 接口。私有美术、角色模型、音频、权重、歌单和用户记忆均保留在本机。
+完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了一套集渲染、情绪状态机、心情互动、语音合成、记忆检索和翻唱伴唱于一体的本地桌宠系统。公开仓库仅分发可独立运行的渲染核心、透明桌宠与网页舞台、校准人偶和通用 Bot 接口。原画、角色模型、源录音、权重、歌单和用户记忆均保留在本机。公开的短音频是 AI 合成试听。
 
 ### 1. 角色渲染、发束物理与舞台配饰
 - **双渲染后端**：默认 WebGL 2，支持 `?renderer=canvas` 无缝回退至 Canvas 2D。

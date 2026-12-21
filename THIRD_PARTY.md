@@ -55,10 +55,9 @@ GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能�
 | [RVC](https://github.com/RVC-Project/Retrieval-based-Voice-Conversion-WebUI/blob/81eed5e8f68b6bed1789f682fe78cdd324495afc/LICENSE) | 早期音色实验 | 项目 MIT 允许非商用。没有整合或分发权重。 |
 | [Demucs](https://github.com/facebookresearch/demucs/blob/e976d93ecc3865e5757426930257e200846a520a/LICENSE) | 本地歌曲预处理，分离歌声与节奏 | 代码 MIT 允许非商用，音乐和权重独立审核。 |
 | [BS-RoFormer / Music-Source-Separation-Training](https://github.com/ZFTurbo/Music-Source-Separation-Training/blob/main/LICENSE) | 本机干声情绪参考与训练切片去 BGM 分离 | 代码 MIT 允许非商用；分离权重与音频素材独立审核。 |
-| [ERes2NetV2 / 3D-Speaker](https://github.com/alibaba-damo-academy/3D-Speaker/blob/main/LICENSE) | 本机训练集声纹提纯与合成相似度客观评测 | 代码 Apache-2.0 允许非商用；权重与音频样本未随仓库分发。 |
 | [Parselmouth](https://github.com/YannickJadoul/Parselmouth/blob/20480a3f1783f969e56137bab2711e9e0b391c38/LICENSE) | 本机口型曲线工具估计音高和元音特征 | GPL-3.0 允许非商用，未包含该工具链。 |
 | [imageio-ffmpeg](https://github.com/imageio/imageio-ffmpeg/blob/06bfcb1c45363066dea2c02ab0dda2999642d5a3/LICENSE) 与 [FFmpeg](https://ffmpeg.org/legal.html) | 开发机视频编码和格式转换 | 包装器 BSD-2-Clause。FFmpeg 取决于实际编译选项，常见为 LGPL 或 GPL。未分发二进制。 |
 
 ## 角色、截图与演示媒体
 
-灰泽满、原角色设计、原模型与原作品的权利由相应权利人保留。`docs/images/` 与 `docs/media/` 中的实机截图、动态预览、演示视频与 3 条短 AI 合成试听音频均由项目维护者确认用于展示，只说明交互、外观与技术效果（合成音频非真实本人录音）。上述展示媒体不适用本仓库的代码和文档许可，未授予读者提取、再分发、训练或商用角色素材的权利。使用第三方图片、声音或角色前请自行取得相应授权。
+灰泽满、原角色设计、原模型与原作品的权利由相应权利人保留。`docs/images/` 与 `docs/media/` 中的实机截图、动态预览、演示视频与 3 条短 AI 合成试听音频用于展示交互、外观与技术效果。合成音频为 AI 演示。上述展示媒体不适用本仓库的代码和文档许可，未授予读者提取、再分发、训练或商用角色素材的权利。使用第三方图片、声音或角色前请自行取得相应授权。

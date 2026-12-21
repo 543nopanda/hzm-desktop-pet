@@ -57,7 +57,8 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(403, {})
         route = urlsplit(self.path).path
         if route == "/studio/link":
-            return self._json(200, {"port": self.server.link.port, "chatReady": self.server.bot is not None})
+            return self._json(200, {"app": "hzm-desktop-pet", "port": self.server.link.port,
+                                    "chatReady": self.server.bot is not None})
         if route == "/favicon.ico":
             return self._write(204, b"", "image/x-icon")
         if route in PAGES:

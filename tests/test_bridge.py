@@ -52,6 +52,14 @@ class BridgeTests(unittest.TestCase):
         with self.assertRaises(InvalidStatus):
             connect(self.endpoint+"/studio", origin="https://invalid.example", proxy=None)
 
+    def test_desktop_identity(self):
+        status, data = self.request("/studio/link", origin=self.origin)
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data), {
+            "app": "hzm-desktop-pet", "port": self.server.link.port, "chatReady": False
+        })
+        self.assertEqual(self.request("/desktop/main.cjs")[0], 404)
+
     def test_chat_is_opt_in(self):
         core = types.ModuleType("fake_core")
 
@@ -67,6 +75,7 @@ class BridgeTests(unittest.TestCase):
         bot = Bot(core.__name__, "local-test")
         self.addCleanup(bot.close)
         self.server.bot = bot
+        self.assertTrue(json.loads(self.request("/studio/link", origin=self.origin)[1])["chatReady"])
         self.assertEqual(self.request("/chat", "{}", self.origin)[0], 400)
         self.assertEqual(self.request("/chat", "x"*5000, self.origin)[0], 413)
         self.assertEqual(self.request("/chat", "{}", "http://other.invalid")[0], 403)
