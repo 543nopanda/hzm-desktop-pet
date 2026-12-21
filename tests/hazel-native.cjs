@@ -210,6 +210,17 @@ async function run(data){
     assert(await js('state.starPin&&state.catEars'));
     await js('petModel.draw(performance.now()+33);true');
     await click('[data-tab=window]');await capture('settings');
+    const checkPin=value=>{
+      assert.equal(win.isAlwaysOnTop(),value,'pet topmost');
+      assert.equal(panel.isAlwaysOnTop(),value,'panel topmost');
+    };
+    checkPin(true);
+    await click('[data-toggle=top]');checkPin(false);
+    win.emit('restore');panel.emit('show');checkPin(false);
+    await click('[data-toggle=top]');checkPin(true);
+    win.setAlwaysOnTop(false);panel.setAlwaysOnTop(false);
+    win.emit('restore');panel.emit('show');checkPin(true);
+    log('topmost PASS: pet + panel, off/on and reapply');
     for(const quality of ['detail','eco','balanced']){
       await click('[data-value='+quality+']');
       await js('petModel.draw(performance.now()+33);true');

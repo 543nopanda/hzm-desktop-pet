@@ -36,14 +36,26 @@ function allowed(key,v){
 function syncPanel(){
   if(panel&&!panel.isDestroyed())panel.webContents.send('panel:state',{settings,status,expressions,movements});
 }
+// Electron 45 on Windows can leave a floating window without WS_EX_TOPMOST.
+function applyPin(target){
+  if(!target||target.isDestroyed())return;
+  if(settings.top&&process.platform==='win32')target.setAlwaysOnTop(true,'pop-up-menu');
+  else target.setAlwaysOnTop(settings.top);
+}
+function bindPin(target){
+  const refresh=()=>{if(settings.top)applyPin(target);};
+  target.on('show',refresh);
+  target.on('restore',refresh);
+  refresh();
+}
 function setSetting(key,v){
   if(!allowed(key,v)||settings[key]===v)return;
   if(key==='zoom')resize(v);
   else{
     settings[key]=v;
     if(key==='top'){
-      win.setAlwaysOnTop(v);
-      if(panel)panel.setAlwaysOnTop(v);
+      applyPin(win);
+      applyPin(panel);
     }else if(['tracking','voice','glasses'].includes(key))command(key,v);
     else command('configure',settings);
     saveLayout();
@@ -68,6 +80,7 @@ function togglePanel(){
     title:'灰泽满桌宠 · 控制台',icon:service.icon,backgroundColor:'#f4f6f5',autoHideMenuBar:true,
     alwaysOnTop:settings.top,webPreferences:{preload:path.join(__dirname,'panel-preload.cjs'),
       contextIsolation:true,nodeIntegration:false,sandbox:true,devTools:testing,spellcheck:false}});
+  bindPin(p);
   p.setMenu(null);
   p.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   p.webContents.on('will-navigate',event=>event.preventDefault());
@@ -118,7 +131,7 @@ else{
   app.on('second-instance',(_,argv)=>{
     if(!win||win.isDestroyed())return;
     if(win.isMinimized())win.restore();
-    win.show();win.focus();
+    win.show();applyPin(win);win.focus();
     if(argv.includes('--controls'))togglePanel();else command('focus');
   });
   app.whenReady().then(start).catch(()=>app.exit(1));
@@ -269,6 +282,7 @@ function start(){
       backgroundThrottling:false,devTools:testing,spellcheck:false
     }
   });
+  bindPin(win);
   win.setMenu(null);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
