@@ -22,11 +22,13 @@
 | [langcore-live2d-studio](https://github.com/Misakago/langcore-live2d-studio/blob/36eaabf35673c76fad0c324110a6d3ad906b1af7/LICENSE) | 早期制作方案对照 | AGPL-3.0 允许非商用。修改版网络服务还有对应源码义务。未集成。 |
 | [live2d-agent-kit 候选来源](https://github.com/Ariakage/live2d-agent-kit) | 早期资料里的名称，仅用于追溯 | 未核实仓库及其许可，不作授权依据，未收录。 |
 | [VTube Studio Public API](https://github.com/DenchiSoft/VTubeStudio/blob/edc695a39ebc99b740c5898b519bb529a7cff6eb/LICENSE) | 历史互操作实验。当前保留通用透明网页输出 | API 仓库 MIT 允许非商用，仅限其覆盖的内容。本仓库没有捕捉入口，不包含 VTube Studio 应用。 |
-| [Live2D Cubism](https://www.live2d.com/en/terms/) | 了解制作流程与概念 | 软件、SDK 和内容各自适用相应协议。未使用 SDK 驱动公开演示，不提供可导入的原生模型。 |
+| [Live2D Cubism](https://www.live2d.com/en/sdk/license/) | 了解制作流程与概念 | 软件、SDK 和内容各自适用相应协议。未使用 SDK 驱动公开演示，不提供可导入的原生模型。 |
 
-GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能随意附加非商业限制。请分别查阅 [GPLv3](https://www.gnu.org/licenses/gpl-3.0.html) 与 [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.html)。
+GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能随意附加非商业限制。请分别查阅 [GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html) 与 [AGPLv3](https://www.gnu.org/licenses/agpl-3.0.en.html)。
 
 ## 本地开发记录中的其他组件
+
+完整清单见 [本机扩展、参考实现与功能沿革](docs/local-integrations.md)，涵盖情绪引擎、心情交互、检索、语音、降噪、模型评估与歌曲口型。
 
 本地工程与 Antigravity 的开发记录交叉核对后整理如下。这里只记录角色和边界，公开包运行不依赖这些实验。开发工具及其工作区没有作为项目内容上传。
 

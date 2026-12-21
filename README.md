@@ -6,7 +6,7 @@
 
 **图中是维护者本机的效果。** 本仓库公开了可以独立运行的渲染核心、发束模拟、眼镜、透明舞台和 Bot 接口。公开包使用原创校准人偶「潮汐」，便于没有角色授权素材的开发者检查动作。灰泽满原画、完整模型、语音、歌曲、私有记忆及本机配置未随仓库发布。
 
-[快速试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
+[快速试用](#快速试用) · [透明输出](#透明输出) · [技术说明](docs/design.md) · [本地新增功能与借鉴来源](docs/local-integrations.md) · [引用和许可核对](THIRD_PARTY.md) · [参与开发](CONTRIBUTING.md)
 
 ## 本机效果
 
@@ -76,6 +76,10 @@ python -m unittest discover -s tests -v
 ```
 
 几何测试覆盖 165 个姿态采样和 1,127,280 个三角形。接口测试使用本地模拟模块，检查输出、清空、错误数据、来源限制与可选聊天。更多内容见 [技术说明与本机实验](docs/design.md)。
+
+## 本机开发记录
+
+完整工程在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 接口之上衔接记忆，参考 [Live2D-AutoRig](https://github.com/InariNGT-Ofiicial/Live2D-AutoRig) 的头部与发束思路，以及 [SoulLink Emotion SDK](https://github.com/nanlingyin/soullink-emotion-sdk) 的连续情绪设计。本地还试验过 GPT-SoVITS 语音、分段表情、心情互动、语音净化、歌曲口型和节拍联动。详见 [Antigravity 记录与原工程交叉核对表](docs/local-integrations.md)，其中区分了实际使用、参考和候选方案。
 
 ## 许可与来源
 
