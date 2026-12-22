@@ -39,7 +39,7 @@ node --test tests/desktop.cjs tests/window-layout.cjs
 
 ## 聊天窗口（试装分支）
 
-保留角色下方的快捷输入。点气泡、右键选「聊天记录」或在人物窗口按 F4，可打开独立窗口。网页点「对话 → 聊天记录」。两边用同一组 `desktop/chat.html`、`chat.css`、`chat.js`。头像来自本项目的原版短发模型和 `ui/hd/jelly.png`。裁切后的个人头像只交给本机存储。聊天接入与隐私说明见[主说明](../README.md#文字对话)。
+保留角色下方的快捷输入。点气泡、右键选「聊天记录」或在人物窗口按 F4，可打开独立窗口。网页点「对话 → 聊天记录」。两边用同一组 `desktop/chat.html`、`chat.css`、`chat.js`。小满的头像取自原版短发模型。用户默认头像为 `desktop/lvdong.webp`，桌宠读取原动图，单文件网页内嵌一份。`ui/hd/jelly.png` 仅用于衣服上的挂件。两端的笑脸菜单都可以插入 😅「流汗黄豆」。裁切后的个人头像只交给本机存储。聊天接入与隐私说明见[主说明](../README.md#文字对话)。
 
 ~~~powershell
 py -3.11 hazel/build_ui.py --chat
