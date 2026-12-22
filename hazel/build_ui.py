@@ -16,7 +16,8 @@ ROOT = Path(__file__).resolve().parent
 UI = ROOT / "ui"
 OUTPUT = ROOT / "haizawa_mitsuru_live2d.html"
 MODULES = ("controls", "expressions", "physics", "body", "face", "mesh", "rig",
-           "wardrobe", "fringe", "hair", "filaments", "parts", "looks", "twintails", "accessories", "headwear", "motion", "render", "performance", "studio", "amadeus")
+           "wardrobe", "fringe", "hair", "filaments", "parts", "looks", "twintails", "accessories", "headwear",
+           "hats", "raccoon", "beret", "straw", "motion", "render", "performance", "studio", "amadeus")
 
 
 def validate_fringe(manifest: dict, fringe: dict) -> dict[str, tuple[int, int]]:
@@ -206,6 +207,14 @@ def build() -> str:
     for key, encoded in overrides.items():
         images[f"override/{key}.png"] = encoded
 
+    # This trial accessory is independent of the original avatar plates.
+    face = "wear/raccoon.png"
+    raw = (UI / face).read_bytes()
+    validate_png(raw, face, (1317, 1194))
+    if raw[25] != 6:
+        raise ValueError("The raccoon face must have transparent RGBA edges")
+    images[face] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+
     def read(name: str) -> str:
         return (UI / name).read_text(encoding="utf-8").rstrip()
 
@@ -236,19 +245,26 @@ if __name__ == "__main__":
     parser.add_argument("--check", action="store_true", help="检查已打包的文件与源码是否同步")
     parser.add_argument("--demo", action="store_true", help="另存默认打开演出面板的离线单页")
     parser.add_argument("--twins", action="store_true", help="生成默认选中双马尾的单页演示")
+    parser.add_argument("--fitting", action="store_true", help="另存浣熊贝雷帽试戴页，默认循环转头与回摆")
     parser.add_argument("--bundle", action="store_true", help="打包原版短发演示、短片与银白半框预览")
     args = parser.parse_args()
-    if args.twins and args.bundle:
-        parser.error("--bundle 打包主入口，--twins 另存双马尾入口，两者需分开生成")
-    if args.bundle or args.twins:
+    if sum((args.twins, args.bundle, args.fitting)) > 1:
+        parser.error("--bundle、--twins、--fitting 使用不同的预览入口，需分开生成")
+    if args.bundle or args.twins or args.fitting:
         args.demo = True
     content = build()
     if args.demo:
-        OUTPUT = ROOT / "preview" / ("Hazel-twins.html" if args.twins else "Hazel-demo.html")
-        preset = ' data-initial-hair="twin"' if args.twins else ""
+        name, preset = "Hazel-demo.html", ""
+        if args.twins:
+            name, preset = "Hazel-twins.html", ' data-initial-hair="twin"'
+        elif args.fitting:
+            name, preset = "Hazel-fitting.html", ' data-initial-hat="raccoon"'
+        OUTPUT = ROOT / "preview" / name
         content = content.replace('<html lang="zh-CN">', f'<html lang="zh-CN" data-demo{preset}>', 1)
         if args.twins:
             content = content.replace("<title>灰泽满 Hazel", "<title>灰泽满双马尾 · Hazel", 1)
+        elif args.fitting:
+            content = content.replace("<title>灰泽满 Hazel", "<title>灰泽满试帽间 · Hazel", 1)
         if not args.check:
             OUTPUT.parent.mkdir(exist_ok=True)
     if args.check:

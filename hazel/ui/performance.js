@@ -35,7 +35,7 @@
       // appended only when the controller has an accessory or alternate cut.
       // Old packets 2 and 5 selected a retired clear rim. Keep those
       // readable and use a distinct range for tinted lenses.
-      const trim=state.eyewear+(state.starPin?3:0)+(state.eyewear===2?8:0);
+      const trim=state.eyewear+(state.starPin?3:0)+(state.hat?hatPackets[state.hat]:state.eyewear===2?8:0);
       if(state.hairStyle==='twin'){
         a.push(2,+state.catEars,earImpulseAge(),trim);
         push(phys,twinKeys);
@@ -54,9 +54,10 @@
       const withTrim=twin||a.length===count+4;
       const styled=a.length===count+3||withTrim;
       const trim=withTrim?a[count+3]:0;
-      const dressed=trim===10||trim===13;
-      if(!Number.isInteger(trim)||trim<0||(!dressed&&trim>5))return false;
-      const extras=dressed?trim-8:trim;
+      const hat=Math.max(0,hatPackets.findIndex(base=>trim>=base&&trim<base+6));
+      const dressed=hat>0||trim===10||trim===13;
+      if(!Number.isInteger(trim)||trim<0||(!dressed&&trim>5)||(hat&&a[count+1]))return false;
+      const extras=hat?trim-hatPackets[hat]:dressed?trim-8:trim;
       if(a[0]!==1||(!styled&&a.length!==count)||!a.every(Number.isFinite))return false;
       if(styled&&(!(twin?[2]:[0,1]).includes(a[count])||![0,1].includes(a[count+1])))return false;
       if(twin&&a.slice(count+4).some(angle=>Math.abs(angle)>23))return false;
@@ -65,7 +66,7 @@
       state.frameTime=a[i++];
       state.hairStyle=twin?'twin':styled&&a[count]?'long':'bob';
       twinKeys.forEach((key,j)=>{phys[key]=twin?a[count+4+j]:0;});
-      state.catEars=!!(styled&&a[count+1]);
+      state.hat=hat;state.catEars=!!(styled&&a[count+1]);
       state.eyewear=dressed?extras%3:+(extras%3!==0);state.starPin=extras>=3;
       state.earCue=styled&&a[count+2]>=0?state.frameTime-1000*a[count+2]:null;
       const blink=a[i++],mouth=a[i++],gx=a[i++],gy=a[i++];
@@ -124,7 +125,7 @@
       if(p.lastFrame){
         p.lastFrame=null;
         state.hairStyle='bob';state.catEars=false;state.earCue=null;
-        state.eyewear=0;state.starPin=false;
+        state.eyewear=0;state.starPin=false;state.hat=0;
         restoreLayerVisibility();
         for(const map of [fringeStrength,partGain])for(const k of map.keys())map.set(k,1);
         state.camera='portrait';state.shotHeight=null;state.headMode='spherical-xy';
@@ -260,7 +261,10 @@
       const get=id=>document.getElementById(id);
       const button=get('watch-film'),dialog=get('film-view'),player=get('film-player');
       let held=null;
-      button.hidden=false;
+      // The standalone fitting room only needs the model. The bundled
+      // music video belongs to the regular offline showcase.
+      const fitting=!!document.documentElement.dataset.initialHat;
+      button.hidden=fitting;
       button.onclick=()=>{
         held=state.routine&&!state.routine.paused?state.routine:null;
         if(held)controlPlayback('pause');
@@ -286,7 +290,7 @@
       if(!['demo','mode','view','expr','turn'].some(k=>opts.has(k)) &&
           !matchMedia('(prefers-reduced-motion: reduce)').matches){
         get('act-sound').checked=false;
-        startRoutine(now,true,state.hairStyle==='twin'?'sweep':'encore');
+        startRoutine(now,true,fitting||state.hairStyle==='twin'?'sweep':'encore');
       }
     }
 

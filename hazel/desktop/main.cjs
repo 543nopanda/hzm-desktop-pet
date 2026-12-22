@@ -5,18 +5,20 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const service=require('./service.cjs');
 
-const title='灰泽满桌宠';
+const fitting=app.isPackaged===false&&process.argv.includes('--fitting');
+const title=fitting?'灰泽满桌宠 · 试装':'灰泽满桌宠';
 const {place,moveDrag}=require('./window-layout.cjs');
 const testing=app.isPackaged===false&&process.argv.includes('--self-test');
 const entry=pathToFileURL(path.join(__dirname,service.page)).href;
 app.setName(title);
-app.setAppUserModelId('org.hzm.desktop.pet');
-app.setPath('userData',path.join(app.getPath('appData'),service.identity+(testing?'-test':'')));
+app.setAppUserModelId(fitting?'org.hzm.desktop.pet.fitting':'org.hzm.desktop.pet');
+const profile=service.identity+(fitting?'-fitting':'')+(testing?'-test':'');
+app.setPath('userData',path.join(app.getPath('appData'),profile));
 const config=path.join(app.getPath('userData'),'layout.json');
 app.enableSandbox();
 let win=null,watch=null,anchor=null,expressions=[],lastPoint='',forceHit=false,first=true;
 const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0,
-  hair:'bob',ears:false,pin:false,shadow:true,blink:true,breath:true,
+  hair:'bob',hat:fitting?3:0,ears:false,pin:false,shadow:true,blink:true,breath:true,
   view:572,sway:.36,physics:1,hairMotion:1,turn:25,loop:false,speed:1,quality:'balanced'};
 const scales=[.8,1,1.2,1.45];
 function validZoom(value){
@@ -28,7 +30,8 @@ function zoomStep(direction){
   const next=direction===0?1:Math.max(60,Math.min(200,percent+5*direction))/100;
   setSetting('zoom',next);
 }
-const choices={glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
+const hatNames=['不戴帽','夜蓝贝雷帽','缎带草帽','浣熊贝雷帽'];
+const choices={hat:hatNames.map((_,i)=>i),glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
   turn:[15,20,25],speed:[.65,.85,1,1.25],quality:['eco','balanced','detail']};
 const ranges={physics:[0,1.5],sway:[0,1],hairMotion:[0,1.5]};
 const panelUrl=pathToFileURL(path.join(__dirname,'panel.html')).href;
@@ -45,7 +48,7 @@ function allowed(key,v){
   return typeof v==='boolean';
 }
 function syncPanel(){
-  if(panel&&!panel.isDestroyed())panel.webContents.send('panel:state',{settings,status,expressions,movements});
+  if(panel&&!panel.isDestroyed())panel.webContents.send('panel:state',{settings,status,expressions,movements,fitting});
 }
 // Electron 45 on Windows can leave a floating window without WS_EX_TOPMOST.
 function applyPin(target){
@@ -63,6 +66,8 @@ function setSetting(key,v){
   if(!allowed(key,v)||settings[key]===v)return;
   if(key==='zoom')resize(v);
   else{
+    if(key==='ears'&&v)settings.hat=0;
+    if(key==='hat'&&v)settings.ears=false;
     settings[key]=v;
     if(key==='top'){
       applyPin(win);
@@ -153,6 +158,7 @@ function initialBounds(){
   try{
     const saved=JSON.parse(fs.readFileSync(config,'utf8'));
     for(const key of Object.keys(settings))if(allowed(key,saved[key]))settings[key]=saved[key];
+    if(settings.hat)settings.ears=false;
     if(Number.isSafeInteger(saved.x)&&Number.isSafeInteger(saved.y)){
       const point={x:saved.x,y:saved.y};
       return place(screen.getDisplayNearestPoint(point),settings.zoom,point.x,point.y);
@@ -198,6 +204,9 @@ function menu(){
     {label:'切换表情',enabled:faces.length>0,submenu:faces.slice(0,10)},
     ...(faces.length>10?[{label:'更多表情',submenu:faces.slice(10)}]:[]),
     {label:'眼镜',submenu:glasses},
+    {label:'帽子',submenu:hatNames.map((label,k)=>({
+      label,type:'radio',checked:settings.hat===k,click:()=>setSetting('hat',k)
+    }))},
     ...(service.hasVoice?[option('语音回复','voice')]:[]),
     {label:'停止朗读',visible:service.hasVoice&&settings.voice,click:()=>command('stop')},
     {type:'separator'},option('保持置顶','top'),

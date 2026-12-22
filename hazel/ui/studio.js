@@ -141,7 +141,7 @@
         });
       });
 
-      const extraLayers=['jelly'];
+      const extraLayers=['jelly','wear/raccoon'];
       if(opts.get('layers')!=='build')extraLayers.push(...MANIFEST.overrides.map(k=>'override/'+k));
       if (fringe.packed && opts.get('fringe')!=='trace') {
         extraLayers.push('crown',...fringeLocks.map(part=>part.key));

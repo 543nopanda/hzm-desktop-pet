@@ -57,10 +57,11 @@ function setPetStyle(config){
       d.elapsed=d.anchor;d.tick=Math.floor(d.anchor*PLAYBACK_HZ);
     }
   }
-  const ears=!!config.ears;
+  const hat=Number.isInteger(config.hat)&&hatKinds[config.hat]?config.hat:0;
+  const ears=!hat&&!!config.ears;
   if(ears&&!state.catEars)state.earCue=state.frameTime;
   if(!ears)state.earCue=null;
-  Object.assign(state,{hairStyle:config.hair,starPin:config.pin,catEars:ears,
+  Object.assign(state,{hairStyle:config.hair,hat,starPin:config.pin,catEars:ears,
     autoBlink:config.blink,breath:config.breath,petRate:config.speed,petLoop:config.loop,
     swayGain:config.sway,physGain:config.physics,turnLimit:config.turn,
     shotHeight:config.view,eyewear:config.glasses,fringeShadow:config.shadow,

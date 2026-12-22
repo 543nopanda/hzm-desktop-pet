@@ -22,7 +22,7 @@
       showPivots: false,
       showMesh: false,
       bobView: '',inspectHair:false,domeInk:true,
-      hairStyle:'bob',catEars:false,earCue:null,eyewear:0,starPin:false,singMic:0,singSway:0,
+      hairStyle:'bob',catEars:false,earCue:null,hat:0,eyewear:0,starPin:false,singMic:0,singSway:0,
       translucentBrows: false,
       fringeShadow: true, neckShadow: true,
       physGain: 1.0,

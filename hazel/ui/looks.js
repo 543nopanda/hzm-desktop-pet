@@ -3,21 +3,26 @@
     function initLooks(){
       const opts=new URLSearchParams(location.search);
       const buttons=document.querySelectorAll('[data-hair]');
+      const hats=document.querySelectorAll('[data-hat]');
       const ears=document.getElementById('cat-ears');
-      const switchLook=(hair,on,flick=false)=>{
+      const switchLook=(hair,on,flick=false,hat=state.hat)=>{
         state.hairStyle=hair;
+        state.hat=on?0:hat;
         state.catEars=on;
         state.earCue=flick?state.frameTime:null;
         for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.hair===hair));
+        for(const b of hats)b.setAttribute('aria-pressed',String(b.dataset.hat===hatKinds[state.hat]));
         ears.setAttribute('aria-pressed',String(on));
         if(state.routine?.paused&&state.routine.frame)
           drawHeldFrame(document.getElementById('live2d-canvas'),state.routine.frame);
       };
       for(const b of buttons)b.onclick=()=>switchLook(b.dataset.hair,state.catEars);
+      for(const b of hats)b.onclick=()=>switchLook(state.hairStyle,false,false,hatKinds.indexOf(b.dataset.hat));
       ears.onclick=()=>switchLook(state.hairStyle,!state.catEars,!state.catEars);
       document.getElementById('ear-flick').onclick=()=>switchLook(state.hairStyle,true,true);
       const hair=opts.get('hair')??document.documentElement.dataset.initialHair;
-      switchLook(['long','twin'].includes(hair)?hair:'bob',opts.get('ears')==='1');
+      const hat=Math.max(0,hatKinds.indexOf(opts.get('hat')??document.documentElement.dataset.initialHat));
+      switchLook(['long','twin'].includes(hair)?hair:'bob',!hat&&opts.get('ears')==='1',false,hat);
       initAccessories(opts);
     }
 

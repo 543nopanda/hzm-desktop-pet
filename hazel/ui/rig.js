@@ -1745,7 +1745,10 @@
       // The close-up inspector remains a view of the original bob.
       const long=state.hairStyle==='long'&&!renderer.bobView;
       const twin=state.hairStyle==='twin'&&!renderer.bobView;
-      if(state.catEars&&!renderer.bobView)drawEars(r,blink);
+      if(!renderer.bobView){
+        if(state.hat)drawHatBack(r);
+        else if(state.catEars)drawEars(r,blink);
+      }
       if(long)drawLongBack(r);
       else if(twin){
         drawTwinFalls(r);
@@ -1779,9 +1782,10 @@
         renderDetailGroup('side-mint',(x,y)=>sideColourPoint(r,x,y),{clip:8,aa:true});
         renderFringe(r);
       }
-      renderDetailGroup('ahoge',(x,y)=>ahogePoint(r,x,y),{aa:true});
+      if(!state.hat)renderDetailGroup('ahoge',(x,y)=>ahogePoint(r,x,y),{aa:true});
       if(long)drawHairRibbon(r);
       if(state.starPin)drawStarPin(r);
+      if(state.hat)drawHatFront(r);
       if (state.translucentBrows && state.layerVisible['front hair']) {
         liveSurface('brows',[269,121,232,88],r.head,g => drawBrows(g,...f.brows,true));
       }

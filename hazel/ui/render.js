@@ -37,7 +37,11 @@
           left=Math.min(left,tx);right=Math.max(right,tx);crown=Math.min(crown,ty);
         }
       }
-      if(state.catEars){
+      if(state.hat){
+        for(const [px,py] of hatBounds(r)){
+          crown=Math.min(crown,py);left=Math.min(left,px);right=Math.max(right,px);
+        }
+      }else if(state.catEars){
         for(const side of [-1,1]){
           // Bound the swept ear rather than chasing a twitch with the
           // lens. The brush, including the outer extremum, is mirrored.
@@ -58,7 +62,7 @@
       if(usesSweepLens()){
         // Do not chase the swinging tips, even on a narrow phone screen.
         // The vertical extension for the optional ears is fixed per take.
-        const above=state.catEars?65:0;
+        const above=state.hat?73:state.catEars?65:0;
         const height=Math.max(sweepLens.height+above,sweepLens.width/availableWidth);
         const centre=CX+sweepLens.offset,scale=canvas.height/height;
         const floor=Math.min(sweepLens.top-above,hem-4-height);
@@ -76,7 +80,7 @@
       }
       const minimum=state.hairStyle==='twin'?394:349;
       const width=Math.max(minimum,349+109*arClamp((h-467)/273,0,1),right-left+23);
-      const headroom=state.catEars?Math.max(0,slope-top)*(.94-.94*stage):0;
+      const headroom=(state.hat||state.catEars)?Math.max(0,slope-top)*(.94-.94*stage):0;
       const sceneHeight=Math.max(h+headroom,width/availableWidth);
       const half=sceneHeight*availableWidth*.5;
       const centre=arClamp(target,right+10-half,left-10+half);
