@@ -23,6 +23,9 @@ const put=(key,val)=>api.send('set',[key,val]);
 for(const el of all('[data-toggle]'))el.onclick=()=>put(el.dataset.toggle,!prefs[el.dataset.toggle]);
 for(const el of all('[data-action]'))el.onclick=()=>api.send(el.dataset.action);
 for(const el of all('select'))el.onchange=()=>put(el.dataset.key,Number(el.value));
+const zoom=one('#pet-zoom'),percent=one('#zoom-percent');
+zoom.oninput=()=>{percent.textContent=Math.round(Number(zoom.value)*100)+'%';};
+zoom.onchange=()=>put('zoom',Number(zoom.value));
 const menus={
   hair:[['bob','原版短发'],['long','缎带长发'],['twin','樱桃双马尾']],
   glasses:[[0,'摘下眼镜'],[1,'银白半框'],[2,'全黑墨镜']],

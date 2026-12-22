@@ -17,6 +17,15 @@ app.enableSandbox();
 let win=null,watch=null,anchor=null,expressions=[],lastPoint='',forceHit=false,first=true;
 const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0};
 const scales=[.8,1,1.2,1.45];
+function validZoom(value){
+  return Number.isFinite(value)&&value>=.6&&value<=2&&Math.round(value*100)/100===value;
+}
+function zoomStep(direction){
+  if(anchor||![-1,0,1].includes(direction))return;
+  const percent=Math.round(settings.zoom*100);
+  const next=direction===0?1:Math.max(60,Math.min(200,percent+5*direction))/100;
+  resize(next);
+}
 if(!testing&&!app.requestSingleInstanceLock())app.quit();
 else{
   app.on('second-instance',()=>{
@@ -31,7 +40,7 @@ function initialBounds(){
   if(testing)return place(primary,settings.zoom);
   try{
     const saved=JSON.parse(fs.readFileSync(config,'utf8'));
-    if(scales.includes(saved.zoom))settings.zoom=saved.zoom;
+    if(validZoom(saved.zoom))settings.zoom=saved.zoom;
     for(const key of ['tracking','top','voice'])if(typeof saved[key]==='boolean')settings[key]=saved[key];
     if([0,1,2].includes(saved.glasses))settings.glasses=saved.glasses;
     if(Number.isSafeInteger(saved.x)&&Number.isSafeInteger(saved.y)){
@@ -46,13 +55,19 @@ function saveLayout(){
   const {x,y}=win.getBounds();
   try{fs.writeFileSync(config,JSON.stringify({...settings,x,y}));}catch(_){}
 }
+// Keep one bottom-centre reference for a sequence of zoom steps so
+// fractional rounding cannot make the window walk across the desktop.
+let resizeOrigin=null;
 function resize(zoom){
   if(!win||win.isDestroyed())return;
   const old=win.getBounds();
   const display=screen.getDisplayMatching(old);
+  if(!resizeOrigin||display.id!==resizeOrigin.display){
+    resizeOrigin={cx:old.x+old.width/2,bottom:old.y+old.height,display:display.id};
+  }
   settings.zoom=zoom;
   const fresh=place(display,zoom);
-  win.setBounds(place(display,zoom,old.x+(old.width-fresh.width)/2,old.y+old.height-fresh.height));
+  win.setBounds(place(display,zoom,resizeOrigin.cx-fresh.width/2,resizeOrigin.bottom-fresh.height));
   saveLayout();lastPoint='';
 }
 function command(action,value){
@@ -78,9 +93,14 @@ function menu(){
     ...(service.hasVoice?[option('语音回复','voice')]:[]),
     {label:'停止朗读',visible:service.hasVoice&&settings.voice,click:()=>command('stop')},
     {type:'separator'},option('保持置顶','top'),
-    {label:'大小',submenu:scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
-      checked:settings.zoom===value,click:()=>resize(value)}))},
-    {label:'回到屏幕右下角',click:()=>{win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();}},
+    {label:'大小',submenu:[...scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
+      checked:settings.zoom===value,click:()=>resize(value)})),
+      {type:'separator'},
+      {label:'放大 5%  ·  Ctrl + 滚轮上',enabled:settings.zoom<2,click:()=>zoomStep(1)},
+      {label:'缩小 5%  ·  Ctrl + 滚轮下',enabled:settings.zoom>.6,click:()=>zoomStep(-1)},
+      {label:'恢复 100%  ·  Ctrl + 0',click:()=>zoomStep(0)}
+    ]},
+    {label:'回到屏幕右下角',click:()=>{resizeOrigin=null;win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();}},
     {type:'separator'},{label:'退出'+title,click:()=>app.quit()}
   ];
   forceHit=true;win.setIgnoreMouseEvents(false);
@@ -121,12 +141,20 @@ function ipc(){
     if(!valid(e))return;
     if(dragging&&!anchor){
       const {x,y}=screen.getCursorScreenPoint(),[left,top]=win.getPosition();
+      resizeOrigin=null;
       anchor={x,y,left,top,last:{...win.getBounds()},display:screen.getDisplayNearestPoint({x,y}).id};
     }else if(!dragging&&anchor){
       point();
       anchor=null;saveLayout();
     }
     applyHit();
+  });
+  ipcMain.on('pet:zoom',(e,direction)=>{if(valid(e))zoomStep(direction);});
+  win.webContents.on('before-input-event',(e,key)=>{
+    if(key.type==='keyDown'&&key.control&&!key.alt&&['0','+','=','-'].includes(key.key)){
+      e.preventDefault();
+      zoomStep(key.key==='0'?0:key.key==='-'?-1:1);
+    }
   });
   ipcMain.on('pet:menu',e=>{if(valid(e))menu();});
   let busy=false;
@@ -158,6 +186,8 @@ function start(){
       backgroundThrottling:false,devTools:testing,spellcheck:false
     }
   });
+  // Initial BrowserWindow creation may round the frame twice on Windows.
+  if(process.platform==='win32')win.setBounds(bounds,false);
   win.setMenu(null);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());

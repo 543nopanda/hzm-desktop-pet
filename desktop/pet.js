@@ -77,6 +77,18 @@
     if(!drag)return;
     drag=false;portrait.classList.remove('grab');api.drag(false);updateHit();
   }
+  let wheelTotal=0,lastWheel=-Infinity;
+  portrait.addEventListener('wheel',e=>{
+    if(!e.ctrlKey)return;
+    e.preventDefault();
+    if(drag||!e.deltaY||!hitTest(e.clientX,e.clientY))return;
+    if(e.timeStamp-lastWheel>200||wheelTotal*e.deltaY<0)wheelTotal=0;
+    lastWheel=e.timeStamp;
+    wheelTotal+=e.deltaY*(e.deltaMode===0?1:e.deltaMode===1?32:100);
+    if(Math.abs(wheelTotal)>=40){
+      api.zoom(-Math.sign(wheelTotal));wheelTotal=0;
+    }
+  },{passive:false});
   portrait.addEventListener('pointerdown',e=>{
     if(e.button!==0||!hitTest(e.clientX,e.clientY))return;
     drag=true;portrait.classList.add('grab');

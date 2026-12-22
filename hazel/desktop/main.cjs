@@ -19,7 +19,16 @@ const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0,
   hair:'bob',ears:false,pin:false,shadow:true,blink:true,breath:true,
   view:572,sway:.36,physics:1,hairMotion:1,turn:25,loop:false,speed:1,quality:'balanced'};
 const scales=[.8,1,1.2,1.45];
-const choices={zoom:scales,glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
+function validZoom(value){
+  return Number.isFinite(value)&&value>=.6&&value<=2&&Math.round(value*100)/100===value;
+}
+function zoomStep(direction){
+  if(anchor||![-1,0,1].includes(direction))return;
+  const percent=Math.round(settings.zoom*100);
+  const next=direction===0?1:Math.max(60,Math.min(200,percent+5*direction))/100;
+  setSetting('zoom',next);
+}
+const choices={glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
   turn:[15,20,25],speed:[.65,.85,1,1.25],quality:['eco','balanced','detail']};
 const ranges={physics:[0,1.5],sway:[0,1],hairMotion:[0,1.5]};
 const panelUrl=pathToFileURL(path.join(__dirname,'panel.html')).href;
@@ -29,6 +38,7 @@ const movements=[
 ];
 let panel=null,status={fps:0,expr:'neutral',motion:'',busy:false,paused:false,notice:''};
 function allowed(key,v){
+  if(key==='zoom')return validZoom(v);
   if(!Object.hasOwn(settings,key))return false;
   if(Object.hasOwn(choices,key))return choices[key].includes(v);
   if(Object.hasOwn(ranges,key))return Number.isFinite(v)&&v>=ranges[key][0]&&v<=ranges[key][1];
@@ -64,7 +74,7 @@ function setSetting(key,v){
   syncPanel();
 }
 function home(){
-  win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();lastPoint='';
+  resizeOrigin=null;win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();lastPoint='';
 }
 function togglePanel(){
   if(panel&&!panel.isDestroyed()){
@@ -155,13 +165,19 @@ function saveLayout(){
   const {x,y}=win.getBounds();
   try{fs.writeFileSync(config,JSON.stringify({...settings,x,y}));}catch(_){}
 }
+// Keep one bottom-centre reference for a sequence of zoom steps so
+// fractional rounding cannot make the window walk across the desktop.
+let resizeOrigin=null;
 function resize(zoom){
   if(!win||win.isDestroyed())return;
   const old=win.getBounds();
   const display=screen.getDisplayMatching(old);
+  if(!resizeOrigin||display.id!==resizeOrigin.display){
+    resizeOrigin={cx:old.x+old.width/2,bottom:old.y+old.height,display:display.id};
+  }
   settings.zoom=zoom;
   const fresh=place(display,zoom);
-  win.setBounds(place(display,zoom,old.x+(old.width-fresh.width)/2,old.y+old.height-fresh.height));
+  win.setBounds(place(display,zoom,resizeOrigin.cx-fresh.width/2,resizeOrigin.bottom-fresh.height));
   saveLayout();lastPoint='';
 }
 function command(action,value){
@@ -185,8 +201,13 @@ function menu(){
     ...(service.hasVoice?[option('语音回复','voice')]:[]),
     {label:'停止朗读',visible:service.hasVoice&&settings.voice,click:()=>command('stop')},
     {type:'separator'},option('保持置顶','top'),
-    {label:'大小',submenu:scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
-      checked:settings.zoom===value,click:()=>setSetting('zoom',value)}))},
+    {label:'大小',submenu:[...scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
+      checked:settings.zoom===value,click:()=>setSetting('zoom',value)})),
+      {type:'separator'},
+      {label:'放大 5%  ·  Ctrl + 滚轮上',enabled:settings.zoom<2,click:()=>zoomStep(1)},
+      {label:'缩小 5%  ·  Ctrl + 滚轮下',enabled:settings.zoom>.6,click:()=>zoomStep(-1)},
+      {label:'恢复 100%  ·  Ctrl + 0',click:()=>zoomStep(0)}
+    ]},
     {label:'回到屏幕右下角',click:home},
     {type:'separator'},{label:'退出'+title,click:()=>app.quit()}
   ];
@@ -241,12 +262,20 @@ function ipc(){
     if(!valid(e))return;
     if(dragging&&!anchor){
       const {x,y}=screen.getCursorScreenPoint(),[left,top]=win.getPosition();
+      resizeOrigin=null;
       anchor={x,y,left,top,last:{...win.getBounds()},display:screen.getDisplayNearestPoint({x,y}).id};
     }else if(!dragging&&anchor){
       point();
       anchor=null;saveLayout();
     }
     applyHit();
+  });
+  ipcMain.on('pet:zoom',(e,direction)=>{if(valid(e))zoomStep(direction);});
+  win.webContents.on('before-input-event',(e,key)=>{
+    if(key.type==='keyDown'&&key.control&&!key.alt&&['0','+','=','-'].includes(key.key)){
+      e.preventDefault();
+      zoomStep(key.key==='0'?0:key.key==='-'?-1:1);
+    }
   });
   ipcMain.on('pet:menu',e=>{if(valid(e))menu();});
   let busy=false;
@@ -279,6 +308,8 @@ function start(){
     }
   });
   bindPin(win);
+  // Initial BrowserWindow creation may round the frame twice on Windows.
+  if(process.platform==='win32')win.setBounds(bounds,false);
   win.setMenu(null);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());

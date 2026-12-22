@@ -46,8 +46,45 @@ async function run(data){
   await js(`window.changeCount=0;new MutationObserver(l=>changeCount+=l.length)
     .observe(document.querySelector('canvas'),{attributes:true,attributeFilter:['width','height']});
     document.querySelector('#input').value='保留草稿';true`);
-  for(const zoom of [.8,1,1.2,1.45]){
-    menu.find(o=>o.label===Math.round(zoom*100)+'%').click();
+  const controls=items.find(v=>v.label?.includes('打开控制台'));
+  let pc=null;
+  if(controls){
+    controls.click();
+    const panel=BrowserWindow.getAllWindows().find(w=>w!==win);
+    assert(panel&&!panel.isVisible());
+    pc=code=>panel.webContents.executeJavaScript(code);
+    for(let j=0;j<60;j++){
+      if(!panel.webContents.isLoading()&&await pc("document.querySelectorAll('[data-expr]').length>0"))break;
+      await pause(80);
+    }
+    await pc("document.querySelector('[data-tab=window]').click()");
+    stats.panel=true;
+  }
+  const wheel=async(delta,ctrl=true)=>{
+    await js(`document.querySelector('#portrait').dispatchEvent(new WheelEvent('wheel',{
+      bubbles:true,cancelable:true,ctrlKey:${ctrl},clientX:innerWidth/2,clientY:innerHeight*.35,deltaY:${delta}}))`);
+    await pause(120);
+  };
+  menu[1].click();await tick();
+  const normal=win.getSize();
+  await wheel(-100,false);
+  assert.deepEqual(win.getSize(),normal);
+  await wheel(100);
+  assert(win.getSize()[0]<normal[0],'Ctrl wheel zoom-out');
+  if(pc)assert.equal(await pc("document.querySelector('#zoom-percent').textContent"),'95%');
+  await wheel(-100);
+  assert.deepEqual(win.getSize(),normal);
+  menu[0].click();await tick();
+  win.webContents.sendInputEvent({type:'keyDown',keyCode:'0',modifiers:['control']});
+  await pause(155);
+  assert.deepEqual(win.getSize(),normal,'Ctrl 0');
+  for(const zoom of [.8,1,1.2,1.45,...(pc?[.6,.93,1.07,2]:[])]){
+    const button=menu.find(o=>o.label===Math.round(zoom*100)+'%');
+    if(button)button.click();
+    else await pc(`(()=>{const slider=document.querySelector('#pet-zoom');
+      slider.value=${zoom};slider.dispatchEvent(new Event('input'));slider.dispatchEvent(new Event('change'));})()`);
+    await pause(100);
+    if(pc)assert.equal(await pc("document.querySelector('#zoom-percent').textContent"),Math.round(zoom*100)+'%');
     await tick();await pause(60);
     const before=await sample(),dim=win.getSize();
     const origin={left:0,top:0,x:0,y:0};
@@ -69,6 +106,11 @@ async function run(data){
     assert.equal(await js("document.querySelector('#input').value"),'保留草稿');
     const bounds=place(display,zoom);
     assert(Math.abs(dim[0]-bounds.width)<=2&&Math.abs(dim[1]-bounds.height)<=2);
+  }
+  if(pc&&out){
+    const panel=BrowserWindow.getAllWindows().find(w=>w!==win);
+    const shot=await panel.webContents.capturePage(undefined,{stayHidden:true});
+    fs.writeFileSync(out+'.png',shot.toPNG());
   }
   clearTimeout(timer);finish(0,stats);
 }
