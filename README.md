@@ -63,7 +63,7 @@
 
 ![灰泽满控制台、心情栏与 24 表情面板](docs/images/studio-ui.webp)
 
-这张图是**网页控制台**。右侧能看音频波形、翻唱歌单、心情和表情面板。截图来自早期版本，图里的 68 分和 85% 是当时的状态。现在新用户从 78 分开始，连接服务后显示当前值。桌宠按 `F2` 打开的是精简控制台，保留表情、动作、装扮和桌面设置。
+这张图是**网页控制台**。右侧能看音频波形、翻唱歌单、心情和表情面板。截图来自早期版本，图里的 68 分和 85% 是当时的状态。现在新用户从 78 分开始，连接服务后显示当前值。桌宠按 `F2` 打开的是精简控制台，保留表情、动作、装扮和桌面设置。试装分支还可在这里打开「唱歌」。
 
 ![伴唱模式录音室电容话筒挂件](docs/images/singing-mic.webp)
 
@@ -106,6 +106,7 @@ flowchart LR
 | 让小满摇一摇 | 「动作」里选一组演出，可暂停、继续、循环或调速。「停止」会恢复自然状态 |
 | 换发型和眼镜 | 「装扮」里选原版短发、缎带长发或樱桃双马尾，再试银白半框、全黑墨镜或星星发夹 |
 | 试戴帽子（仅试装分支） | 在「装扮 → 帽子」或右键「帽子」里选夜蓝贝雷帽或浣熊贝雷帽。选「不戴帽」即可摘下。戴帽会收起猫耳，打开猫耳会摘帽 |
+| 让小满唱歌（仅试装分支） | 右键选「唱歌」，或按 F2 选「唱歌 → ＋ 导入」。也可输入 `/唱歌` 或 `/点歌`。支持多选、搜歌和连续播放，收起控制台后继续唱。见[本地歌单](docs/music.md) |
 | 翻看聊天记录（仅试装分支） | 点桌宠输入框左侧的气泡，或右键人物选「聊天记录」。桌宠窗口获得焦点时也可按 F4。点右侧绿冻即可换头像 |
 | 换衣服（仅试装分支） | 在「装扮 → 服装」或右键「服装」里切换原版制服和奶油白裙。穿白裙时可以在「取景」里看裙摆或全身 |
 | 关掉鼠标跟随 | 聚焦桌宠后按 **F3**，或点控制台右上角「视线追踪」。关掉后仍可呼吸、眨眼和播放动作 |
@@ -263,7 +264,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | [serve.py](serve.py) · [studio_link.py](studio_link.py) | 回环服务与透明网页源 |
 | [bot_adapter.py](bot_adapter.py) | 可选文字对话适配器 |
 | [desktop](desktop/README.md) | 「潮汐」校准示例，使用 8768 |
-| [hazel/desktop/](hazel/desktop/) | 灰泽满 Electron 桌宠、单行输入、快捷指令、F2 控制台和试装版聊天窗口 |
+| [hazel/desktop/](hazel/desktop/) | 灰泽满 Electron 桌宠、单行输入、快捷指令、F2 控制台、试装版聊天窗口与本地歌单 |
 | [assistant_setup.py](assistant_setup.py) · [package_windows.py](package_windows.py) | 配置聊天、启动检索或歌单、校验权重与制作 Windows 包 |
 | [Hzm-AI-Bot](vendor/Hzm-AI-Bot/UPSTREAM.md) | 对话核心、人格、语料和本地向量索引的版本及改动记录 |
 | [hazel/](hazel/README.md) | 灰泽满完整 Live2D 网页模型、分层源文件 `ui/` 与构建脚本 `build_ui.py` / `build_desktop.py` |
@@ -276,7 +277,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 python hazel/build_ui.py --check
 python hazel/build_desktop.py --check
 node tests/geometry.cjs
-node --test tests/desktop.cjs tests/window-layout.cjs
+node --test tests/desktop.cjs tests/window-layout.cjs tests/music-library.cjs tests/singer.cjs
 python -m unittest discover -s tests -v
 ```
 
@@ -336,9 +337,11 @@ python -m unittest discover -s tests -v
 - 之前做的 AI 翻唱放在本机版里，也给唱歌配了表情动作。有些还没有精修。公开版可以导入自己的音频，当前导入功能负责播放和口型联动，不会自动做 RVC 换声。
 - 预计算使用 **HTDemucs** 分离干声/伴奏，再用 **Parselmouth** 按 25 Hz 提取张口、圆唇、展唇、真实 F0 高音用力与鼓点节拍曲线，用于在前奏和间奏闭嘴、高音用力眯眼、动情脸红与随节拍自然摇晃（伴唱期间屏蔽 `awestruck` 闪亮期待表情）。
 
+**试装桌宠**，在 F2 的「唱歌」页点歌。可以切换话筒、自动表情和自动下一首。换装不中断，右键人物就能暂停或切歌。演唱和暂停时只显示文字回复，停止后恢复原来的语音设置。听歌不用开 02、04 或语音服务。
+
 **临时听一首**，在网页点「♪ 翻唱」→「＋ 导入」选择本地音频。浏览器直接播放并驱动口型，重新打开页面后需要重新选择。
 
-**保存常用歌单**，把音频放进 `bridge/music/`，按 [歌单格式](docs/music.md) 写好 `bridge/covers_playlist.json`。已启动 02 时，直接刷新 [网页控制台](http://127.0.0.1:8767/)。只想听歌，可单独开 `04-Music.cmd`。访问 [已识别曲目](http://127.0.0.1:8767/covers) 检查导入结果。预计算口型按曲目 ID 从 `bridge/covers_lipsync/` 读取。
+**保存常用歌单**，把音频放进 `bridge/music/`，按 [歌单格式](docs/music.md) 写好 `bridge/covers_playlist.json`。桌宠在「唱歌」页点刷新就能看到。网页已启动 02 时，直接刷新 [网页控制台](http://127.0.0.1:8767/)。只想听歌，可单独开 `04-Music.cmd`。访问 [已识别曲目](http://127.0.0.1:8767/covers) 检查导入结果。预计算口型按曲目 ID 从 `bridge/covers_lipsync/` 读取。
 
 ### 6. 记忆检索与角色语料蒸馏
 

@@ -37,6 +37,18 @@ node --test tests/desktop.cjs tests/window-layout.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe tests/drag-native.cjs --self-test --force-device-scale-factor=1.25
 ~~~
 
+## 桌宠唱歌（试装分支）
+
+在 F2 的「唱歌」页或右键菜单里打开歌单，也可输入 `/唱歌` 或 `/点歌`。支持多选导入，固定歌单和干声曲线按[本地歌单说明](../docs/music.md)准备。唱歌与语音回复可独立使用。控制台收起后，透明窗口继续播放和驱动口型。
+
+构建后在仓库根目录运行。最后一条命令在隐藏窗口里用临时合成的单声道测试音验证导入、实时口型、切歌、错误恢复与聊天，播放全程静音。
+
+~~~powershell
+npm --prefix hazel/desktop start -- --sing
+node --test tests/music-library.cjs tests/singer.cjs
+& .\hazel\desktop\node_modules\electron\dist\electron.exe tests/singing-native.cjs --self-test --mute-audio
+~~~
+
 ## 聊天窗口（试装分支）
 
 保留角色下方的快捷输入。点气泡、右键选「聊天记录」或在人物窗口按 F4，可打开独立窗口。网页点「对话 → 聊天记录」。两边用同一组 `desktop/chat.html`、`chat.css`、`chat.js`。小满的头像取自原版短发模型。用户默认头像为 `desktop/lvdong.webp`，桌宠读取原动图，单文件网页内嵌一份。`ui/hd/jelly.png` 仅用于衣服上的挂件。两端的笑脸菜单都可以插入 😅「流汗黄豆」。裁切后的个人头像只交给本机存储。聊天接入与隐私说明见[主说明](../README.md#文字对话)。
