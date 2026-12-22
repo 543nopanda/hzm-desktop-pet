@@ -37,6 +37,21 @@ node --test tests/desktop.cjs tests/window-layout.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe tests/drag-native.cjs --self-test --force-device-scale-factor=1.25
 ~~~
 
+## 聊天窗口（试装分支）
+
+保留角色下方的快捷输入。点气泡、右键选「聊天记录」或在人物窗口按 F4，可打开独立窗口。网页点「对话 → 聊天记录」。两边用同一组 `desktop/chat.html`、`chat.css`、`chat.js`。头像来自本项目的原版短发模型和 `ui/hd/jelly.png`。裁切后的个人头像只交给本机存储。聊天接入与隐私说明见[主说明](../README.md#文字对话)。
+
+~~~powershell
+py -3.11 hazel/build_ui.py --chat
+py -3.11 hazel/build_ui.py --chat --check
+py -3.11 hazel/build_desktop.py
+py -3.11 hazel/build_desktop.py --check
+py -3.11 -B -m unittest discover -s tests -p test_conversation.py
+node --test tests/studio-history.cjs tests/chat-history.cjs
+~~~
+
+双击 `hazel/preview/Hazel-chat.html` 可直接打开聊天窗口。浏览器按地址或文件路径缓存最近最多 200 轮完整问答和草稿。用同一份 `02-Chat.cmd` 启动的[本机网页](http://127.0.0.1:8767/#chat)与桌宠共享记录。关闭本机服务后，桌宠可以只读浏览该目录里已有的默认账号记录。模型仍用原来的上下文长度。
+
 ## 试戴帽子
 
 在 `feat/hat-hair-styling` 分支的仓库根目录执行以下命令。离线页面只需要 Python 和浏览器。
