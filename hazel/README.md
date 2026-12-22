@@ -44,15 +44,22 @@ node --test tests/desktop.cjs tests/window-layout.cjs
 ~~~powershell
 py -3.11 hazel/build_ui.py --fitting
 py -3.11 hazel/build_ui.py --fitting --check
+py -3.11 hazel/build_ui.py --cream
+py -3.11 hazel/build_ui.py --cream --check
 ~~~
 
 打开 `hazel/preview/Hazel-fitting.html`，默认原版短发戴浣熊贝雷帽。通常会循环播放「转头与回摆」，系统启用减少动态效果时可手动播放。可在「演出 → 造型」暂停比较三种发型。用网址参数 `?hat=none`、`?hat=beret` 或 `?hat=raccoon` 指定帽型。普通入口仍默认不戴帽。透明舞台和控制页需使用同一版。
 
-已完成上面的 Windows 构建后，可在根目录单独启动试装桌宠。试装入口打开「装扮」，衣帽、窗口位置和缩放单独保存。F2 可再次打开控制台。
+打开 `hazel/preview/Hazel-cream.html`，默认穿奶油白裙，使用「裙摆」镜头。右上角可切「全身」看白袜和鞋。普通页面也能在「演出 → 造型」里换装，或加 `?outfit=cream&view=full`。换回原版制服时，白裙专用的两个远镜头会回到「半身」。切换服装会保留发型、帽子、眼镜和暂停的动作进度。
+
+已完成上面的 Windows 构建后，可在根目录单独启动试装桌宠。试装入口打开「装扮」，衣帽、窗口位置和缩放单独保存。F2 可再次打开控制台，也可以右键人物选「服装」。
 
 ~~~powershell
 node tests/hat-geometry.cjs
+node tests/cream-geometry.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe .\hazel\desktop --fitting --controls
 ~~~
 
 两款帽子和猫耳互斥，可搭配眼镜、发夹。用「不戴帽」恢复原发顶。浣熊头贴图 `ui/wear/raccoon.png` 由用户提供的动物照片参考生成，再按角色画风绘制。浣熊帽身、环尾和夜蓝贝雷帽在 `ui/` 内用曲线和网格绘制。构建时将素材内嵌到离线页面和桌宠，无需联网获取图片。
+
+奶油白裙使用提供的「官设 1.5 · 樱桃奶油小蛋糕」透明立绘。服装网格只取领口以下的衣装和四肢，脸、发型与颈部阴影仍由原模型驱动。领结随胸口轻摆，手臂分别响应肩肘关节，裙摆跟随腰部转动，鞋底固定。立绘与配乐仅用于本地试装，公开分发前须另行核对授权。页面和桌宠都不带演示视频的配乐。
