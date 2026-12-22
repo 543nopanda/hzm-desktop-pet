@@ -2,7 +2,13 @@
 const api=window.petControls;
 const one=q=>document.querySelector(q);
 const all=q=>document.querySelectorAll(q);
-let prefs={},built=false;
+let prefs={},built=false,note='',summary='';
+function showStatus(){
+  const singing=!one('#sing').hidden;
+  one('#summary').textContent=singing?'本地音乐 · 离线可用':summary;
+  one('#note').textContent=singing?'收起后继续演唱 · 演唱时只回文字':note;
+}
+const music=createMusicPanel(api);
 function button(parent,label,click){
   const el=document.createElement('button');
   el.textContent=label;el.addEventListener('click',click);parent.append(el);
@@ -16,13 +22,16 @@ function tab(key){
   for(const el of all('section'))el.hidden=el.id!==key;
   for(const el of all('[data-tab]'))active(el,el.dataset.tab===key);
   one('main').scrollTop=0;
+  showStatus();
+  if(key==='sing')music.open();
 }
 for(const el of all('[data-tab]'))el.onclick=()=>tab(el.dataset.tab);
 tab('face');
+api.onSing(()=>tab('sing'));
 const put=(key,val)=>api.send('set',[key,val]);
 for(const el of all('[data-toggle]'))el.onclick=()=>put(el.dataset.toggle,!prefs[el.dataset.toggle]);
 for(const el of all('[data-action]'))el.onclick=()=>api.send(el.dataset.action);
-for(const el of all('select'))el.onchange=()=>put(el.dataset.key,Number(el.value));
+for(const el of all('select[data-key]'))el.onchange=()=>put(el.dataset.key,Number(el.value));
 const zoom=one('#pet-zoom'),percent=one('#zoom-percent');
 zoom.oninput=()=>{percent.textContent=Math.round(Number(zoom.value)*100)+'%';};
 zoom.onchange=()=>put('zoom',Number(zoom.value));
@@ -52,6 +61,7 @@ for(const [key,text,max] of [['sway','身体摇摆',1],['physics','物理摆动'
 }
 api.subscribe(({settings,status,expressions,movements,fitting})=>{
   prefs=settings;
+  music.settings(settings);
   if(!built&&expressions.length){
     for(const [id,label] of expressions){
       const b=button(one('#faces'),id==='neutral'?'恢复自然':label,()=>api.send('expression',id));
@@ -62,7 +72,7 @@ api.subscribe(({settings,status,expressions,movements,fitting})=>{
       b.dataset.motion=id;
     }
     built=true;
-    if(fitting)tab('look');
+    if(fitting&&one('#sing').hidden)tab('look');
   }
   for(const el of all('[data-toggle]'))el.setAttribute('aria-pressed',String(prefs[el.dataset.toggle]));
   one('#tracking').textContent='视线追踪 '+(prefs.tracking?'开':'关');
@@ -77,13 +87,15 @@ api.subscribe(({settings,status,expressions,movements,fitting})=>{
     el.disabled=false;
   }
   const title=movements.find(([k])=>k===status.motion)?.[1]||expressions.find(([k])=>k===status.expr)?.[1]||'自然';
-  one('#summary').textContent=title+' · '+(status.fps?status.fps+' 帧/秒':'准备中');
+  summary=title+' · '+(status.fps?status.fps+' 帧/秒':'准备中');
   one('#pause').disabled=!status.motion;
   one('#pause').textContent=status.paused?'继续':'暂停';
-  one('#note').textContent=status.notice||(status.busy?'正在等待回应…':'双击人物打开面板 · F3 切换追踪');
+  note=status.notice||(status.busy?'正在等待回应…':'双击人物打开面板 · F3 切换追踪');
+  showStatus();
 });
 window.addEventListener('keydown',e=>{
-  if(e.repeat)return;
+  if(e.repeat||e.isComposing)return;
+  if(e.key==='Escape'&&e.target.id==='song-search'&&e.target.value)return;
   if(e.key==='Escape'||e.key==='F2')api.send('hide');
   if(e.key==='F3')put('tracking',!prefs.tracking);
 });

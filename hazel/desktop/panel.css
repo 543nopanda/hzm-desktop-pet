@@ -34,3 +34,100 @@ footer{background:white;padding:12px 18px;border-top:1px solid var(--edge)}
 footer button{font-size:13px;flex-shrink:0;background:var(--accent);color:white;border-color:var(--accent)}
 footer button:hover:not(:disabled){background:#185744}
 [hidden]{display:none!important}
+
+/* The transport stays in view while the user browses a long local list. */
+#sing{display:flex;flex-direction:column;gap:11px;height:100%;min-height:410px}
+#sing svg{display:block;width:20px;height:20px;fill:currentColor;flex:none}
+.player{
+  display:grid;grid-template-columns:71px minmax(0,1fr);gap:9px 14px;align-items:center;
+  padding:15px 17px 13px;border-radius:16px;color:white;background:
+    radial-gradient(ellipse at 97% 0,#54917f85,transparent 62%),
+    linear-gradient(118deg,#183f36,#296b59);box-shadow:0 4px 12px #1f493413;
+}
+.record{
+  width:71px;aspect-ratio:1;display:grid;place-items:center;
+  border:1px solid #ffffff38;border-radius:50%;box-shadow:0 3px 7px #0a261e59;
+  background:repeating-radial-gradient(#233331 0 1px,transparent 1.5px 3px),
+    conic-gradient(from 40deg,#172a28,#4d655d 14%,#172a28 25% 50%,#5e6c66 64%,#172a28 75%);
+}
+.record img{width:49px;border-radius:50%;box-shadow:0 0 0 2px #122624}
+.track-head{min-width:0}
+#song-title{margin:5px 0 0;font-size:17px;font-weight:600;line-height:1.45;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.track-status,.timebar,.transport,.song-volume,.catalog-head,.song-row{display:flex;align-items:center;gap:8px}
+.track-status{color:#cdf6df;font-size:12px}
+#song-sync:not(:empty)::before{content:"·";padding-right:8px}
+.levels{height:14px;display:flex;align-items:center;gap:2px}
+.levels i{height:4px;width:2.5px;border-radius:3px;background:#9be8c5}
+.levels i:nth-child(2){height:12px;animation-delay:-.5s}
+.levels i:nth-child(3){height:8px;animation-delay:-.7s}
+.levels i:nth-child(4){height:6px;animation-delay:-.2s}
+@media (prefers-reduced-motion:no-preference){
+  .player[data-phase=playing] .levels i{animation-name:pulse-note;animation-duration:.86s;animation-iteration-count:infinite;animation-direction:alternate}
+  @keyframes pulse-note{0%{height:3px}36%{height:14px}62%{height:6px}100%{height:11px}}
+}
+.timebar,.transport{grid-column:1/-1}
+.timebar,.song-volume{font-size:11px;font-variant-numeric:tabular-nums;color:#d4f0e4;line-height:15px}
+.player input[type=range]{margin:0;min-width:0;accent-color:#baf6dc;cursor:pointer;height:16px}
+.player input:focus-visible,.player button:focus-visible{outline-color:#cbfce6}
+.transport{gap:6px;margin-left:-5px}
+.transport button,#song-refresh{width:31px;min-height:31px;height:31px;display:grid;place-items:center;padding:0}
+.transport button{background:transparent;color:white;border:0;border-radius:50%}
+.transport button:hover:not(:disabled){background:#ffffff26}
+.transport #song-play{width:39px;height:39px;background:#f1fff7;color:#235849}
+.transport #song-play:hover:not(:disabled){background:#caffdf}
+.player:not([data-phase=playing]) #song-play .pause,.player[data-phase=playing] #song-play .play{display:none}
+.song-volume{margin:0 0 0 auto;gap:6px}
+.song-volume input[type=range]{width:clamp(58px,18vw,94px)}
+#volume-text{width:31px;text-align:right}
+.song-options{gap:6px}
+.song-options button{font-size:12px;min-height:33px;padding:5px 2px}
+.song-options button:first-child{flex:1.14}
+.catalog{display:flex;flex-direction:column;min-height:0;flex:1;gap:8px}
+.catalog-head{gap:6px}
+.catalog-head select,.catalog-head input,.catalog-head button{min-height:33px;font:inherit;font-size:12px;border-radius:9px}
+.catalog-head select{max-width:36%;padding:5px}
+#song-search{flex:1;min-width:0;border:1px solid var(--edge);background:white;color:inherit;padding:6px 9px;user-select:text}
+#song-refresh{height:33px;width:33px}
+#sing #song-refresh svg{width:16px;height:16px}
+#song-import{color:white;background:var(--accent);border-color:transparent;padding:5px 10px}
+#song-import:hover:not(:disabled){background:#185744}
+#song-list{flex:1;overflow:auto;background:white;border:1px solid var(--edge);border-radius:12px;scrollbar-width:thin;scrollbar-color:#b4cdc3 transparent;overscroll-behavior:contain}
+#song-list p{padding:24px 10px;text-align:center;line-height:1.9;white-space:pre-line}
+#song-notice{color:#92462b;font-size:12px}
+.song-row{
+  padding:8px 12px;width:100%;font-size:13px;text-align:left;border:0;border-radius:0;min-height:40px;gap:10px;
+}
+.song-row+.song-row{border-top:1px solid #e6efea}
+.song-row:focus-visible{outline-offset:-2px}
+.song-row[aria-pressed=true]{background:#e1f4eb;color:#146046}
+.song-row .idx{width:20px;font:12px/1.5 system-ui;text-align:center;color:#778c85}
+.song-row[aria-pressed=true] .idx{color:#16735b}
+.song-row .title{flex:1;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.song-row small{padding:2px 6px;border-radius:6px;background:#edf3f0;font:10px/1.4 system-ui;color:#55736a;letter-spacing:.04em}
+.song-row[aria-pressed=true] small{background:#f7fffa}
+@media (max-height:616px){
+  #sing{gap:8px;min-height:300px}
+  body:has(#sing:not([hidden])) main{padding-top:10px;padding-bottom:10px}
+  .player{grid-template-columns:45px minmax(0,1fr);padding:10px 14px;gap:5px 10px}
+  .record{width:45px}.record img{width:35px}
+  #song-title{font-size:15px;margin-top:2px}
+  #song-list p{padding:12px}
+}
+@media (max-height:536px){
+  body:has(#sing:not([hidden])) header{padding:5px 13px}
+  body:has(#sing:not([hidden])) nav button{min-height:34px;padding:5px 0 7px}
+  body:has(#sing:not([hidden])) main{padding:9px 12px}
+  body:has(#sing:not([hidden])) footer{padding:6px 12px}
+  #sing{min-height:264px;gap:7px}
+  .player{padding:8px 13px;gap:4px 10px;border-radius:13px}
+  .transport #song-play{width:34px;height:34px}
+  .song-options button,.catalog-head select,.catalog-head input,.catalog-head button{min-height:30px;padding-block:4px}
+  #song-refresh{width:30px;height:30px}
+  #song-search{padding:4px 8px}
+  .catalog{gap:6px}
+  .song-row{min-height:34px;padding:6px 10px}
+  #song-list p{padding:9px 6px}
+}
+@media (max-height:469px){
+  body:has(#sing:not([hidden])) header{display:none}
+}

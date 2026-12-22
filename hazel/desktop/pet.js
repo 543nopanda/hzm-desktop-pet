@@ -12,6 +12,11 @@
   let cursor={x:0,y:0},lastFrame=-Infinity,isReady=false,tracking=true,voiceOn=false;
   let busy=false,composition=false,compositionEnd=-Infinity,timer,version=0,playback=0;
   let note=null,currentAudio=null,audioUrl='';
+  const singer=createPetSinger(api,model,()=>{
+    model.endMotion();
+    stopSound();
+    report();
+  });
 
   let quality='balanced',reporting=false,notice='',frameCount=0,rateTime=0,fps=0;
   function report(){
@@ -201,7 +206,7 @@
     }catch(_){/* Text stays visible when optional audio is unavailable. */}
   }
   function failed(text,reason){
-    model.expression('neutral');
+    if(!singer.active)model.expression('neutral');
     hideMessage();note=null;
     if(!field.value&&!composition){
       notify(reason,'error');
@@ -211,7 +216,10 @@
   }
   function chooseFace(key,motion=''){
     if(!model.expressions.some(([id])=>id===key))return;
-    model.endMotion();stopSound();hideMessage();note=null;notice='';
+    if(motion)singer.stop();
+    model.endMotion();
+    if(!singer.active)stopSound();
+    hideMessage();note=null;notice='';
     if(motion)model.motion(motion);else model.expression(key);
     report();
   }
@@ -226,9 +234,10 @@
     }
     if(!external)field.value='';
     hideMessage();note=null;
+    if(key==='唱歌'||key==='点歌'){api.panel('sing');return true;}
     const expr=shortcuts.get(key);
     if(expr&&model.expressions.some(([id])=>id===expr))chooseFace(expr);
-    else notify('试试 /笑、/微笑、/眨眼、/恢复，或输入 / 加右键菜单中的表情名。');
+    else notify('试试 /唱歌、/笑、/微笑、/眨眼、/恢复，或输入 / 加右键菜单中的表情名。');
     return true;
   }
   const send=async e=>{
@@ -241,11 +250,12 @@
       field.blur();showMessage();return;
     }
     if(directExpression(text))return;
-    model.endMotion();notice='';stopSound();note=null;
+    model.endMotion();notice='';note=null;
+    if(!singer.active)stopSound();
     const turn=++version;
     busy=true;field.value='';inputBox.setAttribute('aria-busy','true');
     notify('正在听你说…','busy');report();
-    model.expression('neutral');
+    if(!singer.active)model.expression('neutral');
     try{
       const reply=await api.chat(text);
       if(turn!==version)return;
@@ -254,8 +264,10 @@
         return;
       }
       notify(reply.text);
-      model.say(reply,'neutral');
-      if(voiceOn)void speak(reply,turn);
+      if(!singer.active){
+        model.say(reply,'neutral');
+        if(voiceOn)void speak(reply,turn);
+      }
     }catch(_){
       if(turn===version)failed(text,'本机服务暂时不可用，点击返回输入框');
     }finally{
@@ -268,29 +280,33 @@
   api.onCommand(({action,value})=>{
     if(action==='shortcut')directExpression(value,true);
     if(action==='conversation-reply'){
-      model.endMotion();stopSound();
       const turn=++version;
       notify(value.text);
-      model.say(value,'neutral');
-      if(voiceOn)void speak(value,turn);
+      if(!singer.active){
+        model.endMotion();stopSound();
+        model.say(value,'neutral');
+        if(voiceOn)void speak(value,turn);
+      }
       report();
     }
+    if(action==='song')singer.command(value);
     if(action==='expression')chooseFace(value);
     if(action==='motion')chooseFace('neutral',value);
     if(action==='pause'){model.pause();report();}
     if(action==='configure'){
       model.configure(value);
+      singer.configure(value);
       if(quality!==value.quality){quality=value.quality;requestResize();}
     }
-    if(action==='report'){reporting=value;rateTime=performance.now();frameCount=0;report();}
+    if(action==='report'){reporting=value;rateTime=performance.now();frameCount=0;report();singer.report(value);}
     if(action==='check-render')probe={start:performance.now()+950,frames:[]};
     if(action==='glasses')model.glasses(value);
     if(action==='tracking'){tracking=value;point(cursor);report();}
-    if(action==='voice'){voiceOn=value;if(!voiceOn)stopSound();}
-    if(action==='stop'){model.endMotion();stopSound();hideMessage();notice='';report();}
+    if(action==='voice'){voiceOn=value;if(!voiceOn&&!singer.active)stopSound();}
+    if(action==='stop'){singer.stop();model.endMotion();stopSound();hideMessage();notice='';report();}
     if(action==='focus'){hideMessage();field.focus();}
   });
-  window.addEventListener('beforeunload',()=>{version++;stopSound();});
+  window.addEventListener('beforeunload',()=>{version++;singer.stop();stopSound();});
   new ResizeObserver(requestResize).observe(portrait);
   window.addEventListener('resize',requestResize);
   resize();

@@ -62,8 +62,42 @@ window.petModel=(()=>{
       }catch(_){if(src&&ctx)src.connect(ctx.destination);}
     }
   }
-  return {init,expressions,expression,stop,say,
-    configure:setPetStyle,motion:playPetMotion,endMotion:stopRoutine,
+  let volume=.65;
+  function configure(options){
+    setPetStyle(options);
+    amadeus.singMicEnabled=options.singMic;
+    amadeus.singExprEnabled=options.singExpr;
+    volume=options.singVolume;
+    if(amadeus.singGain)amadeus.singGain.gain.setTargetAtTime(volume,ctx.currentTime,.02);
+  }
+  function sing(audio,track){
+    const a=amadeus;
+    ctx??=new AudioContext();
+    restore=state.expr;
+    a.audioCtx=ctx;
+    a.activeAudioEl=audio;
+    a.singTrackData=track.curve;
+    a.singMood=track.mood;
+    a.nextSingExprAt=performance.now()+2600;
+    a.singing=true;
+    a.speaking=false;
+    a.singFloor=.08;
+    a.singPeak=.42;
+    a.audioSource=ctx.createMediaElementSource(audio);
+    connectSingingAudio(a,volume);
+    if(a.singExprEnabled){
+      const palette=SING_MOOD_PALETTES[track.mood]||SING_MOOD_PALETTES.warm;
+      applyExpression(palette[0],{animate:true,duration:340,gestureScale:.45});
+    }
+    return ctx.state==='suspended'?ctx.resume():undefined;
+  }
+  function endSong(){
+    if(!amadeus.singing)return;
+    releaseSpeech();
+    expression(restore);
+  }
+  return {init,expressions,expression,stop,say,sing,singingVoice:setSingingVoice,endSong,
+    configure,motion:playPetMotion,endMotion:stopRoutine,
     report:()=>({expr:state.expr,motion:state.routine?.kind||'',paused:!!state.routine?.paused}),
     pause(){
       const d=state.routine;if(!d)return;

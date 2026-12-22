@@ -177,7 +177,7 @@
 
       // Singing expression progression driven by track mood & vocal peaks (never awestruck)
       if (speech && a.singing) {
-        const syncOn = document.getElementById('cover-expr-sync')?.checked !== false;
+        const syncOn = a.singExprEnabled ?? (document.getElementById('cover-expr-sync')?.checked !== false);
         if (syncOn) {
           if (a.singSilentTime > 2.2) {
             const calmExpr = (a.singMood === 'gentle' || a.singMood === 'tender') ? 'listen' : 'softsmile';
@@ -705,6 +705,58 @@
       }
     }
 
+    // Analyze the original signal at full strength. Explicit stereo duplicates
+    // a mono vocal into both channels so the side band stays silent.
+    function connectSingingAudio(a, volume = 1) {
+      const stereo = a.audioCtx.createGain();
+      stereo.channelCount = 2;
+      stereo.channelCountMode = 'explicit';
+      a.audioSource.connect(stereo);
+      a.singGain = a.audioCtx.createGain();
+      a.singGain.gain.value = volume;
+      stereo.connect(a.singGain);
+      a.singGain.connect(a.audioCtx.destination);
+      const splitter = a.audioCtx.createChannelSplitter(2);
+      const midL = a.audioCtx.createGain(); midL.gain.value = 0.5;
+      const midR = a.audioCtx.createGain(); midR.gain.value = 0.5;
+      const sideL = a.audioCtx.createGain(); sideL.gain.value = 0.5;
+      const sideR = a.audioCtx.createGain(); sideR.gain.value = -0.5;
+      a.analyser = a.audioCtx.createAnalyser();
+      a.analyser.fftSize = 2048;
+      a.analyser.smoothingTimeConstant = 0.28;
+      a.analyser.minDecibels = -88;
+      a.analyser.maxDecibels = -12;
+      a.sideAnalyser = a.audioCtx.createAnalyser();
+      a.sideAnalyser.fftSize = 2048;
+      a.sideAnalyser.smoothingTimeConstant = 0.28;
+      a.sideAnalyser.minDecibels = -88;
+      a.sideAnalyser.maxDecibels = -12;
+      const silentSink = a.audioCtx.createGain(); silentSink.gain.value = 0;
+      stereo.connect(splitter);
+      splitter.connect(midL, 0); splitter.connect(midR, 1);
+      midL.connect(a.analyser); midR.connect(a.analyser);
+      splitter.connect(sideL, 0); splitter.connect(sideR, 1);
+      sideL.connect(a.sideAnalyser); sideR.connect(a.sideAnalyser);
+      a.analyser.connect(silentSink); a.sideAnalyser.connect(silentSink);
+      silentSink.connect(a.audioCtx.destination);
+      a.singNodes = [stereo, a.singGain, splitter, midL, midR, sideL, sideR, a.sideAnalyser, silentSink];
+      a.freqData = new Uint8Array(a.analyser.frequencyBinCount);
+      a.sideFreqData = new Uint8Array(a.sideAnalyser.frequencyBinCount);
+      a.waveform = new Float32Array(a.analyser.fftSize);
+    }
+
+    function setSingingVoice(on){
+      const a=amadeus;
+      if(!a.singing)return;
+      a.speaking=on;
+      if(!on){
+        a.singGateOpen=false;
+        a.mouthEnv=a.speechBeat=a.vocalEnergy=a.bassBeat=0;
+        a.singHoldOn=a.singHoldOff=a.singHighNote=a.singFeeling=0;
+        state.visemeRound=state.visemeSpread=0;
+      }
+    }
+
     function releaseSpeech() {
       const a = amadeus;
       window.clearTimeout(a.playbackTimer);
@@ -718,6 +770,7 @@
       }
       for (const n of a.singNodes || []) { try { n.disconnect(); } catch (_) {} }
       a.singNodes = [];
+      a.singGain = null;
       a.audioSource?.disconnect();
       a.analyser?.disconnect();
       if (a.blobUrl) URL.revokeObjectURL(a.blobUrl);
@@ -820,35 +873,7 @@
       try {
         a.audioSource = a.audioCtx.createMediaElementSource(audio);
         if (a.singing) {
-          // Keep stereo playback bit-exact while analyzing Mid/Side in parallel.
-          a.audioSource.connect(a.audioCtx.destination);
-          const splitter = a.audioCtx.createChannelSplitter(2);
-          const midL = a.audioCtx.createGain(); midL.gain.value = 0.5;
-          const midR = a.audioCtx.createGain(); midR.gain.value = 0.5;
-          const sideL = a.audioCtx.createGain(); sideL.gain.value = 0.5;
-          const sideR = a.audioCtx.createGain(); sideR.gain.value = -0.5;
-          a.analyser = a.audioCtx.createAnalyser();
-          a.analyser.fftSize = 2048;
-          a.analyser.smoothingTimeConstant = 0.28;
-          a.analyser.minDecibels = -88;
-          a.analyser.maxDecibels = -12;
-          a.sideAnalyser = a.audioCtx.createAnalyser();
-          a.sideAnalyser.fftSize = 2048;
-          a.sideAnalyser.smoothingTimeConstant = 0.28;
-          a.sideAnalyser.minDecibels = -88;
-          a.sideAnalyser.maxDecibels = -12;
-          const silentSink = a.audioCtx.createGain(); silentSink.gain.value = 0;
-          a.audioSource.connect(splitter);
-          splitter.connect(midL, 0); splitter.connect(midR, 1);
-          midL.connect(a.analyser); midR.connect(a.analyser);
-          splitter.connect(sideL, 0); splitter.connect(sideR, 1);
-          sideL.connect(a.sideAnalyser); sideR.connect(a.sideAnalyser);
-          a.analyser.connect(silentSink); a.sideAnalyser.connect(silentSink);
-          silentSink.connect(a.audioCtx.destination);
-          a.singNodes = [splitter, midL, midR, sideL, sideR, a.sideAnalyser, silentSink];
-          a.freqData = new Uint8Array(a.analyser.frequencyBinCount);
-          a.sideFreqData = new Uint8Array(a.sideAnalyser.frequencyBinCount);
-          a.waveform = new Float32Array(a.analyser.fftSize);
+          connectSingingAudio(a);
         } else {
           a.analyser = a.audioCtx.createAnalyser();
           a.analyser.fftSize = 1024;
@@ -1503,10 +1528,13 @@
         if (amadeus.singing && audio) {
           if (audio.paused) {
             await audio.play().catch(() => {});
+            if (amadeus.activeAudioEl !== audio || audio.paused) return;
+            setSingingVoice(true);
             updateCoverPlayButton(true);
             setAmaStatus('SINGING', 'speaking');
           } else {
             audio.pause();
+            setSingingVoice(false);
             updateCoverPlayButton(false);
             setAmaStatus('STANDBY', 'idle');
           }
