@@ -36,3 +36,23 @@ py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.2
 node --test tests/desktop.cjs tests/window-layout.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe tests/drag-native.cjs --self-test --force-device-scale-factor=1.25
 ~~~
+
+## 试戴帽子
+
+在 `feat/hat-hair-styling` 分支的仓库根目录执行以下命令。离线页面只需要 Python 和浏览器。
+
+~~~powershell
+py -3.11 hazel/build_ui.py --fitting
+py -3.11 hazel/build_ui.py --fitting --check
+~~~
+
+打开 `hazel/preview/Hazel-fitting.html`，默认原版短发戴浣熊贝雷帽。通常会循环播放「转头与回摆」，系统启用减少动态效果时可手动播放。可在「演出 → 造型」暂停比较三种发型。用网址参数 `?hat=none`、`?hat=beret`、`?hat=straw` 或 `?hat=raccoon` 指定帽型。普通入口仍默认不戴帽。透明舞台和控制页需使用同一版。
+
+已完成上面的 Windows 构建后，可在根目录单独启动试装桌宠。试装入口打开「装扮」，衣帽、窗口位置和缩放单独保存。F2 可再次打开控制台。
+
+~~~powershell
+node tests/hat-geometry.cjs
+& .\hazel\desktop\node_modules\electron\dist\electron.exe .\hazel\desktop --fitting --controls
+~~~
+
+三款帽子和猫耳互斥，可搭配眼镜、发夹。用「不戴帽」恢复原发顶。浣熊头贴图 `ui/wear/raccoon.png` 由用户提供的动物照片参考生成，再按角色画风绘制。帽身、尾巴、贝雷帽和草帽在 `ui/` 内用曲线和网格绘制。构建时将素材内嵌到离线页面和桌宠，无需联网获取图片。
