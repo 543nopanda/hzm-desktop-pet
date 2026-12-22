@@ -706,6 +706,31 @@
 
     function crownPoint(r,spec,x,y){
       const p=looseCrownPoint(r,spec,x,y);
+      if(state.hairStyle==='twin'&&spec.key.startsWith('temple-')&&!renderer?.bobView){
+        // The high ties leave no bob backing beneath the far cheek.
+        // Carry the point, lining, mint reflection and shadow on one
+        // projected latitude. A row shear preserves local surface area.
+        const side=spec.side,turn=side*r.yaw;
+        const west=side<0;
+        if(turn>(west?0:-.18)){
+          const c=Math.cos(r.headRotation),s=Math.sin(r.headRotation);
+          const row=PIVOT_Y+((p[1]-r.headY)*c-(p[0]-r.headX)*s)/r.headScale+15*r.pitch;
+          // The outside lash and the jaw travel different distances on
+          // a nod. Wrap the inner edge first, then curl only the free tip.
+          const down=Math.max(0,-r.pitch),up=Math.max(0,r.pitch);
+          const far=arSmoothstep((turn-.09)/.72);
+          const wrap=arSmoothstep(turn/.49),under=arSmoothstep((row-140)/43);
+          const tip=arSmoothstep((row-187)/48);
+          const orbit=(west?8.6:12.2)*far*arSmoothstep((row-146+2*r.pitch)/93);
+          const cheek=west
+            ?wrap*(under*(.85+4.95*down)+tip*(3.55+.95*down-1.8*up))
+            :under*((3.7+5.2*down)*arSmoothstep((turn-.21)/.55)*(1-.87*tip)
+              +tip*(4.9+3.05*down-2.1*up+3.8*arSmoothstep(turn/.26)-6.1*far)
+                *arSmoothstep((turn+.18)/.23));
+          const dx=-side*(orbit+cheek)*r.headScale;
+          p[0]+=dx*c;p[1]+=dx*s;
+        }
+      }
       // The parted roots, ridges and both temples use the same tangent.
       // The far dorsal rim can then slide underneath the inner temple.
       if(y<122&&!cheekFork(spec.key)&&!spec.key.startsWith('wisp-')){

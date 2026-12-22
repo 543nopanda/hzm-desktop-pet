@@ -132,11 +132,14 @@
         const vx=arClamp((support.x-last.x)/dt,-620,620);
         const vy=arClamp((support.y-last.y)/dt,-620,620);
         const yaw=arClamp((r.yaw-(last.yaw??r.yaw))*30/dt,-230,230);
-        const v=vx+side*.23*vy+.61*yaw+pursuit*state.trackingHair*14*phys.gazeVx;
+        // A nod opens the two lower bends in opposite directions.
+        // Drive the high tie with the component perpendicular to the
+        // hanging strand. Avoid a second full turn from the yaw input.
+        const v=vx+side*.28*vy+.56*yaw+pursuit*state.trackingHair*14*phys.gazeVx;
         const h=dt/count;
         let mean=last.mean??0;
         for(let i=0;i<count;i++){
-          const drive=.021*v+.044*(v-mean);
+          const drive=.017*v+.036*(v-mean);
           stepTwinHair(h,j,drive);
           mean+=(v-mean)*-Math.expm1(-10*h);
         }
@@ -150,14 +153,17 @@
       let target=9.1*Math.tanh((drive*state.physGain+state.dragImpulse*(2.4+.4*side))/9.1);
       for(let k=0;k<3;k++){
         const id=twinKeys[j+k],speed=id+'V';
-        const w=(k===0?20.8:k===1?15.1:11.9)*(1+side*(k===2?.065:.041));
-        const damp=k===0?.69:k===1?.54:.468;
+        const w=(k===0?21.4:k===1?14.5:9.67)*(1+side*(k===2?.079:.044));
+        const damp=k===0?.68:k===1?.58:.535;
         const a=(target-phys[id])*w*w-2*damp*w*phys[speed];
         phys[speed]+=a*dt;
         const next=phys[id]+phys[speed]*dt;
         phys[id]=arClamp(next,-23,23);
         if(next!==phys[id])phys[speed]=0;
-        target=phys[id]*(k===0?1.37:1.19)-phys[speed]*(k===0?.013:.012);
+        // A small velocity term resists a reversal before the next
+        // segment takes the new direction. Limit excursions smoothly.
+        const follow=phys[id]*(k===0?1.5:1.57)-phys[speed]*(k===0?.019:.027);
+        target=19*Math.tanh(follow/19);
       }
     }
 

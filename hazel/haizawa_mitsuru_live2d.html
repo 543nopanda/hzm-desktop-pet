@@ -1571,11 +1571,14 @@
         const vx=arClamp((support.x-last.x)/dt,-620,620);
         const vy=arClamp((support.y-last.y)/dt,-620,620);
         const yaw=arClamp((r.yaw-(last.yaw??r.yaw))*30/dt,-230,230);
-        const v=vx+side*.23*vy+.61*yaw+pursuit*state.trackingHair*14*phys.gazeVx;
+        // A nod opens the two lower bends in opposite directions.
+        // Drive the high tie with the component perpendicular to the
+        // hanging strand. Avoid a second full turn from the yaw input.
+        const v=vx+side*.28*vy+.56*yaw+pursuit*state.trackingHair*14*phys.gazeVx;
         const h=dt/count;
         let mean=last.mean??0;
         for(let i=0;i<count;i++){
-          const drive=.021*v+.044*(v-mean);
+          const drive=.017*v+.036*(v-mean);
           stepTwinHair(h,j,drive);
           mean+=(v-mean)*-Math.expm1(-10*h);
         }
@@ -1589,14 +1592,17 @@
       let target=9.1*Math.tanh((drive*state.physGain+state.dragImpulse*(2.4+.4*side))/9.1);
       for(let k=0;k<3;k++){
         const id=twinKeys[j+k],speed=id+'V';
-        const w=(k===0?20.8:k===1?15.1:11.9)*(1+side*(k===2?.065:.041));
-        const damp=k===0?.69:k===1?.54:.468;
+        const w=(k===0?21.4:k===1?14.5:9.67)*(1+side*(k===2?.079:.044));
+        const damp=k===0?.68:k===1?.58:.535;
         const a=(target-phys[id])*w*w-2*damp*w*phys[speed];
         phys[speed]+=a*dt;
         const next=phys[id]+phys[speed]*dt;
         phys[id]=arClamp(next,-23,23);
         if(next!==phys[id])phys[speed]=0;
-        target=phys[id]*(k===0?1.37:1.19)-phys[speed]*(k===0?.013:.012);
+        // A small velocity term resists a reversal before the next
+        // segment takes the new direction. Limit excursions smoothly.
+        const follow=phys[id]*(k===0?1.5:1.57)-phys[speed]*(k===0?.019:.027);
+        target=19*Math.tanh(follow/19);
       }
     }
 
@@ -5862,6 +5868,31 @@
 
     function crownPoint(r,spec,x,y){
       const p=looseCrownPoint(r,spec,x,y);
+      if(state.hairStyle==='twin'&&spec.key.startsWith('temple-')&&!renderer?.bobView){
+        // The high ties leave no bob backing beneath the far cheek.
+        // Carry the point, lining, mint reflection and shadow on one
+        // projected latitude. A row shear preserves local surface area.
+        const side=spec.side,turn=side*r.yaw;
+        const west=side<0;
+        if(turn>(west?0:-.18)){
+          const c=Math.cos(r.headRotation),s=Math.sin(r.headRotation);
+          const row=PIVOT_Y+((p[1]-r.headY)*c-(p[0]-r.headX)*s)/r.headScale+15*r.pitch;
+          // The outside lash and the jaw travel different distances on
+          // a nod. Wrap the inner edge first, then curl only the free tip.
+          const down=Math.max(0,-r.pitch),up=Math.max(0,r.pitch);
+          const far=arSmoothstep((turn-.09)/.72);
+          const wrap=arSmoothstep(turn/.49),under=arSmoothstep((row-140)/43);
+          const tip=arSmoothstep((row-187)/48);
+          const orbit=(west?8.6:12.2)*far*arSmoothstep((row-146+2*r.pitch)/93);
+          const cheek=west
+            ?wrap*(under*(.85+4.95*down)+tip*(3.55+.95*down-1.8*up))
+            :under*((3.7+5.2*down)*arSmoothstep((turn-.21)/.55)*(1-.87*tip)
+              +tip*(4.9+3.05*down-2.1*up+3.8*arSmoothstep(turn/.26)-6.1*far)
+                *arSmoothstep((turn+.18)/.23));
+          const dx=-side*(orbit+cheek)*r.headScale;
+          p[0]+=dx*c;p[1]+=dx*s;
+        }
+      }
       // The parted roots, ridges and both temples use the same tangent.
       // The far dorsal rim can then slide underneath the inner temple.
       if(y<122&&!cheekFork(spec.key)&&!spec.key.startsWith('wisp-')){
@@ -9168,7 +9199,9 @@
       const edge=arSmoothstep((a-20)/102);
       const root=arSmoothstep((y-35)/130);
       const topTurn=(temple?38.9+5.2*root:33.2+4*root)*r.yaw*(1-(temple?.68:.84)*edge);
-      const orbit=temple?47*r.yaw*(1-.72*edge):(11.2+10.6*forward)*r.sinYaw*(1-.72*edge);
+      // A shallow reduction in orbital travel keeps the temple beside
+      // the mantle without concentrating strain at the edge of the eye.
+      const orbit=temple?43.6*r.yaw*(1-.72*edge):(11.2+10.6*forward)*r.sinYaw*(1-.72*edge);
       const arc=side*((temple?2.3:9.8-1.6*forward)*near-(temple?4.7:6.7-2.6*forward)*far)*edge;
       const release=arSmoothstep((y-98)/119);
       const swing=mix(phys.sideRAngle,phys.sideLAngle,arSmoothstep(.5+x/134));
@@ -9192,7 +9225,16 @@
       // Use the same gravity arc across the curtain. The cheek curl is
       // short and follows the skull longer. At a sharp turn, let the
       // outer locks catch up without changing the length of the shaft.
-      const unroll=-r.headRotation*(temple?.42:.94)+angle*.57*path;
+      // The free ends keep walking after the cheek has turned. Use
+      // residual angles, so the added curvature vanishes at equilibrium
+      // even with a held roll. Nothing moves independently above the ear.
+      const hinge=arSmoothstep((y-182)/140);
+      const releaseTip=arSmoothstep((y-245)/141);
+      const dragMid=Math.tanh((phys.midAngle-1.08*phys.rootAngle)/6.2);
+      const dragEnd=Math.tanh((phys.tipAngle-1.12*phys.midAngle)/7.4);
+      const give=layer===3?.93:layer===2?(x<0?1:.74):temple?.48:.42;
+      const bend=give*(.043*dragMid*hinge*(1-.79*releaseTip)+.052*dragEnd*releaseTip);
+      const unroll=-r.headRotation*(temple?.42:.94)+angle*.57*path+bend;
       const offset=(x-hemi*92)*arSmoothstep(u);
       const dx=offset*(Math.cos(unroll)-1)-fallLength*Math.sin(unroll);
       const dy=fallLength*(Math.cos(unroll)-1)+offset*Math.sin(unroll);
@@ -9211,33 +9253,55 @@
     // cheek samples do not include the long locks beside the shoulder.
     const ribbonBounds=[
       [-8,27,1],[-34,27,1],[-65,43,1],[-98,79,1],[-114,118,1],[-122,158,1],
-      [-126,180],[-132,222],[-139,262],[-146,306],[-147,338],[-142,365],
-      [-133,300,3],[-146,341,3],[-128,382,3],[-108,370,2],
+      [-126,180],[-132,222],[-139,262],[-146,306],[-147,338],[-140,362],
+      [-130,296,3],[-134,321,3],[-134,346,3],[-110,374,2],
       [12,25,1],[48,33,1],[79,61,1],[101,98,1],[111,141,1],[112,171,1],
-      [115,186],[119,236],[124,278],[129,324],[131,354],[128,395],
-      [116,269,2],[124,334,2],[118,383,2],[121,267,3],[132,336,3],[129,391,3]
+      [115,186],[119,236],[124,278],[129,324],[134,354],[129,387],
+      [115,269,2],[123,334,2],[114,376,2],[116,267,3],[123,314,3],[124,342,3]
     ];
+
+    // Paint once in material space. Both sides of a fibre follow the
+    // same cubic, sharing its endpoints. Moving the controls along the
+    // two normals gives fine pointed ends even on the compact mesh.
+    function longFibre(g,tone,width,x0,y0,x1,y1,x2,y2,x3,y3){
+      const u=width*(2/3)/Math.hypot(y2-y0,x2-x0);
+      const v=width*(2/3)/Math.hypot(y3-y1,x3-x1);
+      const ax=(y2-y0)*u,ay=(x0-x2)*u,bx=(y3-y1)*v,by=(x1-x3)*v;
+      const p=new Path2D();
+      p.moveTo(x0,y0);
+      p.bezierCurveTo(x1+ax,y1+ay,x2+bx,y2+by,x3,y3);
+      p.bezierCurveTo(x2-bx,y2-by,x1-ax,y1-ay,x0,y0);
+      g.fillStyle=tone;g.fill(p);
+    }
 
     function paintLongBack(g){
       const {fill,line,wash}=brushLook(g);
       // One drawn contour carries the whole outside of the curtain. The
       // colour turns under the jaw in an arc before falling past the neck.
-      const path='M-7.4 31 C-26 30.8 -63 36 -87.7 70 C-113 99 -121.8 143.7 -125 185 '+
-        'C-129.5 243 -146.4 292 -145.9 335 Q-145.5 360 -137.8 372.4 '+
-        'C-141.4 346.4 -133.2 318 -129 302 C-133 349 -131 380 -110 395.4 '+
-        'Q-116 377 -108.7 353.1 C-105.3 400 -96 411 -67 417.7 Q-13 429 35 422 '+
-        'C77 419 103 409 106 364 Q111.8 387 107.5 400 Q121.4 389 120.5 358 '+
-        'Q121 341.8 118 322 C124.7 350 132.4 377 125.9 396.7 C140.6 378 128.8 322 125.7 302 '+
-        'C118.6 255 114.9 220 113 176 C115 116 101 76 69.7 53 C47 35 18 31.3 -7.4 31Z';
+      const path='M-7.4 36 C-16 36 -55 28 -87.7 70 C-113 99 -121.8 143.7 -125 185 '+
+        'C-129.7 246 -151.4 302.6 -145.8 338 Q-143.8 354.7 -139.7 361.6 '+
+        'C-145.3 327.5 -130 299.4 -123.2 251.3 C-126.8 297.5 -145.3 360.3 -110.7 389.6 '+
+        'Q-112.4 383.6 -112.9 377 C-106 400 -94.3 414 -67 417.7 Q-13 429 35 422 '+
+        'C77 419 103 405 110.5 378 Q110.5 386 107.5 392 '+
+        'C125.6 364.2 119.8 333.4 113.9 259.8 C118.4 309.7 136.4 353.9 128.9 386.5 '+
+        'C139.8 354.5 130.6 323 125.7 302 '+
+        'C116.4 257 114.9 220 113 176 C115 116 101 76 69.7 53 C47 34 7 36 -7.4 36Z';
       const shell=fill(path,wash(0,26,0,424,[[0,'#dad6d5'],[.21,'#c5c1c1'],[.38,'#9f9c9f'],
-        [.48,'#716d72'],[.61,'#47434c'],[.79,'#464249'],[1,'#6e696f']]));
+        [.48,'#777478'],[.61,'#504c52'],[.79,'#4f4b51'],[1,'#767277']]));
       g.save();g.clip(shell);
       g.fillStyle=stops(g.createRadialGradient(2,252,8,0,250,129),
-        [[0,'#2b2531b5'],[.43,'#3d3542ae'],[.85,'#514a5347'],[1,'#746d7600']]);
+        [[0,'#302c37a3'],[.43,'#423e459c'],[.85,'#58525947'],[1,'#746d7600']]);
       g.fillRect(-152,105,304,315);
       for(const side of [-1,1]){
         const west=side<0;
         g.save();g.scale(side,1);
+        // Narrow core shadows run with the fall under the jaw. These
+        // stay on the back plane through the gaps beside the collar.
+        fill('M28 210 C59 245 37 323 57 381 Q47 329 55.9 299 C65 359 55 391 61 406 '+
+          'C70 369 67 231 28 210Z',wash(39,211,54,393,
+          [[0,'#25212d00'],[.35,'#95868f54'],[.67,'#847c893f'],[1,'#6b607300']]));
+        line('M45 233 C64 282 41 329 62 394',wash(43,233,61,394,
+          [[0,'#28223200'],[.47,'#2c253584'],[1,'#28223200']]),.82);
         const base=west?3.8:0;
         g.translate(base,0);
         fill('M21 160 Q66 209 48 359 Q58 328 59 292 Q64 341 49 411 '+
@@ -9249,6 +9313,9 @@
         fill('M67 159 C91 225 62 299 79 390 Q77 349 82 304 Q84 365 94 416 L111 406 '+
           'Q89 244 97 153Z',wash(69,212,108,218,[[0,'#655e6a00'],[.35,'#514c58aa'],
             [.59,'#716c73ce'],[1,'#8b8589']]));
+        fill('M96 182 C104 243 124 328 113 390 Q112 324 103 288 Q102 314 104 342 '+
+          'Q95 274 96 182Z',wash(104,209,114,367,
+          [[0,'#61576700'],[.47,'#413b4a5a'],[1,'#4d465300']]));
         // The reflected green follows the length of the hair. Only one
         // fine glint remains visible through the deeper shade by the neck.
         if(!west){
@@ -9272,32 +9339,47 @@
           wash(90,113,111,389,[[0,'#61596300'],[.35,'#544d5d65'],[.72,'#655f672b'],[1,'#48444a69']]));
         line('M71 75 C97 119 102 181 103 224',wash(90,78,107,219,
           [[0,'#61596200'],[.37,'#645f6643'],[1,'#605c6100']]),.72);
+        // These lines turn with the outside edge. Leave space between
+        // groups of two or three rather than combing the whole surface.
         if(west){
-          fill('M121 156 C123 235 134 289 142 346 C152 286 136 233 121 156Z',
-            wash(121,172,139,338,[[0,'#fffafa00'],[.47,'#fffcfc37'],[1,'#fcfaf879']]));
-          fill('M113 176 C122 249 124 298 123 391 C136 342 123 245 113 176Z','#746f7a54');
-          line('M117 203 C119 277 140 320 135 360',
-            wash(119,204,134,364,[[0,'#504a4e00'],[.52,'#524c526a'],[1,'#4b46490a']]),.75);
-          line('M107 158 C114 207 113 267 125 313','#e7e2e356',1.1);
+          fill('M122 169 C122 231 152 295 134.9 369 C137 322 126 285 122 169Z',
+            wash(122,177,135,366,[[0,'#63596500'],[.58,'#564f5c38'],[1,'#4c46544a']]));
+          longFibre(g,'#faf5f485',3.8,123,209,129,266,147,298,138.8,357);
+          longFibre(g,'#f6f3f193',.88,124,236,129,272,138,288,138.6,332);
+          longFibre(g,'#51495483',.68,117,168,118.5,214,128.4,242,134.8,304.8);
+          longFibre(g,'#57505b65',1.45,113,165,123.6,230,110,306,117,362);
+          longFibre(g,'#f4eeee73',2.5,119,215,122,276,105.2,317,117.8,375.6);
+          longFibre(g,'#efe9e890',.78,118,260,113.4,291,106.7,322,113.7,358);
+          longFibre(g,'#57505c8b',.66,112.9,233,113.8,280,99.6,318,109,366);
+          longFibre(g,'#62596b5a',3.7,122.6,266,122.2,314,111.3,351,107.4,388.9);
+          longFibre(g,'#f5f0f0a3',.86,123.8,289.2,122.2,342,119.3,367.2,107.4,388.9);
+          longFibre(g,'#f6f2f249',1.45,104.6,186,109.5,237,106.4,278,100.7,320);
         }else{
-          fill('M111 182 C116 266 126 297 130 365 Q136 319 114 192Z','#fcf9f950');
-          line('M113 213 Q118 284 128 331','#e5e1e245',.89);
+          longFibre(g,'#6256644e',1.56,113.2,192,111.6,267,135.3,320,132.1,376.3);
+          longFibre(g,'#fffaf67f',1.84,113.9,193,116.4,270,134.7,319,129.5,379);
+          longFibre(g,'#fffaf891',.68,116.6,241,121.4,286,130.2,312,129.6,349);
+          longFibre(g,'#514a55a0',.65,109.6,195,108.5,249,116.1,299,121.1,329.8);
+          longFibre(g,'#554c5b59',1.6,94.6,183,92,255,118.5,323,111.3,385);
+          longFibre(g,'#fffaf65c',1.86,97,239,103,282,115.6,329,112.7,376.9);
         }
         g.restore();g.restore();
       }
       g.restore();
-      line(path,'#4e494d',1.04);
+      // Lift the underside of the long forks toward the shoulder. The
+      // outer silhouette keeps a fine ink edge as the inner lines taper.
+      line(path,wash(0,36,0,389,[[0,'#4e494d00'],[.06,'#4e494d85'],
+        [.13,'#504d51'],[.51,'#514d52'],[.8,'#58515bdf'],[1,'#544c57e8']]),.86);
     }
 
     // Left of the viewer the front lock runs uninterrupted all the way
     // from the part to the shoulder. Its edge is one stroke and its mint
-    // core uses the same UVs. The little inward hook lives behind it.
+    // core and the short cheek curl share the same UVs.
     function paintLeftDrape(g){
       const {fill,line,wash}=brushLook(g);
       const path='M7.5 55.3 C9.9 35 18.3 25.8 32 27.3 '+
         'C77 32.3 108.6 77 117.9 128 C124 167 115 217 108.4 256 '+
-        'C102.8 288.2 81.3 331 108 370 C70 350 61.4 313.5 66 278 '+
-        'C69 247 66.5 217 68.7 172.7 Q70.3 122 56.3 94.8 '+
+        'C102.9 288.6 76.1 339.1 110.3 374 C76.7 352.7 62 316.9 66 278 '+
+        'C67.6 263 67.8 251 67.6 241.8 Q64.7 249.6 55.8 254.4 C68.5 237.4 65.9 203 68.7 172.7 Q70.3 122 56.3 94.8 '+
         'C42 68 23.4 42.6 15.2 47.5 Q11.1 49.8 7.5 55.3Z';
       const shell=fill(path,wash(65,19,86,366,[[0,'#ddd9d8'],[.20,'#d3cfcf'],[.45,'#d2cece'],
         [.64,'#c5c1c3'],[.87,'#bbb7b8'],[1,'#938e91']]));
@@ -9313,15 +9395,34 @@
       fill('M72 180 C69 233 76 255 76.5 280 C76 300 71 337 107 370 Q73 324 84 274Z',
         wash(66,188,83,363,[[0,'#88848e00'],[.68,'#514c5b47'],[1,'#5b566160']]));
       fill('M69 185 Q73 238 71 264 Q68 341 96 358 Q70 328 78 276 C79.3 240 73 213 69 185Z',
-        wash(75,199,74,348,[[0,'#f9f5f411'],[.48,'#faf8f554'],[1,'#f4eeeefe']]));
-      // Two tapered tones, one soft reflected edge. No solid neon stripe.
-      fill('M90 193 C92 235 82 269 85.5 306 Q86 324 90 337 Q87 320 88.4 296 '+
-        'C90 253 94.4 230 90 193Z',wash(84,200,84,341,[[0,'#9cdfb600'],[.26,'#86c6a28b'],
-          [.48,'#82ca9ff4'],[.73,'#89cfaac1'],[1,'#9aceb200']]));
-      line('M90.7 233 Q84.8 280 86 303','#a9e2bb8a',.83);
-      line('M78.3 194 C77.8 232 83.4 261 80.2 293 Q76.1 325 94.8 356.3',
-        wash(76,194,76,352,[[0,'#87828600'],[.34,'#6f686f37'],[1,'#6a636b8c']]),.72);
-      line('M102 122 C108 227 84 270 97 318',wash(106,130,96,318,[[0,'#6f666b00'],[.38,'#5c596354'],[1,'#49434ca4']]),.82);
+        wash(75,199,74,348,[[0,'#f9f5f411'],[.48,'#faf8f554'],[1,'#ede6e574']]));
+      // Turn the underside into the same cheek edge, tapering the
+      // reflected light just before the return tucks under the drape.
+      fill('M67 188 Q74 224 67.4 244 L54 257 C69 232 64 216 67 188Z',
+        wash(69,192,63,255,[[0,'#675f6800'],[.64,'#5c505d60'],[1,'#3e354445']]));
+      fill('M69.4 191 Q73 233 57 253 C75 238 71 207 69.4 191Z','#eee8e67b');
+      line('M69 192 Q72.8 228.4 67.6 241.8',wash(69,193,68,242,
+        [[0,'#54495100'],[1,'#544951ae']]),.71);
+      fill('M104 184 C108 245 83 293 98 350 Q88 300 104 254 Q110 226 104 184Z',
+        wash(102,186,99,350,[[0,'#efe9e900'],[.41,'#fff9f85f'],[1,'#faf6f418']]));
+      line('M111 178 C111 253 83.8 301 97.8 343',
+        wash(111,178,95,343,[[0,'#71697300'],[.56,'#645d6a53'],[1,'#5049540a']]),.66);
+      // A mint reflection sweeps under the silver rather than ending in
+      // a flat stripe. Its last sliver rides the same mesh as the tip.
+      const tint=wash(89,185,88,351,[[0,'#9adde000'],[.27,'#8ec9a3bb'],
+        [.48,'#7bc39df1'],[.74,'#8ecba9be'],[1,'#95d7af00']]);
+      longFibre(g,tint,3.64,89.1,184,94.3,233.5,77.8,293,91.4,347.7);
+      longFibre(g,'#9cdab68f',1.16,89.5,206,89.3,251,80.3,277,86.5,321);
+      longFibre(g,'#c8efd37b',.66,91.2,217,90.1,249,84.4,274,88,310);
+      longFibre(g,'#70697692',.77,77.2,174,77,255.6,69.7,318.3,99.7,361.8);
+      longFibre(g,'#f5efef85',.8,72.7,199,77.8,245,61.2,303.7,92.2,352.9);
+      longFibre(g,'#fffaf570',1.41,84.2,174,86.5,216.7,80,253,81.3,285.1);
+      longFibre(g,'#f7f1f054',.67,83,105,88.7,140.2,80.4,166,83.6,206);
+      longFibre(g,'#61576954',.62,79.6,108,84.8,167,75.2,179,79.1,229.1);
+      longFibre(g,'#5c535f83',.8,102,122,108,224.6,79.6,301.6,100.2,352);
+      longFibre(g,'#f6f3f17e',1.39,97.7,154,100,249,72,313.6,104.8,366.8);
+      longFibre(g,'#62586582',1.82,79.8,303,80.6,328,90,356.2,110.3,374);
+      longFibre(g,'#fff7f389',.78,81.6,314.8,84.5,339.4,95.3,359.8,108.8,372.2);
       line('M29 36 C73 30 107 112 101 168',wash(29,35,98,154,[[0,'#7a7479a3'],[.54,'#736f759c'],[1,'#81797b00']]),.93);
       fill('M43 39 Q86 55 94 101 Q78 55 43 39Z','#f9f8f667');
       fill('M76 78 Q85 97 85 108 L81 104 Q84 116 82 129 Q72 108 76 78Z','#f9faf649');
@@ -9331,20 +9432,20 @@
       g.restore();
       line('M7.5 55.3 C9.9 35 18.3 25.8 32 27.3 C77 32.3 108.6 77 117.9 128 '+
         'C124 167 115 217 108.4 256',wash(7,28,116,292,[[0,'#655f639a'],[.19,'#4e494de5'],[.49,'#544e53e4'],[.68,'#625a601c'],[.98,'#554e54a3']]),1.03);
-      line('M108.4 256 C102.8 288.2 81.3 331 108 370 C70 350 61.4 313.5 66 278 '+
-        'C69 247 66.5 217 68.7 172.7 Q70.3 122 56.3 94.8 C42 68 23.4 42.6 15.2 47.5 Q11.1 49.8 7.5 55.3',
+      line('M108.4 256 C102.9 288.6 76.1 339.1 110.3 374 C76.7 352.7 62 316.9 66 278 '+
+        'C67.6 263 67.8 251 67.6 241.8 Q64.7 249.6 55.8 254.4 C68.5 237.4 65.9 203 68.7 172.7 Q70.3 122 56.3 94.8 C42 68 23.4 42.6 15.2 47.5 Q11.1 49.8 7.5 55.3',
         wash(70,63,95,357,[[0,'#4e484c49'],[.34,'#534e4eae'],[.62,'#565156db'],[1,'#504a4fff']]),.95);
     }
 
     function paintUnderLock(g){
       const {fill,line,wash}=brushLook(g);
-      const d='M88 131 C104 158 103 212 88 237 Q75 260 49.6 266.1 '+
-        'C73.4 249.5 75.5 217.6 74.2 193 C72 162 73 142 88 131Z';
+      const d='M88 131 C104 158 103 212 88 237 Q76 258.4 66.7 264.1 '+
+        'C74.2 247.4 75.5 217.6 74.2 193 C72 162 73 142 88 131Z';
       const shape=fill(d,wash(86,147,71,274,[[0,'#bfbbbc'],[.43,'#bebabc'],[.72,'#989397'],
-        [.93,'#a6a1a4'],[1,'#c4bfc2']]));
+        [.93,'#847e87'],[1,'#78717e']]));
       g.save();g.clip(shape);
       fill('M79 158 C81 227 82 253 48 276 Q92 260 91 201Z','#68616c55');
-      fill('M78 212 C77 237 73 250 49 266 Q76 259 83 215Z','#ede7e772');
+      fill('M78 212 C77 237 73 250 66.7 264 Q76 259 83 215Z','#ede7e724');
       line('M88 201 Q91 243 62 261','#534d5751',.65);
       g.restore();
       line(d,wash(74,163,78,266,[[0,'#544d5200'],[.45,'#524b5378'],[1,'#514b50ed']]),.89);
@@ -9362,19 +9463,22 @@
 
     function paintCurtain(g){
       const {fill,line,wash}=brushLook(g);
-      const edge='M85.1 124 C112 174 109.9 236 114.3 273 C118 309 129 353 116.4 388.3';
-      const curve=edge+' C119.6 354 109 325 102 298 C89.7 251 79 186 85.1 124Z';
+      const edge='M85.1 124 C112 174 109.9 236 114.3 273 C118.3 308 127.6 347.5 114.1 375.8';
+      const curve=edge+' C118.4 350 109 325 102 298 C89.7 251 79 186 85.1 124Z';
       const cut=fill(curve,wash(84,211,116,205,[[0,'#8f8b92'],[.25,'#b4b0b3'],[.56,'#cbc7c8'],
-        [.85,'#c9c6c6'],[1,'#9f999f']]));
+        [.85,'#c9c6c6'],[1,'#ada9ad']]));
       g.save();g.clip(cut);
       fill('M53 113 H135 V395 H52Z',wash(92,164,108,374,
         [[0,'#4a435064'],[.39,'#50484f40'],[.76,'#f5ebec12'],[1,'#47414b42']]));
-      fill('M97 180 C106 260 123 317 120 375 Q133 303 105 209Z','#f4eeed57');
-      fill('M89 181 C93 237 110 289 114.2 340 Q115.1 311 109.7 281 Q100 229 97 185Z',
-        wash(96,214,109,344,[[0,'#8bd9aa00'],[.43,'#8ad1a9db'],[.74,'#9bd3b0b7'],[1,'#d6f4dd00']]));
       fill('M88 175 Q89 249 111 320 Q99 245 96 167Z','#584d5b3b');
-      line('M105 187 C104 256 120 288 119 343','#6a626b69',.71);
-      line('M105 236 Q108 280 119 325','#fbf6f75b',.94);
+      longFibre(g,'#fff9f65e',2.1,104,174,105,233,123.7,325,119,374.3);
+      longFibre(g,'#f9f6f491',.69,104,223,109.1,279,118.5,318,118.1,354.7);
+      longFibre(g,'#61596492',.84,101,184,99.2,267,118.7,306,117.2,363.5);
+      longFibre(g,'#6960707a',.62,107.2,175,111,244.5,115,264.2,119.3,311);
+      longFibre(g,wash(97,184,115,355,[[0,'#88caa500'],[.38,'#7bc29de4'],
+        [.66,'#90cdaacf'],[1,'#a2d7b400']]),3.38,95,182,94,234.8,115.7,299.6,115.9,354);
+      longFibre(g,'#abdebfaa',.88,98,195,96.4,239.8,112.8,289,112.7,316.6);
+      longFibre(g,'#ccc5cb87',1.2,89,183,93.7,252,108.8,293,114.5,340);
       g.restore();
       line(curve,wash(99,153,113,368,[[0,'#514c5200'],[.33,'#514c5250'],[1,'#4e494ee0']]),.88);
       blendCurtainRoot(g,52,140,83,80);
@@ -9385,17 +9489,22 @@
     function paintSilk(g,side){
       const {fill,line,wash}=brushLook(g);
       const west=side<0;
-      const d=west?'M99 133 Q121 166 127 245 C131 303 141 337 127.1 380.8 '+
-        'Q129 346 116 309 C103 249 99 193 99 133Z':
-        'M84 124 Q103 161 112 227 C121 282 133 322 120 380.6 '+
-        'Q118 335 107 296 Q90 218 84 124Z';
-      const cut=fill(d,wash(105,156,121,369,[[0,'#aea8ad'],[.48,'#c3bfc0'],[.81,'#aba6aa'],
-        [1,'#8d888e']]),'#514d50',.88);
+      const d=west?'M114 167 C129.8 245 137.4 286.4 133.6 345.8 '+
+        'C130.1 301.9 113.4 288.4 108.8 226 Q106.3 190 114 167Z':
+        'M99 154 C108.7 204 130.6 313.3 123.9 341.2 '+
+        'C121.6 309.6 103 269.2 98 212 Q96 177 99 154Z';
+      const cut=fill(d,wash(105,156,121,378,[[0,'#a099a3'],[.42,'#9a959e'],
+        [.78,'#b1abaf'],[1,'#847f89']]));
       g.save();g.clip(cut);
-      fill('M96 170 Q106 269 133 350 L124 398 H95Z','#4e475541');
-      fill('M114 224 C119 272 130 314 128 362 Q137 319 114 224Z','#f4efed5f');
-      line('M104 217 Q108 259 123 351','#5b525551',.74);
+      if(west){
+        longFibre(g,'#60596575',3.6,117,205,119.4,253.5,132.2,325,133.6,345.8);
+        longFibre(g,'#f0e9e896',1,123,210,129.6,266,135.7,307,133.6,345.8);
+      }else{
+        longFibre(g,'#564e5d7a',2.15,102,189,105.3,250.9,124.4,300.4,123.9,341.2);
+        longFibre(g,'#eee7e67a',.81,110,213,116,266,126.2,311.3,123.9,341.2);
+      }
       g.restore();
+      line(d,wash(111,170,121,367,[[0,'#544f5700'],[.65,'#504b525e'],[1,'#49434eaa']]),.51);
     }
 
     function drawLongBack(r){
@@ -9418,7 +9527,7 @@
             // arc of the near tip instead of a horizontal sliver.
             const p=longPoint(r,x,y,2);
             const wrap=arSmoothstep((r.yaw-.024)/.77)*arSmoothstep((y-192)/71);
-            const close=7.8*wrap*r.headScale;
+            const close=2.1*wrap*r.headScale;
             p[0]+=Math.cos(r.headRotation)*close;
             p[1]+=Math.sin(r.headRotation)*close;
             return p;
@@ -9433,8 +9542,8 @@
     function paintLongTemple(g){
       const {fill,line,wash}=brushLook(g);
       const path='M-7.5 55.3 C-6.4 34.4 1.8 25.6 14.5 25.6 C58 25.6 103 75 110.6 140.2 '+
-        'C113.6 185 109.1 227 91.3 248 Q75.2 269.3 55.5 276.9 Q66.6 266.7 69.4 255.1 '+
-        'Q62.7 260.2 54.1 260.6 Q75.4 242.1 73.2 198 Q71.7 126 51.1 87.2 C44 68 30.8 56.1 22.7 54.6 Q2.1 42.2 -2.9 47.8 Q-6 50.2 -7.5 55.3Z';
+        'C113.6 185 109.1 227 91.3 248 C83 259.4 69 269 51.7 270.2 Q66.4 263.1 70.4 251.6 '+
+        'Q61.5 257.7 55.4 257.3 C70.1 245.6 74.5 225.4 73.2 198 Q71.7 126 51.1 87.2 C44 68 30.8 56.1 22.7 54.6 Q2.1 42.2 -2.9 47.8 Q-6 50.2 -7.5 55.3Z';
       const edge=fill(path,wash(54,30,102,265,[[0,'#d8d4d3'],[.2,'#d4d0d0'],[.49,'#cfcaca'],
         [.66,'#c9c5c5'],[.88,'#b7b4b4'],[1,'#979395']]),'#494548',.92);
       g.save();g.clip(edge);
@@ -9452,10 +9561,21 @@
       fill('M89 115 Q106 158 94 206 Q103 144 89 115Z','#f4edec6a');
       fill('M105 157 C109 216 93 273 51 286 Q84 258 87 210 Q88 247 78 256 C100 235 105 209 105 157Z',
         wash(91,172,81,278,[[0,'#4f485306'],[.66,'#4f485334'],[1,'#423f488c']]));
+      fill('M74 187 Q84 242 58 256 Q82 239 82 215Z',
+        wash(76,185,66,256,[[0,'#655e6c00'],[.63,'#6259684a'],[1,'#50465314']]));
       fill('M79 204 C83 230 75 260 51 269 Q71 257 75 241 Q76 244 74 247 Q85 225 79 204Z','#eee9e793');
       fill('M71 266 C84 255 94 225 98 205 Q94 248 71 266Z','#d6cecb92');
+      fill('M94 178 C94.5 224 84 249 54 272 C88 254 97 211 94 178Z',
+        wash(94,181,62,271,[[0,'#eee5e400'],[.69,'#f4efeb77'],[1,'#ccc5c500']]));
+      line('M86.4 197.4 Q85.1 234.2 70.4 251.6',wash(86,197,70,252,
+        [[0,'#6c637300'],[1,'#504854a7']]),.69);
       line('M76 73 C101 113 116 193 92 238',wash(93,72,96,237,[[0,'#827b7f00'],[.26,'#746e7235'],[.76,'#504e5278'],[1,'#474348ae']]),.72);
-      line('M92 108 C101 145 99 183 90 199','#fff9f735',.96);
+      longFibre(g,'#fff9f769',1.45,92,108,101.1,145,99,184,90,211);
+      longFibre(g,'#60596a69',.75,87,118,95.8,168,89.6,194.3,85.7,220);
+      longFibre(g,'#fffaf781',.83,81.7,161.4,86,206.8,74.4,240.4,59,254.5);
+      longFibre(g,'#675e6773',.63,103.2,180,101.1,221,91.2,251.4,64.6,266.9);
+      longFibre(g,'#fff9f484',.9,102,174.1,99.3,215,90,249.3,65.2,265.1);
+      longFibre(g,'#d4cfce98',1.44,105.2,175,106.5,216,90,249.4,76,261);
       line('M28 39 Q65 50 88 96','#fffdf88c',.77);
       fill('M-7.1 54 Q1 32.7 22.7 35.1 C7.8 35.7 1.7 39.9 -7.1 54Z','#706970ad');
       fill('M-5 47 Q3.2 30.6 15.3 32 Q8 33.1 3 39Z','#99929557');
@@ -9609,13 +9729,17 @@
       const s=tailLength*i/31;
       return [[-tailBand,s],[tailBand,s]];
     }).flat();
-    const tailGuide=(()=>{
+    function buildTailGuide(side){
       // Centrelines in the knot's local coordinates, positive z towards
       // the camera. Matched tangents meet at the elbow and the loose return.
-      const curves=[
-        [[0,0,0],[24,-14,3],[53,1,-7],[53,43,-14]],
-        [[53,43,-14],[53,95,-22.7],[19,127,-22],[28,179,4]],
-        [[28,179,4],[35.4,222,25.5],[64,277,5],[13,305,-18]]
+      const curves=side<0?[
+        [[0,0,0],[23,-8,4],[48,4,-5],[50,45,-13]],
+        [[50,45,-13],[52.4,94.2,-22.6],[16,136,-22],[24,183,1]],
+        [[24,183,1],[32,230,24],[54,269,8],[25,300,-17]]
+      ]:[
+        [[0,0,0],[22,-9,4],[58,12,-6],[55,53,-15]],
+        [[55,53,-15],[52,94,-24],[21,128,-12],[28,171,7]],
+        [[28,171,7],[36.4,222.6,29.8],[63,262,-1],[29,305,-19]]
       ];
       const pts=[[0,0,0,0]];
       for(const c of curves)for(let k=1;k<=160;k++){
@@ -9636,7 +9760,8 @@
         prev=p;
       }
       return {guide,ds};
-    })();
+    }
+    const tailGuides=[buildTailGuide(-1),buildTailGuide(1)];
 
     function tailFlow(){
       const flow=(u,v)=>[
@@ -9670,7 +9795,17 @@
       const index=side<0?0:3;
       const spring=k=>phys[twinKeys[index+k]]*RAD;
       const a=spring(0),b=spring(1),d=spring(2);
-      const first=.113*Math.tanh(5*a),mid=.268*Math.tanh(4.4*b),last=.391*Math.tanh(3.5*d);
+      // Distribute the three bends along a continuous tangent field.
+      // Differences between neighbours are curvature, not extra travel.
+      const first=.15*Math.tanh(5.7*a),mid=.232*Math.tanh(6.8*b),last=.32*Math.tanh(6.8*d);
+      const shoulder=.068*Math.tanh(8*(a-b));
+      const trailing=.126*Math.tanh(6.5*(d-b));
+      // A loaded bend opens into the fall. On the way back the last
+      // curl takes up the slack. Limit this before integrating the
+      // 3-D tangent to keep the full arc length, including on a nod.
+      const bow=Math.tanh(6.7*(b-a)),curl=Math.tanh(5.3*(d-b));
+      const load=1-Math.exp(-(.75*bow*bow+.8*curl*curl));
+      const tailGuide=tailGuides[side<0?0:1];
       const length=tailGuide.ds*((side>0?1:.975)+.0027*phys.ptBounceY);
       const tilt=r.pitch*.244;
       const angle=r.yaw*.51;
@@ -9680,17 +9815,33 @@
         const s=i*tailStep,t=s/tailLength;
         const u=arSmoothstep((s-12)/159),v=arSmoothstep((s-144)/200);
         const [gx,gy,gz]=tailGuide.guide[Math.min(i,tailCount-1)];
-        const wave=mix(mix(first,mid,u),last,v);
+        // Only the neck of the lock takes the bead's turn immediately.
+        // In the lower bend the midsection can already be returning
+        // while the tip still travels in the previous direction.
+        const grip=arSmoothstep((s-6)/54);
+        const elbow=arSmoothstep((s-54)/108);
+        const sweep=arSmoothstep((s-158)/143);
+        const end=arSmoothstep((s-239)/122);
+        const wave=grip*mix(mix(first,mid,elbow),last,sweep)
+          +shoulder*(1-2*elbow)*grip*(1-sweep)
+          +trailing*(end*1.26-.49*elbow*(1-sweep));
         // Transport the lift from the two anchors down the first bend.
         // Shorten the projected length when the free end swings in depth.
         const free=arSmoothstep((s-20)/174);
-        const yaw=angle*(1-.74*free)+side*(.17*v-.055*u)+.22*wave;
-        const pitch=tilt*(1-.86*free)+side*(.17*wave+.21*(d-b)*v);
+        const yaw=angle*(1-.74*free)+side*(.17*v-.055*u)+.33*wave;
+        const pitch=tilt*(1-.86*free)+side*(.24*wave+.36*trailing*end);
         const tx=side*gx*Math.cos(yaw)+gz*Math.sin(yaw);
         const tz=gz*Math.cos(yaw)-side*gx*Math.sin(yaw);
         const ty=gy*Math.cos(pitch)-tz*Math.sin(pitch);
         const nz=gy*Math.sin(pitch)+tz*Math.cos(pitch);
-        const sway=roll*(.82-.81*arSmoothstep((s-16)/147))+wave
+        const open=arSmoothstep((s-18)/57)*(1-elbow);
+        const relax=side*load*(.072*open-.093*elbow*(1-sweep)+.094*end);
+        const release=.059*bow*open+.053*curl*end;
+        // The last curl can extend on a reversal, but it should not
+        // fold into a hook as the natural bend rolls back toward the neck.
+        const swing=wave+relax+release;
+        const inward=arSmoothstep((side*swing-.147)/.46)*end;
+        const sway=roll*(.82-.81*arSmoothstep((s-16)/147))+swing*(1-.34*inward)
           -side*(.018*near-.018*far)+side*.023*v*r.dz;
         const distance=Math.hypot(tx,ty);
         let theta=Math.atan2(-tx,ty)+sway;
@@ -9706,12 +9857,14 @@
         }
         // The oval winds slowly around the strand. Use its projected
         // support radius, not a rigid screen-space width multiplier.
-        const twist=.158+1.043*Math.sin(t*8.84-.68)+.77*side*angle
-          +side*(.72*mix(a,b,u)+1.4*(d-b)*v+.23*Math.sin(roll))+.084*side;
+        const twist=.158+1.043*Math.sin(t*8.84-.68+side*.24*u)+.77*side*angle
+          +side*(.8*mix(a,b,u)+1.18*trailing*v+.53*wave+.23*Math.sin(roll))+.084*side;
         const cs=Math.cos(twist),sn=Math.sin(twist);
-        const ratio=.672+.12*arSmoothstep((s-195)/123);
+        const ratio=.63+.13*arSmoothstep((s-195)/123);
         const radius=Math.hypot(cs,ratio*sn);
-        const swell=1.04-.53*(1-arSmoothstep(s/49))-.107*u+.137*v;
+        // Taper the inside of the neck and loosen the turn below it.
+        const swell=1.02-.55*(1-arSmoothstep(s/57))-.13*u+.08*v
+          +.052*Math.sin(11.6*t-.8+side*.47+.7*curl*v)*grip;
         const perspective=arClamp(1+z/833-.057*far+.018*near,.82,1.14);
         const reach=radius*swell*perspective;
         const depth=z+tailBand*swell*ratio/radius;
@@ -9779,7 +9932,7 @@
         // Free end makes a slightly off-centre point. The broadest
         // cross-section sits beyond the bow, before the first bend.
         p.rad=(14.35-2.13*arSmoothstep((t-.16)/.34)+.42*Math.sin(12.41*t))*
-          (1-.137*arSmoothstep((t-.52)/.42))*Math.pow(1-Math.pow(t,7),1.15);
+          (1-.19*arSmoothstep((t-.51)/.42))*Math.pow(1-Math.pow(t,6.4),1.19);
         p.center=.73*Math.sin(8.3*t-.67)+1.8*arSmoothstep((t-.67)/.33);
         p.low=p.center-p.rad;p.high=p.center+p.rad;
         p.ridge=p.center+p.light*p.rad;
@@ -9878,14 +10031,20 @@
       // Pinch the contact shadow directly under the two original beads.
       fill('M-18 0 H18 V29 Q12 39 10 41 Q2 27 -4 34 L-12 46 H-18Z',
         wash(0,1,0,43,[[0,'#2d2136a8'],[.52,'#4b3c5291'],[.88,'#36293731'],[1,'#56445e00']]));
-      const crest=stations[31],offset=crest.ridge;
+      // Let the crest slip along the changing bend. The reflected
+      // patch spans a few neighbouring stations and does not track
+      // the engraved mint inlay one-to-one.
+      const crest=stations[31],offset=crest.ridge*.77;
+      const drift=crest.theta-stations[50].theta;
       g.save();
-      g.translate(offset,90+6.4*crest.nz+side*2.6+Math.sin(crest.theta)*6.6*side);
-      g.rotate(.11+.24*Math.sin(crest.twist)+.27*side*crest.theta);
+      g.translate(offset,87+11*crest.nz+side*5.8+3.5*Math.sin(crest.twist)
+        +Math.sin(crest.theta)*12*side-8*side*drift);
+      g.rotate(.18+.27*Math.sin(crest.twist)+.28*side*crest.theta);
+      g.scale(.88-.092*side*crest.nz,1+.19*Math.sin(crest.twist));
       fill('M-15 -4 Q-9 -3 -8 -8 L-7 -5 Q-4 -4 -2 -8 L-.7 -6 Q4 -5 6.1 -11 '+
         'L6.8 -8 Q11 -9 15 -16 L15 -4 Q10 -5 8 4 L6 1 Q4 6 1 5 L0 9 '+
         'Q-6 7 -6 13 L-8 8 Q-10 7 -13 11Z',
-        wash(0,-12,0,14,[[0,'#e2ffed10'],[.44,'#d3f6e2ab'],[.77,'#d8f9ed7e'],[1,'#d4fae400']]));
+        wash(0,-12,0,14,[[0,'#e2ffed10'],[.44,'#d3f6e2a1'],[.77,'#d8f9ed71'],[1,'#d4fae400']]));
       fill('M-2 -15 Q2 -14 7 -19 L6 -16 Q3 -12 -2 -13Z','#fffff5a6');
       fill('M-9 -2 L-6 -4 L-5 1 L-7 6Z','#f3fff584');
       g.restore();g.restore();
@@ -9914,11 +10073,14 @@
           // Parameterize the old satin strips about their own centre
           // lines. Mirroring the anchors alone made both tips land on
           // the same point on the left. Fan out beyond the lower bead.
-          const t=bend*z;
+          // Fold both strips behind the far temple together with the
+          // bead. The attachment at z=0 follows the very same anchor.
+          const tuck=arSmoothstep((side*r.yaw-.17)/.65)*z;
+          const t=bend*z+side*(.179+.123*arSmoothstep(r.pitch))*tuck;
           const centre=i?474.6+1.92*z-2.13*z*z:469.3-1.99*z-7.7*z*z;
           const arc=i?4.9+11.4*z-1.4*z*z:-3.1+3.3*z+1.6*z*z;
           const u=(x-centre)*(i?.83:.715)+side*(pin+2.15+arc);
-          const v=(y-260)*(i?.83:.902)+1.1;
+          const v=(y-260)*(i?.805:.888)*(1-.11*tuck)+1.1;
           return trim(u-v*Math.sin(t),v*Math.cos(t));
         }]);
       }
@@ -9979,6 +10141,16 @@
       g.save();g.translate(CX,0);
       for(const side of [-1,1]){
         g.save();g.scale(side,1);
+        // Sweep the silver into the knot on the same hemisphere. Keep
+        // the accents inside its matte at extreme yaw and pitch.
+        g.globalCompositeOperation='source-atop';
+        fill('M37 42 Q95 58 108 119 Q99 100 87 93 Q98 97 101 102 Q82 58 37 42Z',
+          wash(51,45,105,117,[[0,'#fff6f000'],[.54,'#fffaf753'],[1,'#fff6f010']]));
+        fill('M77 210 Q102 183 109 128 C108 163 109 190 68 225 '+
+          'Q79 212 87 198 Q82 206 77 210Z',wash(105,128,79,217,
+          [[0,'#433e4c00'],[.42,'#5c556553'],[.8,'#3f36466d'],[1,'#40354400']]));
+        line('M100 140 Q100 196 60 222',wash(99,142,66,222,
+          [[0,'#e3dadd00'],[.5,'#eee5e547'],[1,'#d9d2d500']]),.8);
         // The S-shaped reflection curls around the lower hemisphere.
         // No extra contour where the silver at the knot meets the cap.
         fill('M103 122 C118 181 94 218 39 240 Q56 240 69 233 Q58 242 41 247 '+

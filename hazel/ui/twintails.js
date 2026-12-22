@@ -7,13 +7,17 @@
       const s=tailLength*i/31;
       return [[-tailBand,s],[tailBand,s]];
     }).flat();
-    const tailGuide=(()=>{
+    function buildTailGuide(side){
       // Centrelines in the knot's local coordinates, positive z towards
       // the camera. Matched tangents meet at the elbow and the loose return.
-      const curves=[
-        [[0,0,0],[24,-14,3],[53,1,-7],[53,43,-14]],
-        [[53,43,-14],[53,95,-22.7],[19,127,-22],[28,179,4]],
-        [[28,179,4],[35.4,222,25.5],[64,277,5],[13,305,-18]]
+      const curves=side<0?[
+        [[0,0,0],[23,-8,4],[48,4,-5],[50,45,-13]],
+        [[50,45,-13],[52.4,94.2,-22.6],[16,136,-22],[24,183,1]],
+        [[24,183,1],[32,230,24],[54,269,8],[25,300,-17]]
+      ]:[
+        [[0,0,0],[22,-9,4],[58,12,-6],[55,53,-15]],
+        [[55,53,-15],[52,94,-24],[21,128,-12],[28,171,7]],
+        [[28,171,7],[36.4,222.6,29.8],[63,262,-1],[29,305,-19]]
       ];
       const pts=[[0,0,0,0]];
       for(const c of curves)for(let k=1;k<=160;k++){
@@ -34,7 +38,8 @@
         prev=p;
       }
       return {guide,ds};
-    })();
+    }
+    const tailGuides=[buildTailGuide(-1),buildTailGuide(1)];
 
     function tailFlow(){
       const flow=(u,v)=>[
@@ -68,7 +73,17 @@
       const index=side<0?0:3;
       const spring=k=>phys[twinKeys[index+k]]*RAD;
       const a=spring(0),b=spring(1),d=spring(2);
-      const first=.113*Math.tanh(5*a),mid=.268*Math.tanh(4.4*b),last=.391*Math.tanh(3.5*d);
+      // Distribute the three bends along a continuous tangent field.
+      // Differences between neighbours are curvature, not extra travel.
+      const first=.15*Math.tanh(5.7*a),mid=.232*Math.tanh(6.8*b),last=.32*Math.tanh(6.8*d);
+      const shoulder=.068*Math.tanh(8*(a-b));
+      const trailing=.126*Math.tanh(6.5*(d-b));
+      // A loaded bend opens into the fall. On the way back the last
+      // curl takes up the slack. Limit this before integrating the
+      // 3-D tangent to keep the full arc length, including on a nod.
+      const bow=Math.tanh(6.7*(b-a)),curl=Math.tanh(5.3*(d-b));
+      const load=1-Math.exp(-(.75*bow*bow+.8*curl*curl));
+      const tailGuide=tailGuides[side<0?0:1];
       const length=tailGuide.ds*((side>0?1:.975)+.0027*phys.ptBounceY);
       const tilt=r.pitch*.244;
       const angle=r.yaw*.51;
@@ -78,17 +93,33 @@
         const s=i*tailStep,t=s/tailLength;
         const u=arSmoothstep((s-12)/159),v=arSmoothstep((s-144)/200);
         const [gx,gy,gz]=tailGuide.guide[Math.min(i,tailCount-1)];
-        const wave=mix(mix(first,mid,u),last,v);
+        // Only the neck of the lock takes the bead's turn immediately.
+        // In the lower bend the midsection can already be returning
+        // while the tip still travels in the previous direction.
+        const grip=arSmoothstep((s-6)/54);
+        const elbow=arSmoothstep((s-54)/108);
+        const sweep=arSmoothstep((s-158)/143);
+        const end=arSmoothstep((s-239)/122);
+        const wave=grip*mix(mix(first,mid,elbow),last,sweep)
+          +shoulder*(1-2*elbow)*grip*(1-sweep)
+          +trailing*(end*1.26-.49*elbow*(1-sweep));
         // Transport the lift from the two anchors down the first bend.
         // Shorten the projected length when the free end swings in depth.
         const free=arSmoothstep((s-20)/174);
-        const yaw=angle*(1-.74*free)+side*(.17*v-.055*u)+.22*wave;
-        const pitch=tilt*(1-.86*free)+side*(.17*wave+.21*(d-b)*v);
+        const yaw=angle*(1-.74*free)+side*(.17*v-.055*u)+.33*wave;
+        const pitch=tilt*(1-.86*free)+side*(.24*wave+.36*trailing*end);
         const tx=side*gx*Math.cos(yaw)+gz*Math.sin(yaw);
         const tz=gz*Math.cos(yaw)-side*gx*Math.sin(yaw);
         const ty=gy*Math.cos(pitch)-tz*Math.sin(pitch);
         const nz=gy*Math.sin(pitch)+tz*Math.cos(pitch);
-        const sway=roll*(.82-.81*arSmoothstep((s-16)/147))+wave
+        const open=arSmoothstep((s-18)/57)*(1-elbow);
+        const relax=side*load*(.072*open-.093*elbow*(1-sweep)+.094*end);
+        const release=.059*bow*open+.053*curl*end;
+        // The last curl can extend on a reversal, but it should not
+        // fold into a hook as the natural bend rolls back toward the neck.
+        const swing=wave+relax+release;
+        const inward=arSmoothstep((side*swing-.147)/.46)*end;
+        const sway=roll*(.82-.81*arSmoothstep((s-16)/147))+swing*(1-.34*inward)
           -side*(.018*near-.018*far)+side*.023*v*r.dz;
         const distance=Math.hypot(tx,ty);
         let theta=Math.atan2(-tx,ty)+sway;
@@ -104,12 +135,14 @@
         }
         // The oval winds slowly around the strand. Use its projected
         // support radius, not a rigid screen-space width multiplier.
-        const twist=.158+1.043*Math.sin(t*8.84-.68)+.77*side*angle
-          +side*(.72*mix(a,b,u)+1.4*(d-b)*v+.23*Math.sin(roll))+.084*side;
+        const twist=.158+1.043*Math.sin(t*8.84-.68+side*.24*u)+.77*side*angle
+          +side*(.8*mix(a,b,u)+1.18*trailing*v+.53*wave+.23*Math.sin(roll))+.084*side;
         const cs=Math.cos(twist),sn=Math.sin(twist);
-        const ratio=.672+.12*arSmoothstep((s-195)/123);
+        const ratio=.63+.13*arSmoothstep((s-195)/123);
         const radius=Math.hypot(cs,ratio*sn);
-        const swell=1.04-.53*(1-arSmoothstep(s/49))-.107*u+.137*v;
+        // Taper the inside of the neck and loosen the turn below it.
+        const swell=1.02-.55*(1-arSmoothstep(s/57))-.13*u+.08*v
+          +.052*Math.sin(11.6*t-.8+side*.47+.7*curl*v)*grip;
         const perspective=arClamp(1+z/833-.057*far+.018*near,.82,1.14);
         const reach=radius*swell*perspective;
         const depth=z+tailBand*swell*ratio/radius;
@@ -177,7 +210,7 @@
         // Free end makes a slightly off-centre point. The broadest
         // cross-section sits beyond the bow, before the first bend.
         p.rad=(14.35-2.13*arSmoothstep((t-.16)/.34)+.42*Math.sin(12.41*t))*
-          (1-.137*arSmoothstep((t-.52)/.42))*Math.pow(1-Math.pow(t,7),1.15);
+          (1-.19*arSmoothstep((t-.51)/.42))*Math.pow(1-Math.pow(t,6.4),1.19);
         p.center=.73*Math.sin(8.3*t-.67)+1.8*arSmoothstep((t-.67)/.33);
         p.low=p.center-p.rad;p.high=p.center+p.rad;
         p.ridge=p.center+p.light*p.rad;
@@ -276,14 +309,20 @@
       // Pinch the contact shadow directly under the two original beads.
       fill('M-18 0 H18 V29 Q12 39 10 41 Q2 27 -4 34 L-12 46 H-18Z',
         wash(0,1,0,43,[[0,'#2d2136a8'],[.52,'#4b3c5291'],[.88,'#36293731'],[1,'#56445e00']]));
-      const crest=stations[31],offset=crest.ridge;
+      // Let the crest slip along the changing bend. The reflected
+      // patch spans a few neighbouring stations and does not track
+      // the engraved mint inlay one-to-one.
+      const crest=stations[31],offset=crest.ridge*.77;
+      const drift=crest.theta-stations[50].theta;
       g.save();
-      g.translate(offset,90+6.4*crest.nz+side*2.6+Math.sin(crest.theta)*6.6*side);
-      g.rotate(.11+.24*Math.sin(crest.twist)+.27*side*crest.theta);
+      g.translate(offset,87+11*crest.nz+side*5.8+3.5*Math.sin(crest.twist)
+        +Math.sin(crest.theta)*12*side-8*side*drift);
+      g.rotate(.18+.27*Math.sin(crest.twist)+.28*side*crest.theta);
+      g.scale(.88-.092*side*crest.nz,1+.19*Math.sin(crest.twist));
       fill('M-15 -4 Q-9 -3 -8 -8 L-7 -5 Q-4 -4 -2 -8 L-.7 -6 Q4 -5 6.1 -11 '+
         'L6.8 -8 Q11 -9 15 -16 L15 -4 Q10 -5 8 4 L6 1 Q4 6 1 5 L0 9 '+
         'Q-6 7 -6 13 L-8 8 Q-10 7 -13 11Z',
-        wash(0,-12,0,14,[[0,'#e2ffed10'],[.44,'#d3f6e2ab'],[.77,'#d8f9ed7e'],[1,'#d4fae400']]));
+        wash(0,-12,0,14,[[0,'#e2ffed10'],[.44,'#d3f6e2a1'],[.77,'#d8f9ed71'],[1,'#d4fae400']]));
       fill('M-2 -15 Q2 -14 7 -19 L6 -16 Q3 -12 -2 -13Z','#fffff5a6');
       fill('M-9 -2 L-6 -4 L-5 1 L-7 6Z','#f3fff584');
       g.restore();g.restore();
@@ -312,11 +351,14 @@
           // Parameterize the old satin strips about their own centre
           // lines. Mirroring the anchors alone made both tips land on
           // the same point on the left. Fan out beyond the lower bead.
-          const t=bend*z;
+          // Fold both strips behind the far temple together with the
+          // bead. The attachment at z=0 follows the very same anchor.
+          const tuck=arSmoothstep((side*r.yaw-.17)/.65)*z;
+          const t=bend*z+side*(.179+.123*arSmoothstep(r.pitch))*tuck;
           const centre=i?474.6+1.92*z-2.13*z*z:469.3-1.99*z-7.7*z*z;
           const arc=i?4.9+11.4*z-1.4*z*z:-3.1+3.3*z+1.6*z*z;
           const u=(x-centre)*(i?.83:.715)+side*(pin+2.15+arc);
-          const v=(y-260)*(i?.83:.902)+1.1;
+          const v=(y-260)*(i?.805:.888)*(1-.11*tuck)+1.1;
           return trim(u-v*Math.sin(t),v*Math.cos(t));
         }]);
       }
@@ -377,6 +419,16 @@
       g.save();g.translate(CX,0);
       for(const side of [-1,1]){
         g.save();g.scale(side,1);
+        // Sweep the silver into the knot on the same hemisphere. Keep
+        // the accents inside its matte at extreme yaw and pitch.
+        g.globalCompositeOperation='source-atop';
+        fill('M37 42 Q95 58 108 119 Q99 100 87 93 Q98 97 101 102 Q82 58 37 42Z',
+          wash(51,45,105,117,[[0,'#fff6f000'],[.54,'#fffaf753'],[1,'#fff6f010']]));
+        fill('M77 210 Q102 183 109 128 C108 163 109 190 68 225 '+
+          'Q79 212 87 198 Q82 206 77 210Z',wash(105,128,79,217,
+          [[0,'#433e4c00'],[.42,'#5c556553'],[.8,'#3f36466d'],[1,'#40354400']]));
+        line('M100 140 Q100 196 60 222',wash(99,142,66,222,
+          [[0,'#e3dadd00'],[.5,'#eee5e547'],[1,'#d9d2d500']]),.8);
         // The S-shaped reflection curls around the lower hemisphere.
         // No extra contour where the silver at the knot meets the cap.
         fill('M103 122 C118 181 94 218 39 240 Q56 240 69 233 Q58 242 41 247 '+
