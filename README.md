@@ -10,16 +10,18 @@
 
 *有路人看到也请关注灰泽满Hazel谢谢喵*。
 
+查看完整更新记录请见 [CHANGELOG.md](./CHANGELOG.md) 或 [Releases](https://github.com/543nopanda/hzm-desktop-pet/releases)。
+
 **第一次来，想先把小满放在桌面上？** 下载下面的轻量包，右键选「全部提取」，打开解压后的文件夹，双击 **`灰泽满桌宠.exe`**。等她出现在右下角，双击人物，去「动作」里点一次「娘摇」。到这一步不用装 Python，也不用填 API Key。
 
 [透明桌宠](#透明桌宠) · [网页试用](#快速试用) · [透明输出](#透明输出) · [文字对话](#文字对话) · [语音回复](#语音回复) · [翻唱与口型](docs/music.md) · [常见问题](#常见问题) · [开发和测试](#开发和测试)
 
-**本仓库提供 Windows 桌宠、灰泽满完整网页模型与分层源文件、对话和记忆组件、干声情绪参考音及微调语音权重。** [v1.1.1 发布页](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.1.1) 里选一个包就够了。
+**本仓库提供 Windows 桌宠、灰泽满完整网页模型与分层源文件、对话和记忆组件、干声情绪参考音及微调语音权重。** [v1.2.0 发布页](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.2.0) 里选一个包就够了。
 
 | 下载 | 适合谁 | 解压后有什么 |
 | --- | --- | --- |
-| [Windows 轻量包 · 199 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.1.1/hzm-desktop-pet-v1.1.1-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
-| [Windows 完整包 · 1.12 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.1.1/hzm-desktop-pet-v1.1.1-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
+| [Windows 轻量包 · 199 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.2.0/hzm-desktop-pet-v1.2.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
+| [Windows 完整包 · 1.12 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.2.0/hzm-desktop-pet-v1.2.0-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
 | [源码 ZIP · main](https://github.com/543nopanda/hzm-desktop-pet/archive/refs/heads/main.zip) | 只想看网页、改模型或自己构建 | 包含网页、源码和配置脚本，不带 EXE。解压后先进入含 `README.md` 的目录 |
 
 <details>
@@ -28,7 +30,7 @@
 - **灰泽满完整 Live2D 网页模型与分层源文件**见 [单文件网页](hazel/haizawa_mitsuru_live2d.html)、[分层贴图和渲染代码](hazel/ui/)、[网页构建](hazel/build_ui.py) 和 [桌宠构建](hazel/build_desktop.py)。网页由本项目渲染，不能作为原生 `.moc3` 导入 VTube Studio。
 - **对话、记忆与检索**见 [Hzm-AI-Bot 来源及本项目改动](vendor/Hzm-AI-Bot/UPSTREAM.md)、[配置工具](assistant_setup.py) 与 [本地桥接](bridge/)。已附人格和检索数据，聊天模型由使用者选择。
 - **语音推理和 7 类干声参考音**见 [voice/](voice/README.md)、[推理参数](voice/model/sovits_info.json) 和 [情绪映射](voice/model/emotion_refs.json)。
-- **单独补下载**时，下面两个文件仍取自 [v1.0-models](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.0-models)。放进 `voice/model/weights/` 并保留原文件名。已有 v1.1.1 完整包可跳过这一步。
+- **单独补下载**时，下面两个文件仍取自 [v1.0-models](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.0-models)。放进 `voice/model/weights/` 并保留原文件名。已有 v1.1.1 或 v1.2.0 完整包可跳过这一步。
   - GPT 语调权重（Stage A，155 MB）[hazel_v5_expressive_gpt-e6.ckpt](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5_expressive_gpt-e6.ckpt)
   - v5Dev 声学权重（clean2，766 MB）[hazel_v5dev_lastmonth_clean2_e2_s1156.pth](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5dev_lastmonth_clean2_e2_s1156.pth)
 - **框架调试用原创校准人偶「潮汐」**位于 [web/index.html](web/index.html) 和 [desktop/](desktop/README.md)，可单独做引擎实验。
@@ -92,7 +94,7 @@ flowchart LR
 
 **第一次启动 · Windows 64 位**
 
-1. 在 [Releases](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.1.1) 里选一个 `win64.zip`，解压到可写目录，例如 `D:\Hazel`。不要在压缩包里直接运行，也不要只把 EXE 拖出来。想放到桌面上，可以给 EXE 建一个快捷方式。
+1. 在 [Releases](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.2.0) 里选一个 `win64.zip`，解压到可写目录，例如 `D:\Hazel`。不要在压缩包里直接运行，也不要只把 EXE 拖出来。想放到桌面上，可以给 EXE 建一个快捷方式。
 2. 双击 `灰泽满桌宠.exe`。看见人物和下方的单行输入框，就可以拖动她、换装和试动作。仅使用这些功能无需安装 Python 或 Node.js。
 3. 双击人物，或单击人物后按 **F2** 调出控制台。按 **Esc** 收起，桌宠会继续留在屏幕上。要完全退出，右键人物，选择菜单最下方的退出项。
 
@@ -104,6 +106,7 @@ flowchart LR
 | 让小满摇一摇 | 「动作」里选一组演出，可暂停、继续、循环或调速。「停止」会恢复自然状态 |
 | 换发型和眼镜 | 「装扮」里选原版短发、缎带长发或樱桃双马尾，再试银白半框、全黑墨镜或星星发夹 |
 | 关掉鼠标跟随 | 聚焦桌宠后按 **F3**，或点控制台右上角「视线追踪」。关掉后仍可呼吸、眨眼和播放动作 |
+| 调整大小 | 按 F2，进入「桌面 → 微调大小」，拖动滑块选择 60% 到 200%，松开生效。人物上用 Ctrl + 滚轮每次调 5 个百分点，也可用右键「大小」。窗口获得焦点后按 Ctrl + 0 恢复 100%。会记住上次设置，实际大小受屏幕可用空间限制 |
 | 调整位置与流畅度 | 「桌面」里可更改大小、保持置顶、移回右下角。卡顿时先选「轻量」，想看发丝细节再换「高清」 |
 | 试一下她会不会笑 | 在输入框输入 `/笑` 按回车，立刻切换。输入 `/恢复` 回正。想让她自己决定，先[接入对话](#文字对话)，再输入“小满，笑一个” |
 
@@ -228,7 +231,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | 现象 | 按顺序检查 |
 | --- | --- |
 | 找不到 EXE，或看见的是「潮汐」 | 从发布页选 `win64.zip` 并完整解压。灰泽满的网页在 `hazel/`，桌宠源码在 `hazel/desktop/` |
-| 没有 01、02 等脚本 | 检查下载的是不是旧版 v1.0。可以将 v1.1.1 解压到新目录，保留原有记忆备份 |
+| 没有 01、02 等脚本 | 检查下载的是不是旧版 v1.0。可以将 v1.2.0 解压到新目录，保留原有记忆备份 |
 | 双击脚本提示找不到 `py` | 检查 Python Launcher 和 3.11 是否已安装，重新打开终端运行 `py -3.11 --version` |
 | 下载依赖时报 TLS 或连接中断 | 确认可以访问 PyPI 和模型下载源，重试对应安装脚本。请保留证书校验 |
 | 文字一直没回复 | 先看 [8090 检索](http://127.0.0.1:8090/health)，再看 [8767 对话](http://127.0.0.1:8767/v1/health) 中的 `error`。401 常见于密钥有误，404 先查接口地址和模型名 |
@@ -260,7 +263,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 python hazel/build_ui.py --check
 python hazel/build_desktop.py --check
 node tests/geometry.cjs
-node --test tests/desktop.cjs
+node --test tests/desktop.cjs tests/window-layout.cjs
 python -m unittest discover -s tests -v
 ```
 
@@ -268,7 +271,7 @@ python -m unittest discover -s tests -v
 
 ## 本机完整工程能力与最新迭代
 
-完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了渲染、情绪状态、心情互动、语音合成、记忆检索和翻唱伴唱功能。下面保留本机制作和训练记录。公开的 [v1.1.1](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.1.1) 提供桌宠、网页和推理工具，训练切片、私人聊天和完整翻唱仅留在本机。
+完整工作区在 [Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot) 之上搭建了渲染、情绪状态、心情互动、语音合成、记忆检索和翻唱伴唱功能。下面保留本机制作和训练记录。公开的 [v1.2.0](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.2.0) 提供桌宠、网页和推理工具，训练切片、私人聊天和完整翻唱仅留在本机。
 
 ### 1. 角色渲染、发束物理与舞台配饰
 
