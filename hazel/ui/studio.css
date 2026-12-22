@@ -110,7 +110,10 @@
     #ama-dot, #voice-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--mint); }
     #voice-dot[class*="slate"] { background: var(--muted); }
     #ama-status { color: var(--mint); font-size: 10px; }
-    #ama-wave { background: #101720; border-radius: 5px; width: 100%; }
+    #ama-wave { background: #101720; border-radius: 5px; width: 100%; min-width: 0; }
+    #chat-open { display: inline-flex; align-items: center; gap: 4px; color: var(--mint); border-color: #407064; background: #1a3934; }
+    #chat-open svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-linecap: round; stroke-width: 1.9; }
+    #chat-open:hover { background: #24554b; }
     #ama-timer, #voice-detail { color: var(--muted); }
     #ama-cfg-panel { overflow-y: auto; max-height: 56%; flex: none; padding: 14px; font-size: 11px; border-bottom: 1px solid var(--edge); background: #161f2a; }
     #ama-cfg-panel > * + *, #tab-params > div > * + *, #tab-config > div > * + * { margin-top: 10px; }

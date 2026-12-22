@@ -27,12 +27,14 @@ jobs:
       - run: python hazel/build_ui.py --check
       - run: python hazel/build_ui.py --fitting
       - run: python hazel/build_ui.py --fitting --check
+      - run: python hazel/build_ui.py --chat
+      - run: python hazel/build_ui.py --chat --check
       - run: python hazel/build_desktop.py
       - run: python hazel/build_desktop.py --check
       - run: python -m unittest discover -s tests -v
       - run: node tests/geometry.cjs
       - run: node tests/hat-geometry.cjs
-      - run: node --test tests/desktop.cjs tests/window-layout.cjs
+      - run: node --test tests/desktop.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs
       - run: npm --prefix hazel/desktop ci --ignore-scripts
       - run: npm --prefix hazel/desktop run install-runtime
       - name: Check the window and canvas at 125% scaling

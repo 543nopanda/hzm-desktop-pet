@@ -76,6 +76,7 @@ function setSetting(key,v){
     if(key==='top'){
       applyPin(win);
       applyPin(panel);
+      applyPin(conversation);
     }else if(['tracking','voice','glasses'].includes(key))command(key,v);
     else command('configure',settings);
     saveLayout();
@@ -85,6 +86,58 @@ function setSetting(key,v){
 function home(){
   resizeOrigin=null;win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();lastPoint='';
 }
+const conversationUrl=pathToFileURL(path.join(__dirname,'chat.html')).href;
+let conversation=null;
+function fromConversation(e){
+  return !!conversation&&!conversation.isDestroyed()&&e.sender===conversation.webContents&&
+    e.senderFrame===conversation.webContents.mainFrame&&e.senderFrame.url===conversationUrl;
+}
+function openConversation(){
+  if(conversation&&!conversation.isDestroyed()){
+    if(conversation.isMinimized())conversation.restore();
+    conversation.show();conversation.focus();
+    conversation.webContents.send('conversation:refresh');
+    return;
+  }
+  const b=win.getBounds(),area=screen.getDisplayMatching(b).workArea;
+  const width=Math.min(458,area.width),height=Math.min(696,area.height);
+  const left=b.x-area.x>=width+10?b.x-width-10:b.x+b.width+10;
+  const x=Math.max(area.x,Math.min(left,area.x+area.width-width));
+  const y=Math.max(area.y,Math.min(b.y+b.height-height,area.y+area.height-height));
+  const room=conversation=new BrowserWindow({
+    width,height,x,y,minWidth:Math.min(width,334),minHeight:Math.min(height,416),show:false,
+    title:'灰泽满 · 聊天',frame:false,icon:service.icon,backgroundColor:'#ededed',fullscreenable:false,
+    alwaysOnTop:settings.top,webPreferences:{preload:path.join(__dirname,'chat-preload.cjs'),
+      contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,devTools:testing,spellcheck:false}
+  });
+  bindPin(room);
+  room.setMenu(null);
+  room.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  room.webContents.on('will-navigate',e=>e.preventDefault());
+  room.webContents.on('will-attach-webview',e=>e.preventDefault());
+  room.once('ready-to-show',()=>{if(!testing&&conversation===room){room.show();room.focus();}});
+  room.on('closed',()=>{if(conversation===room)conversation=null;});
+  room.loadURL(conversationUrl).catch(()=>{if(!room.isDestroyed())room.close();});
+}
+function conversationControls(){
+  ipcMain.on('pet:conversation',e=>{if(valid(e))openConversation();});
+  ipcMain.on('conversation:window',(e,action)=>{
+    if(!fromConversation(e))return;
+    if(action==='minimize')conversation.minimize();
+    if(action==='maximize')conversation.isMaximized()?conversation.unmaximize():conversation.maximize();
+    if(action==='close')conversation.close();
+  });
+  for(const key of ['page','profile']){
+    ipcMain.handle('conversation:'+key,async(e,data)=>{
+      if(!fromConversation(e)||!data||typeof data!=='object'||Array.isArray(data))return {ok:false};
+      try{
+        if(JSON.stringify(data).length>160000)return {ok:false};
+        return await service.conversation(key,data);
+      }catch(_){return {ok:false};}
+    });
+  }
+}
+
 function togglePanel(){
   if(panel&&!panel.isDestroyed()){
     if(panel.isMinimized()){panel.restore();panel.focus();}
@@ -128,7 +181,7 @@ function attachControls(){
       }
       case 'stop':case 'pause':command(action);break;
       case 'hide':panel.close();break;
-      case 'chat':win.show();win.focus();command('focus');break;
+      case 'chat':openConversation();break;
       case 'quit':app.quit();break;
     }
   });
@@ -142,6 +195,9 @@ function attachControls(){
   });
   win.webContents.on('before-input-event',(event,k)=>{
     if(k.type!=='keyDown'||k.isAutoRepeat)return;
+    if(k.key==='F4'&&!k.alt&&!k.control&&!k.meta&&!k.shift){
+      event.preventDefault();openConversation();
+    }
     if(k.key==='F2'){event.preventDefault();togglePanel();}
     if(k.key==='F3'){event.preventDefault();setSetting('tracking',!settings.tracking);}
   });
@@ -152,7 +208,8 @@ else{
     if(!win||win.isDestroyed())return;
     if(win.isMinimized())win.restore();
     win.show();applyPin(win);win.focus();
-    if(argv.includes('--controls'))togglePanel();else command('focus');
+    if(argv.includes('--chat'))openConversation();
+    else if(argv.includes('--controls'))togglePanel();else command('focus');
   });
   app.whenReady().then(start).catch(()=>app.exit(1));
 }
@@ -204,6 +261,7 @@ function menu(){
     click:()=>setSetting('glasses',k)
   }));
   const items=[
+    {label:'聊天记录 · F4',click:openConversation},
     {label:'打开控制台 · F2',click:togglePanel},
     {label:settings.tracking?'关闭视线追踪 · F3':'开启视线追踪 · F3',click:()=>setSetting('tracking',!settings.tracking)},
     {type:'separator'},
@@ -264,6 +322,7 @@ function ipc(){
     if(!testing&&first){
       win.showInactive();
       if(process.argv.includes('--controls'))togglePanel();
+      if(process.argv.includes('--chat'))openConversation();
     }
     first=false;lastPoint='';if(!testing)point();
   });
@@ -298,9 +357,22 @@ function ipc(){
   ipcMain.on('pet:menu',e=>{if(valid(e))menu();});
   let busy=false;
   ipcMain.handle('pet:chat',async(e,input)=>{
-    if(!valid(e)||busy||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
+    const room=fromConversation(e);
+    if((!room&&!valid(e))||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
+    if(busy)return {ok:false,error:'上一条消息还在等回复'};
+    if(room&&/^[\/／]/.test(input.trim())){
+      command('shortcut',input.trim());
+      return {ok:true,command:true,text:'已交给桌宠'};
+    }
     busy=true;
-    try{return await service.ask(input.trim());}
+    try{
+      const result=await service.ask(input.trim());
+      if(result.ok){
+        if(room)command('conversation-reply',result);
+        else if(conversation&&!conversation.isDestroyed())conversation.webContents.send('conversation:refresh');
+      }
+      return result;
+    }
     catch(_){return {ok:false,error:'请先运行 02-Chat.cmd，检查 8767 连接后重试'};}
     finally{busy=false;}
   });
@@ -333,11 +405,11 @@ function start(){
   win.webContents.on('will-navigate',e=>e.preventDefault());
   win.webContents.on('will-attach-webview',e=>e.preventDefault());
   win.on('close',saveLayout);
-  win.on('closed',()=>{clearInterval(watch);win=null;if(panel)panel.close();app.quit();});
+  win.on('closed',()=>{clearInterval(watch);win=null;if(panel)panel.close();if(conversation)conversation.close();app.quit();});
   win.webContents.on('render-process-gone',()=>{if(!app.isQuitting)app.quit();});
   screen.on('display-removed',()=>resize(settings.zoom));
   screen.on('display-metrics-changed',()=>resize(settings.zoom));
-  ipc();attachControls();
+  ipc();attachControls();conversationControls();
   if(!testing){
     watch=setInterval(point,1000/40);
     win.on('minimize',()=>{clearInterval(watch);anchor=null;});

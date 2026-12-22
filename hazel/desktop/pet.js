@@ -215,7 +215,7 @@
     if(motion)model.motion(motion);else model.expression(key);
     report();
   }
-  function directExpression(text){
+  function directExpression(text,external=false){
     if(!/^[\/／]/.test(text))return false;
     const key=text.slice(1).trim().toLowerCase();
     const shortcuts=new Map([['笑','smile'],['笑一个','smile'],['笑一下','smile'],
@@ -224,7 +224,8 @@
     for(const [id,label] of model.expressions){
       shortcuts.set(id.toLowerCase(),id);shortcuts.set(label.toLowerCase(),id);
     }
-    field.value='';hideMessage();note=null;
+    if(!external)field.value='';
+    hideMessage();note=null;
     const expr=shortcuts.get(key);
     if(expr&&model.expressions.some(([id])=>id===expr))chooseFace(expr);
     else notify('试试 /笑、/微笑、/眨眼、/恢复，或输入 / 加右键菜单中的表情名。');
@@ -262,8 +263,18 @@
     }
   };
   inputBox.addEventListener('submit',send);
+  document.getElementById('open-chat').addEventListener('click',()=>api.conversation());
   api.onPointer(point);
   api.onCommand(({action,value})=>{
+    if(action==='shortcut')directExpression(value,true);
+    if(action==='conversation-reply'){
+      model.endMotion();stopSound();
+      const turn=++version;
+      notify(value.text);
+      model.say(value,'neutral');
+      if(voiceOn)void speak(value,turn);
+      report();
+    }
     if(action==='expression')chooseFace(value);
     if(action==='motion')chooseFace('neutral',value);
     if(action==='pause'){model.pause();report();}

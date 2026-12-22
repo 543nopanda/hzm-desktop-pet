@@ -21,6 +21,7 @@
 !docs/images/voice-training-comparison.webp
 !docs/images/live2d-demo.webp
 !hazel/ui/**/*.png
+!hazel/desktop/hazel-chat.png
 !hazel/ui/**/*.webp
 !hazel/ui/**/*.jpg
 *.wav
@@ -101,6 +102,7 @@ Thumbs.db
 
 !hazel/ui/mua.wav
 !hazel/desktop/panel.html
+!hazel/desktop/chat.html
 !hazel/desktop/pet.html
 hazel/desktop/portrait.js
 bridge/mood_state.json

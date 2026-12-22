@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('desktopPet',{
   drag:value=>ipcRenderer.send('pet:drag',value===true),
   ready:options=>ipcRenderer.send('pet:ready',options),
   panel:()=>ipcRenderer.send('pet:panel'),
+  conversation:()=>ipcRenderer.send('pet:conversation'),
   status:data=>ipcRenderer.send('pet:status',data),
   menu:()=>ipcRenderer.send('pet:menu'),
   metrics:stats=>ipcRenderer.send('pet:metrics',stats),
