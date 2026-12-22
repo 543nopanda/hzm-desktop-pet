@@ -5,7 +5,8 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const service=require('./service.cjs');
 
-const title='灰泽满桌宠', baseWidth=316, baseHeight=442;
+const title='灰泽满桌宠';
+const {place,moveDrag}=require('./window-layout.cjs');
 const testing=app.isPackaged===false&&process.argv.includes('--self-test');
 const entry=pathToFileURL(path.join(__dirname,service.page)).href;
 app.setName(title);
@@ -25,16 +26,9 @@ else{
   });
   app.whenReady().then(start).catch(()=>app.exit(1));
 }
-function place(zone,left,top){
-  const fit=Math.min(settings.zoom,(zone.width-12)/baseWidth,(zone.height-12)/baseHeight);
-  const width=Math.max(1,Math.round(baseWidth*fit)),height=Math.max(1,Math.round(baseHeight*fit));
-  const x=Math.max(zone.x,Math.min(left??zone.x+zone.width-width-24,zone.x+zone.width-width));
-  const y=Math.max(zone.y,Math.min(top??zone.y+zone.height-height-14,zone.y+zone.height-height));
-  return {x:Math.round(x),y:Math.round(y),width,height};
-}
 function initialBounds(){
-  const primary=screen.getPrimaryDisplay().workArea;
-  if(testing)return place(primary);
+  const primary=screen.getPrimaryDisplay();
+  if(testing)return place(primary,settings.zoom);
   try{
     const saved=JSON.parse(fs.readFileSync(config,'utf8'));
     if(scales.includes(saved.zoom))settings.zoom=saved.zoom;
@@ -42,10 +36,10 @@ function initialBounds(){
     if([0,1,2].includes(saved.glasses))settings.glasses=saved.glasses;
     if(Number.isSafeInteger(saved.x)&&Number.isSafeInteger(saved.y)){
       const point={x:saved.x,y:saved.y};
-      return place(screen.getDisplayNearestPoint(point).workArea,point.x,point.y);
+      return place(screen.getDisplayNearestPoint(point),settings.zoom,point.x,point.y);
     }
   }catch(_){}
-  return place(primary);
+  return place(primary,settings.zoom);
 }
 function saveLayout(){
   if(testing||!win||win.isDestroyed())return;
@@ -55,10 +49,10 @@ function saveLayout(){
 function resize(zoom){
   if(!win||win.isDestroyed())return;
   const old=win.getBounds();
-  const area=screen.getDisplayMatching(old).workArea;
+  const display=screen.getDisplayMatching(old);
   settings.zoom=zoom;
-  const fresh=place(area);
-  win.setBounds(place(area,old.x+(old.width-fresh.width)/2,old.y+old.height-fresh.height));
+  const fresh=place(display,zoom);
+  win.setBounds(place(display,zoom,old.x+(old.width-fresh.width)/2,old.y+old.height-fresh.height));
   saveLayout();lastPoint='';
 }
 function command(action,value){
@@ -86,7 +80,7 @@ function menu(){
     {type:'separator'},option('保持置顶','top'),
     {label:'大小',submenu:scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
       checked:settings.zoom===value,click:()=>resize(value)}))},
-    {label:'回到屏幕右下角',click:()=>{win.setBounds(place(screen.getPrimaryDisplay().workArea));saveLayout();}},
+    {label:'回到屏幕右下角',click:()=>{win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();}},
     {type:'separator'},{label:'退出'+title,click:()=>app.quit()}
   ];
   forceHit=true;win.setIgnoreMouseEvents(false);
@@ -102,9 +96,7 @@ function point(){
   if(!win||win.isDestroyed()||win.isMinimized())return;
   const p=screen.getCursorScreenPoint();
   if(anchor){
-    const x=anchor.left+p.x-anchor.x,y=anchor.top+p.y-anchor.y;
-    const at=place(screen.getDisplayNearestPoint(p).workArea,x,y);
-    win.setPosition(at.x,at.y,false);
+    moveDrag(win,anchor,p,screen.getDisplayNearestPoint(p),settings.zoom);
   }
   const b=win.getContentBounds();
   const x=p.x-b.x,y=p.y-b.y;
@@ -127,9 +119,13 @@ function ipc(){
   ipcMain.on('pet:hit',(e,enabled)=>{if(valid(e)){hit=enabled===true;applyHit();}});
   ipcMain.on('pet:drag',(e,dragging)=>{
     if(!valid(e))return;
-    const {x,y}=screen.getCursorScreenPoint(),[left,top]=win.getPosition();
-    anchor=dragging?{x,y,left,top}:null;
-    if(!anchor)saveLayout();
+    if(dragging&&!anchor){
+      const {x,y}=screen.getCursorScreenPoint(),[left,top]=win.getPosition();
+      anchor={x,y,left,top,last:{...win.getBounds()},display:screen.getDisplayNearestPoint({x,y}).id};
+    }else if(!dragging&&anchor){
+      point();
+      anchor=null;saveLayout();
+    }
     applyHit();
   });
   ipcMain.on('pet:menu',e=>{if(valid(e))menu();});

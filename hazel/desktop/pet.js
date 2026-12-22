@@ -17,14 +17,23 @@
   function report(){
     if(reporting)api.status({...model.report(),fps,busy,notice});
   }
+  // Changing canvas.width clears the drawing buffer. Do it only on a real
+  // size change, immediately before drawing its replacement in the same frame.
+  let sizeDirty=true;
+  function requestResize(){sizeDirty=true;}
   function resize(){
+    sizeDirty=false;
     const w=portrait.clientWidth,h=portrait.clientHeight;
     if(!w||!h)return;
     const dpr=window.devicePixelRatio||1;
     const density=quality==='detail'?Math.min(2.3,Math.max(1.85,dpr),1820/h):
       quality==='eco'?Math.min(1.1,570/h):Math.min(1.60,Math.max(1.4,dpr),850/h);
-    view.width=Math.round(w*density);view.height=Math.round(h*density);
-    matte.width=Math.max(1,Math.ceil(w*.39));matte.height=Math.max(1,Math.ceil(h*.39));
+    const vw=Math.round(w*density),vh=Math.round(h*density);
+    const mw=Math.max(1,Math.ceil(w*.39)),mh=Math.max(1,Math.ceil(h*.39));
+    if(view.width===vw&&view.height===vh&&matte.width===mw&&matte.height===mh)return;
+    if(view.width!==vw)view.width=vw;
+    if(view.height!==vh)view.height=vh;
+    matte.width=mw;matte.height=mh;
     silhouette=null;lastMask=-Infinity;
   }
   function hitTest(x,y){
@@ -50,9 +59,10 @@
   }
   let probe=null;
   function draw(time){
-    if(time-lastFrame>1000/(quality==='eco'?30:60)-1.4){
+    if(sizeDirty||time-lastFrame>1000/(quality==='eco'?30:60)-1.4){
       const dt=Math.min(.06,(time-lastFrame)/1000);
       lastFrame=time;
+      if(sizeDirty)resize();
       model.draw(time,dt);
       if(reporting){
         frameCount++;
@@ -247,7 +257,7 @@
     if(action==='pause'){model.pause();report();}
     if(action==='configure'){
       model.configure(value);
-      if(quality!==value.quality){quality=value.quality;resize();}
+      if(quality!==value.quality){quality=value.quality;requestResize();}
     }
     if(action==='report'){reporting=value;rateTime=performance.now();frameCount=0;report();}
     if(action==='check-render')probe={start:performance.now()+950,frames:[]};
@@ -258,7 +268,8 @@
     if(action==='focus'){hideMessage();field.focus();}
   });
   window.addEventListener('beforeunload',()=>{version++;stopSound();});
-  new ResizeObserver(resize).observe(portrait);
+  new ResizeObserver(requestResize).observe(portrait);
+  window.addEventListener('resize',requestResize);
   resize();
   model.init(view).then(()=>requestAnimationFrame(draw)).catch(error=>{
     console.error('Avatar initialization failed',error.name);

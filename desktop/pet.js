@@ -13,12 +13,21 @@
   let busy=false,composition=false,compositionEnd=-Infinity,timer,version=0,playback=0;
   let note=null,currentAudio=null,audioUrl='',manualExpression='neutral';
 
+  // Changing canvas.width clears the drawing buffer. Do it only on a real
+  // size change, immediately before drawing its replacement in the same frame.
+  let sizeDirty=true;
+  function requestResize(){sizeDirty=true;}
   function resize(){
+    sizeDirty=false;
     const w=portrait.clientWidth,h=portrait.clientHeight;
     if(!w||!h)return;
     const density=Math.min(2.3,Math.max(1.75,window.devicePixelRatio||1),1820/h);
-    view.width=Math.round(w*density);view.height=Math.round(h*density);
-    matte.width=Math.max(1,Math.ceil(w*.39));matte.height=Math.max(1,Math.ceil(h*.39));
+    const vw=Math.round(w*density),vh=Math.round(h*density);
+    const mw=Math.max(1,Math.ceil(w*.39)),mh=Math.max(1,Math.ceil(h*.39));
+    if(view.width===vw&&view.height===vh&&matte.width===mw&&matte.height===mh)return;
+    if(view.width!==vw)view.width=vw;
+    if(view.height!==vh)view.height=vh;
+    matte.width=mw;matte.height=mh;
     silhouette=null;lastMask=-Infinity;
   }
   function hitTest(x,y){
@@ -43,9 +52,10 @@
     updateHit();
   }
   function draw(time){
-    if(time-lastFrame>1000/45-1.3){
+    if(sizeDirty||time-lastFrame>1000/45-1.3){
       const dt=Math.min(.06,(time-lastFrame)/1000);
       lastFrame=time;
+      if(sizeDirty)resize();
       model.draw(time,dt);
       // Snapshot only this canvas while its WebGL buffer is valid. Small
       // transient alpha map, never a capture of the underlying screen.
@@ -200,7 +210,8 @@
     if(action==='focus'){hideMessage();field.focus();}
   });
   window.addEventListener('beforeunload',()=>{version++;stopSound();});
-  new ResizeObserver(resize).observe(portrait);
+  new ResizeObserver(requestResize).observe(portrait);
+  window.addEventListener('resize',requestResize);
   resize();
   model.init(view).then(()=>requestAnimationFrame(draw)).catch(error=>{
     console.error('Avatar initialization failed',error.name);

@@ -5,7 +5,7 @@ import subprocess
 from zipfile import ZipFile, ZIP_DEFLATED, ZIP_STORED
 from assistant_setup import ROOT, WEIGHTS, weights
 
-APP = 'main.cjs preload.cjs service.cjs pet.css pet.js portrait.html portrait.js panel.html panel.css panel.js panel-preload.cjs cherry.ico package.json'.split()
+APP = 'main.cjs window-layout.cjs preload.cjs service.cjs pet.css pet.js portrait.html portrait.js panel.html panel.css panel.js panel-preload.cjs cherry.ico package.json'.split()
 
 
 def package(runtime, output, include_weights):
