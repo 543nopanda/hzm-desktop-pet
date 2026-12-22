@@ -318,14 +318,25 @@ async function run(data){
     const talk=source=>room.webContents.executeJavaScript("(()=>{const root=document.querySelector('#hz-conversation').shadowRoot;"+source+"})()");
     for(let i=0;i<60&&!await talk("return !!root.querySelector('.bubble')");i++)await wait(90);
     assert.equal(await talk("return root.querySelector('.bubble').textContent"),replies[0].user);
-    assert.equal(await talk("return !!root.querySelector('img.jelly')"),true);
-    await talk("const field=root.querySelector('textarea');field.value='一起回去？';field.dispatchEvent(new Event('input'));root.querySelector('#send').click();return true");
+    assert.equal(await talk(`
+      const img = root.querySelector('.mine img.jelly');
+      return img.decode().then(() => img.src.endsWith('/lvdong.webp') && img.naturalWidth === 512);
+    `),true);
+    assert.equal(await talk(`
+      const field = root.querySelector('textarea');
+      field.value = '一起回去？';
+      root.querySelector('#smile').click();
+      root.querySelector('#emojis [title="流汗黄豆"]').click();
+      return field.value;
+    `),'一起回去？😅');
+    await talk("root.querySelector('#send').click();return true");
     for(let i=0;i<60&&!await talk("return root.querySelectorAll('.turn').length===2");i++)await wait(90);
     assert.deepEqual(await talk("return [...root.querySelectorAll('.bubble')].map(el=>el.textContent)"),
       replies.flatMap(item=>[item.user,item.reply]));
     assert.equal(replies.length,2);
+    assert.equal(replies[1].user,'一起回去？😅');
     room.close();
-    log('chat PASS: sandbox, previous messages, jelly avatar, one live reply');
+    log('chat PASS: sandbox, previous messages, animated Lvdong, sweat emoji, one live reply');
   }
   const old=win.getBounds();find('大小').submenu[2].click();await wait(250);
   const fresh=win.getBounds();log('scaled',fresh);assert(fresh.width>old.width);

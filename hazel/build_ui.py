@@ -230,9 +230,16 @@ def build() -> str:
     conversation = conversation.split("<!-- END CONVERSATION -->")[0].strip()
     conversation = conversation.replace('<link rel="stylesheet" href="chat.css">',
                                         "<style>" + (desktop / "chat.css").read_text("utf-8") + "</style>")
-    avatar = base64.b64encode((desktop / "hazel-chat.png").read_bytes()).decode("ascii")
-    conversation = conversation.replace('src="hazel-chat.png"', f'src="data:image/png;base64,{avatar}"')
-    conversation = conversation.replace('src="jelly.png"', 'src="' + images["jelly.png"] + '"')
+    # The wearable jelly.png remains in the model atlas, separate from the animated chat avatar.
+    for name, mime in (("hazel-chat.png", "png"), ("lvdong.webp", "webp")):
+        slot = f'src="{name}"'
+        if conversation.count(slot) != 1:
+            raise ValueError(f"Expected one chat avatar slot for {name}")
+        raw = (desktop / name).read_bytes()
+        if mime == "webp" and (raw[:4] != b"RIFF" or raw[8:12] != b"WEBP" or b"ANIM" not in raw):
+            raise ValueError("Expected an animated WebP for the default chat avatar")
+        avatar = base64.b64encode(raw).decode("ascii")
+        conversation = conversation.replace(slot, f'src="data:image/{mime};base64,{avatar}"')
     template = template.replace("<!-- CONVERSATION -->", conversation)
     # The short spoken cue travels with the portable controller. The
     # music belongs to the edited movie, never to a stage connection.

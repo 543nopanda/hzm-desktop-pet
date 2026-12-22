@@ -76,13 +76,6 @@ def build(check=False):
     b = template.index("  <!-- END AVATAR -->") + len("  <!-- END AVATAR -->")
     html = template[:a] + '  <script src="portrait.js"></script>' + template[b:]
     assert html.count("<input ") == 1 and html.count('<button id="open-chat"') == 1
-    jelly = (BASE / "ui" / "hd" / "jelly.png").read_bytes()
-    icon = OUT / "jelly.png"
-    if check:
-        if not icon.is_file() or icon.read_bytes() != jelly:
-            raise SystemExit("Stale jelly.png. Run python build_desktop.py")
-    else:
-        icon.write_bytes(jelly)
     for name, text in [("portrait.js", player()), ("portrait.html", html)]:
         target = OUT / name
         if check:

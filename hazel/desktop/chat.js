@@ -9,7 +9,15 @@ function createHazelConversation(api) {
   const $ = selector => root.querySelector(selector);
   const dialog = $('dialog'), log = $('#log'), messages = $('#messages'), draft = $('#compose');
   const pending = $('#pending'), me = $('#profile img'), hazel = $('.empty img').src;
-  const jelly = me.src, older = $('#older'), status = $('#status'), query = $('#query');
+  // Share one short URL across all message rows in the self-contained web page.
+  // Electron reads the packaged WebP directly. Only uploaded PNGs enter user settings.
+  function defaultAvatar(src) {
+    const prefix = 'data:image/webp;base64,';
+    if (!src.startsWith(prefix) || !Uint8Array.fromBase64) return src;
+    const bytes = Uint8Array.fromBase64(src.slice(prefix.length));
+    return URL.createObjectURL(new Blob([bytes], {type:'image/webp'}));
+  }
+  const jelly = defaultAvatar(me.src), older = $('#older'), status = $('#status'), query = $('#query');
   const shade = $('.shade'), search = $('#search'), menu = $('#options'), emojis = $('#emojis');
   const desktop = typeof api.window === 'function';
   const saveDraft = api.bindDraft?.('chat',draft) || (() => {});
@@ -20,7 +28,7 @@ function createHazelConversation(api) {
     if (text != null) el.textContent = text;
     return el;
   };
-  let thread = '', version = -1, avatar = '', latest = 0, earliest = 0;
+  let thread = '', version = -1, avatar = null, latest = 0, earliest = 0;
   let busy = false, reading = false, serial = 0, lastTime = 0, composing = false;
   let pinned = true, readOnly = false, writeWarning = '', browserOnly = !!api.session;
   let poll, debounce, flashTimer, changeKind, crop, drag;
@@ -47,7 +55,9 @@ function createHazelConversation(api) {
     $('#local').hidden = !api.session;
   }
   function setAvatar(src) {
-    avatar = typeof src === 'string' && src.startsWith('data:image/png;base64,') ? src : '';
+    const next = typeof src === 'string' && src.startsWith('data:image/png;base64,') ? src : '';
+    if (next === avatar) return;
+    avatar = next;
     root.querySelectorAll('img.self').forEach(img => {
       img.src = avatar || jelly;
       img.alt = avatar ? '我的头像' : '绿冻';
@@ -271,8 +281,14 @@ function createHazelConversation(api) {
   }
   listen('more', () => pop(menu));
   listen('smile', () => pop(emojis));
-  for (const emoji of ['😊','🥰','😆','🥺','😭','😳','😎','🤔','😴','🙌','🫶','👍','🌸','🍒','🍮','🦝','🎵','💚']) {
+  for (const [emoji, name] of [
+    ['😊','微笑'], ['🥰','喜欢'], ['😆','大笑'], ['😅','流汗黄豆'], ['🥺','委屈'], ['😭','大哭'], ['😳','脸红'],
+    ['😎','墨镜'], ['🤔','思考'], ['😴','困了'], ['🙌','欢呼'], ['🫶','比心'], ['👍','赞'], ['🌸','樱花'],
+    ['🍒','樱桃'], ['🍮','布丁'], ['🦝','浣熊'], ['🎵','音符'], ['💚','绿心']
+  ]) {
     const btn = node('button','',emoji);
+    btn.title = name;
+    btn.setAttribute('aria-label', name);
     btn.onclick = () => {
       if (draft.value.length - draft.selectionEnd + draft.selectionStart + emoji.length <= draft.maxLength)
         draft.setRangeText(emoji,draft.selectionStart,draft.selectionEnd,'end');

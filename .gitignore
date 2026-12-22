@@ -22,6 +22,7 @@
 !docs/images/live2d-demo.webp
 !hazel/ui/**/*.png
 !hazel/desktop/hazel-chat.png
+!hazel/desktop/lvdong.webp
 !hazel/ui/**/*.webp
 !hazel/ui/**/*.jpg
 *.wav
