@@ -62,6 +62,7 @@ function setPetStyle(config){
   if(ears&&!state.catEars)state.earCue=state.frameTime;
   if(!ears)state.earCue=null;
   Object.assign(state,{hairStyle:config.hair,hat,starPin:config.pin,catEars:ears,
+    outfit:config.outfit==='cream'?'cream':'uniform',
     autoBlink:config.blink,breath:config.breath,petRate:config.speed,petLoop:config.loop,
     swayGain:config.sway,physGain:config.physics,turnLimit:config.turn,
     shotHeight:config.view,eyewear:config.glasses,fringeShadow:config.shadow,

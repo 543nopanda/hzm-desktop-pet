@@ -29,9 +29,10 @@ zoom.onchange=()=>put('zoom',Number(zoom.value));
 const menus={
   hair:[['bob','原版短发'],['long','缎带长发'],['twin','樱桃双马尾']],
   hat:[[0,'不戴帽'],[1,'夜蓝贝雷'],[3,'浣熊贝雷']],
+  outfit:[['uniform','原版制服'],['cream','奶油白裙']],
   glasses:[[0,'摘下眼镜'],[1,'银白半框'],[2,'全黑墨镜']],
   zoom:[.8,1,1.2,1.45].map(n=>[n,Math.round(n*100)+'%']),
-  view:[[420,'近景'],[572,'半身'],[730,'远景']],
+  view:[[420,'近景'],[572,'半身'],[730,'远景'],[1000,'裙摆'],[1650,'全身']],
   quality:[['eco','轻量'],['balanced','均衡'],['detail','高清']],
   turn:[15,20,25].map(n=>[n,'±'+n+'°'])
 };
@@ -66,6 +67,7 @@ api.subscribe(({settings,status,expressions,movements,fitting})=>{
   for(const el of all('[data-toggle]'))el.setAttribute('aria-pressed',String(prefs[el.dataset.toggle]));
   one('#tracking').textContent='视线追踪 '+(prefs.tracking?'开':'关');
   for(const el of all('[data-option]'))active(el,String(prefs[el.dataset.option])===el.dataset.value);
+  for(const el of all('[data-option=view]'))el.hidden=Number(el.dataset.value)>=1000&&prefs.outfit!=='cream';
   for(const el of all('[data-key]')){
     if(el.matches(':active'))continue;
     el.value=String(prefs[el.dataset.key]);el.oninput?.();

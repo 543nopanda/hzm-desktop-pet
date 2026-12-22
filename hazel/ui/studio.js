@@ -3,12 +3,16 @@
       const opts = new URLSearchParams(window.location.search);
       if(performing.stage)document.documentElement.classList.add('stage-only');
       const viewSelect = document.getElementById('view-select');
-      if (['wide', 'portrait', 'face'].includes(opts.get('view'))) viewSelect.value = opts.get('view');
+      const cream=(opts.get('outfit')??document.documentElement.dataset.initialOutfit)==='cream';
+      if(cream&&document.documentElement.dataset.initialOutfit)viewSelect.value='dress';
+      if (['wide', 'portrait', 'face'].includes(opts.get('view'))||
+          cream&&['dress','full'].includes(opts.get('view'))) viewSelect.value = opts.get('view');
       state.camera = viewSelect.value;
       viewSelect.addEventListener('change', () => {
         state.camera = viewSelect.value;
         if (state.routine) state.routine.lockCamera = true;
         state.shotHeight = null;
+        if(state.routine?.paused&&state.routine.frame)drawHeldFrame(canvas,state.routine.frame);
       });
       document.getElementById('btn-routine').addEventListener('click', () => {
         if (state.routine) stopRoutine();
@@ -141,7 +145,7 @@
         });
       });
 
-      const extraLayers=['jelly','wear/raccoon'];
+      const extraLayers=['jelly','wear/raccoon','wear/cream'];
       if(opts.get('layers')!=='build')extraLayers.push(...MANIFEST.overrides.map(k=>'override/'+k));
       if (fringe.packed && opts.get('fringe')!=='trace') {
         extraLayers.push('crown',...fringeLocks.map(part=>part.key));
@@ -169,7 +173,8 @@
         const rect = stage.getBoundingClientRect();
         if (!rect.width || !rect.height) return;
         const cx = rect.left + rect.width * 0.5;
-        const cy = rect.top + rect.height * (state.camera === 'wide' ? .29 : state.camera === 'face' ? .62 : .435);
+        const cy = rect.top + rect.height * (state.camera === 'full' ? .15 : state.camera === 'dress' ? .22 :
+          state.camera === 'wide' ? .29 : state.camera === 'face' ? .62 : .435);
         const nx = (e.clientX - cx) / (rect.width * 0.55);
         const ny = -(e.clientY - cy) / (rect.height * 0.55);
         state.targetMouse.x = Math.max(-1, Math.min(1, nx));

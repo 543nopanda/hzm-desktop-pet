@@ -15,7 +15,7 @@
         'sideLAngle','sideRAngle','rollBend','rollFree','rootAngle','midAngle','tipAngle','ptBounceY'],
       // Preserve the classic unadorned numeric packet and offsets.
       param:[...MOTION_KEYS,...EXPR_PARAM_KEYS.filter(key=>key!=='ParamPleading')],
-      cameras:['portrait','face','wide','review'],
+      cameras:['portrait','face','wide','review','dress','full'],
       modes:['spherical-xy','parallax','planar','cylindrical-x'],
       leans:['hybrid','psd2live','langcore','agent-kit']
     };
@@ -35,6 +35,8 @@
       // Hairstyle IDs 0..2 start the original wardrobe block. A 3 here
       // introduces an optional eye parameter before that same block.
       if(state.p.ParamPleading>.00001)a.push(3,state.p.ParamPleading);
+      // 4 is a standalone costume marker. Uniform packets stay byte-compatible.
+      if(state.outfit==='cream')a.push(4);
       // Preserve the exact classic packet. Optional numeric fields are
       // appended only when the controller has an accessory or alternate cut.
       // Old packets 2 and 5 selected a retired clear rim. Keep those
@@ -57,7 +59,9 @@
       const extended=a[base]===3;
       const pleading=extended?a[base+1]:0;
       if(extended&&!(pleading>0&&pleading<=1))return false;
-      const count=base+(extended?2:0);
+      const marker=base+(extended?2:0);
+      const cream=a[marker]===4;
+      const count=marker+Number(cream);
       const twin=a.length===count+4+twinKeys.length;
       const withTrim=twin||a.length===count+4;
       const styled=a.length===count+3||withTrim;
@@ -73,6 +77,7 @@
       const pull=(obj,keys)=>{for(const key of keys)obj[key]=a[i++];};
       state.frameTime=a[i++];
       state.hairStyle=twin?'twin':styled&&a[count]?'long':'bob';
+      state.outfit=cream?'cream':'uniform';
       twinKeys.forEach((key,j)=>{phys[key]=twin?a[count+4+j]:0;});
       // Keep the glasses and pin from legacy wardrobe frames.
       state.hat=hatKinds[hat]?hat:0;state.catEars=!!(styled&&a[count+1]);
@@ -135,7 +140,7 @@
       if(p.lastFrame){
         p.lastFrame=null;
         state.hairStyle='bob';state.catEars=false;state.earCue=null;
-        state.eyewear=0;state.starPin=false;state.hat=0;
+        state.eyewear=0;state.starPin=false;state.hat=0;state.outfit='uniform';
         restoreLayerVisibility();
         for(const map of [fringeStrength,partGain])for(const k of map.keys())map.set(k,1);
         state.camera='portrait';state.shotHeight=null;state.headMode='spherical-xy';
@@ -273,7 +278,8 @@
       let held=null;
       // The standalone fitting room only needs the model. The bundled
       // music video belongs to the regular offline showcase.
-      const fitting=!!document.documentElement.dataset.initialHat;
+      const dress=!!document.documentElement.dataset.initialOutfit;
+      const fitting=dress||!!document.documentElement.dataset.initialHat;
       button.hidden=fitting;
       button.onclick=()=>{
         held=state.routine&&!state.routine.paused?state.routine:null;
@@ -300,7 +306,8 @@
       if(!['demo','mode','view','expr','turn'].some(k=>opts.has(k)) &&
           !matchMedia('(prefers-reduced-motion: reduce)').matches){
         get('act-sound').checked=false;
-        startRoutine(now,true,fitting||state.hairStyle==='twin'?'sweep':'encore');
+        if(dress&&['dress','full'].includes(state.camera)&&performing.autoCamera)get('act-camera').click();
+        startRoutine(now,true,dress?'twist':fitting||state.hairStyle==='twin'?'sweep':'encore');
       }
     }
 

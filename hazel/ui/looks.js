@@ -4,25 +4,36 @@
       const opts=new URLSearchParams(location.search);
       const buttons=document.querySelectorAll('[data-hair]');
       const hats=document.querySelectorAll('[data-hat]');
+      const outfits=document.querySelectorAll('[data-outfit]');
       const ears=document.getElementById('cat-ears');
-      const switchLook=(hair,on,flick=false,hat=state.hat)=>{
+      const switchLook=(hair,on,flick=false,hat=state.hat,outfit=state.outfit)=>{
         state.hairStyle=hair;
+        state.outfit=outfit==='cream'?'cream':'uniform';
+        const uniform=state.outfit==='uniform';
+        for(const view of document.querySelectorAll('[data-cream-view]'))view.hidden=uniform;
+        if(uniform&&['dress','full'].includes(state.camera)){
+          document.getElementById('view-select').value=state.camera='wide';
+          state.shotHeight=null;
+        }
         state.hat=on?0:hat;
         state.catEars=on;
         state.earCue=flick?state.frameTime:null;
         for(const b of buttons)b.setAttribute('aria-pressed',String(b.dataset.hair===hair));
         for(const b of hats)b.setAttribute('aria-pressed',String(b.dataset.hat===hatKinds[state.hat]));
+        for(const b of outfits)b.setAttribute('aria-pressed',String(b.dataset.outfit===state.outfit));
         ears.setAttribute('aria-pressed',String(on));
         if(state.routine?.paused&&state.routine.frame)
           drawHeldFrame(document.getElementById('live2d-canvas'),state.routine.frame);
       };
       for(const b of buttons)b.onclick=()=>switchLook(b.dataset.hair,state.catEars);
       for(const b of hats)b.onclick=()=>switchLook(state.hairStyle,false,false,hatKinds.indexOf(b.dataset.hat));
+      for(const b of outfits)b.onclick=()=>switchLook(state.hairStyle,state.catEars,false,state.hat,b.dataset.outfit);
       ears.onclick=()=>switchLook(state.hairStyle,!state.catEars,!state.catEars);
       document.getElementById('ear-flick').onclick=()=>switchLook(state.hairStyle,true,true);
       const hair=opts.get('hair')??document.documentElement.dataset.initialHair;
       const hat=Math.max(0,hatKinds.indexOf(opts.get('hat')??document.documentElement.dataset.initialHat));
-      switchLook(['long','twin'].includes(hair)?hair:'bob',!hat&&opts.get('ears')==='1',false,hat);
+      const outfit=opts.get('outfit')??document.documentElement.dataset.initialOutfit;
+      switchLook(['long','twin'].includes(hair)?hair:'bob',!hat&&opts.get('ears')==='1',false,hat,outfit);
       initAccessories(opts);
     }
 

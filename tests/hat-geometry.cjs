@@ -101,7 +101,7 @@ function checkWardrobe(assert){
   const accessories=[0,40,52,58];
   let n=0;
   for(const hairStyle of names)for(const hat of [0,1,3])for(let k=0;k<6;k++){
-    const style={hairStyle,hat,starPin:k>=3,eyewear:k%3,catEars:false};
+    const style={hairStyle,hat,starPin:k>=3,eyewear:k%3,catEars:false,outfit:'uniform'};
     Object.assign(state,style);
     const packed=frame();
     const trim=hat?accessories[hat]+k:[0,1,10,3,4,13][k];
@@ -117,7 +117,17 @@ function checkWardrobe(assert){
     assert.equal(show(pleading),true);
     assert.equal(state.p.ParamPleading,.87);
     for(const key of Object.keys(style))assert.equal(state[key],style[key],key);
+    state.outfit='cream';
+    const cream=frame();
+    assert.equal(cream.length,pleading.length+1);
+    assert.equal(cream[count+2],4);
+    state.outfit='uniform';
+    assert.equal(show(cream),true);
+    assert.equal(state.outfit,'cream');
+    assert.equal(state.p.ParamPleading,.87);
+    assert.equal(state.hat,hat);
     assert.equal(show(packed),true);
+    assert.equal(state.outfit,'uniform');
     assert.equal(state.p.ParamPleading,0);
     n++;
     if(hat){
@@ -129,6 +139,11 @@ function checkWardrobe(assert){
   }
   assert.equal(show(classic),true);
   assert.equal(state.hat,0);
+  assert.equal(show([...classic,4]),true);
+  assert.equal(state.outfit,'cream');
+  assert.equal(show([...classic,4,4]),false);
+  assert.equal(show(classic),true);
+  assert.equal(state.outfit,'uniform');
   for(const value of [0,-1,1.1,NaN,Infinity,'0.5']){
     assert.equal(show([...classic,3,value]),false);
     assert.equal(state.p.ParamPleading,0);

@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parent
 UI = ROOT / "ui"
 OUTPUT = ROOT / "haizawa_mitsuru_live2d.html"
 MODULES = ("controls", "expressions", "physics", "body", "face", "mesh", "rig",
-           "wardrobe", "fringe", "hair", "filaments", "parts", "looks", "twintails", "accessories", "headwear",
+           "wardrobe", "cream", "fringe", "hair", "filaments", "parts", "looks", "twintails", "accessories", "headwear",
            "hats", "raccoon", "beret", "motion", "render", "performance", "studio", "amadeus")
 
 
@@ -207,13 +207,14 @@ def build() -> str:
     for key, encoded in overrides.items():
         images[f"override/{key}.png"] = encoded
 
-    # This trial accessory is independent of the original avatar plates.
-    face = "wear/raccoon.png"
-    raw = (UI / face).read_bytes()
-    validate_png(raw, face, (1317, 1194))
-    if raw[25] != 6:
-        raise ValueError("The raccoon face must have transparent RGBA edges")
-    images[face] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
+    # Preserve the original plate archive. The fitting room uses its own
+    # registered artwork and relies on these pixel coordinates for the UVs.
+    for name, size in (("wear/raccoon.png", (1317, 1194)), ("wear/cream.png", (2119, 4000))):
+        raw = (UI / name).read_bytes()
+        validate_png(raw, name, size)
+        if raw[25] != 6:
+            raise ValueError(f"{name} must have transparent RGBA edges")
+        images[name] = "data:image/png;base64," + base64.b64encode(raw).decode("ascii")
 
     def read(name: str) -> str:
         return (UI / name).read_text(encoding="utf-8").rstrip()
@@ -246,11 +247,12 @@ if __name__ == "__main__":
     parser.add_argument("--demo", action="store_true", help="另存默认打开演出面板的离线单页")
     parser.add_argument("--twins", action="store_true", help="生成默认选中双马尾的单页演示")
     parser.add_argument("--fitting", action="store_true", help="另存浣熊贝雷帽试戴页，默认循环转头与回摆")
+    parser.add_argument("--cream", action="store_true", help="另存奶油白裙试穿页")
     parser.add_argument("--bundle", action="store_true", help="打包原版短发演示、短片与银白半框预览")
     args = parser.parse_args()
-    if sum((args.twins, args.bundle, args.fitting)) > 1:
-        parser.error("--bundle、--twins、--fitting 使用不同的预览入口，需分开生成")
-    if args.bundle or args.twins or args.fitting:
+    if sum((args.twins, args.bundle, args.fitting, args.cream)) > 1:
+        parser.error("--bundle、--twins、--fitting、--cream 使用不同的预览入口，需分开生成")
+    if args.bundle or args.twins or args.fitting or args.cream:
         args.demo = True
     content = build()
     if args.demo:
@@ -259,12 +261,16 @@ if __name__ == "__main__":
             name, preset = "Hazel-twins.html", ' data-initial-hair="twin"'
         elif args.fitting:
             name, preset = "Hazel-fitting.html", ' data-initial-hat="raccoon"'
+        elif args.cream:
+            name, preset = "Hazel-cream.html", ' data-initial-outfit="cream"'
         OUTPUT = ROOT / "preview" / name
         content = content.replace('<html lang="zh-CN">', f'<html lang="zh-CN" data-demo{preset}>', 1)
         if args.twins:
             content = content.replace("<title>灰泽满 Hazel", "<title>灰泽满双马尾 · Hazel", 1)
         elif args.fitting:
             content = content.replace("<title>灰泽满 Hazel", "<title>灰泽满试帽间 · Hazel", 1)
+        elif args.cream:
+            content = content.replace("<title>灰泽满 Hazel", "<title>灰泽满奶油白裙 · Hazel", 1)
         if not args.check:
             OUTPUT.parent.mkdir(exist_ok=True)
     if args.check:

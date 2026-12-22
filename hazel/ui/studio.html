@@ -25,6 +25,8 @@
         <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path fill="currentColor" d="M2 1 11 6 2 11Z"/></svg>播放成片
       </button>
       <select id="view-select" aria-label="镜头距离">
+        <option value="full" data-cream-view hidden>全身</option>
+        <option value="dress" data-cream-view hidden>裙摆</option>
         <option value="wide">半身</option>
         <option value="portrait" selected>直播近景</option>
         <option value="face">表情特写</option>
@@ -160,6 +162,10 @@
           <button type="button" data-hat="none" aria-pressed="true">不戴帽</button>
           <button type="button" data-hat="beret" aria-pressed="false">夜蓝贝雷</button>
           <button type="button" data-hat="raccoon" aria-pressed="false">浣熊贝雷</button>
+        </div>
+        <div class="look-row accessory-row" role="group" aria-label="服装">
+          <button type="button" data-outfit="uniform" aria-pressed="true">原版制服</button>
+          <button type="button" data-outfit="cream" aria-pressed="false" title="官设 1.5 · 樱桃奶油小蛋糕">奶油白裙</button>
         </div>
         <div class="look-row accessory-row" role="group" aria-label="眼镜与发夹">
           <button id="silver-glasses" aria-pressed="false" title="戴上或摘下银白色下半框眼镜">银白半框</button>

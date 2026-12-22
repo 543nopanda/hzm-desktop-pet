@@ -16,7 +16,7 @@ window.petModel=(()=>{
     for(const layer of MANIFEST.layers){
       state.layerVisible[layer.name]=true;image(layer.name,layer.file);
     }
-    for(const key of ['jelly','wear/raccoon',...MANIFEST.overrides.map(k=>'override/'+k)])image(key,key+'.png');
+    for(const key of ['jelly','wear/raccoon','wear/cream',...MANIFEST.overrides.map(k=>'override/'+k)])image(key,key+'.png');
     if(fringe.packed)for(const key of ['crown',...fringeLocks.map(f=>f.key)])image(key,key+'.png');
     await Promise.all(Object.values(loadedImgs).map(bitmap=>bitmap.decode()));
     prepareDetails();state.categories=configureParts();

@@ -103,6 +103,14 @@ async function run(data){
     options[2].click();await wait(280);
     assert.equal(await js('state.hat'),3);
     await snap('raccoon');
+    const clothes=find('服装').submenu;
+    assert.deepEqual(clothes.map(item=>item.label),['原版制服','奶油白裙']);
+    clothes[1].click();await wait(280);
+    await js('petModel.draw(performance.now()+33);true');
+    assert(await js("state.outfit==='cream'&&state.hat===3&&renderer.drawn.includes('cream-dress')"));
+    await snap('cream-hat');
+    clothes[0].click();await wait(180);
+    assert.equal(await js('state.outfit'),'uniform');
     options[0].click();await wait(180);
     assert.equal(await js('state.hat'),0);
   }
@@ -239,6 +247,20 @@ async function run(data){
       assert.equal(await js('state.targetMouse.x'),0);
       if(faults.length)throw Error(kind+' '+faults[0]);
     }
+    await chooseHat(1);
+    await click('[data-option=outfit][data-value=cream]');
+    await js('petModel.draw(performance.now()+33);true');
+    assert(await js("state.outfit==='cream'&&state.hat===1&&renderer.drawn.includes('cream-dress')&&!renderer.drawn.includes('torso_core')"));
+    for(const height of [1000,1650]){
+      await click('[data-option=view][data-value="'+height+'"]');
+      await js('petModel.draw(performance.now()+33);true');
+      assert.equal(await js('state.shotHeight'),height);
+    }
+    await capture('cream');
+    await click('[data-option=outfit][data-value=uniform]');
+    await js('petModel.draw(performance.now()+33);true');
+    assert(await js("state.outfit==='uniform'&&state.shotHeight===730&&renderer.drawn.includes('torso_core')"));
+    await click('[data-option=view][data-value="572"]');
     await click('[data-toggle=pin]');await click('[data-toggle=ears]');
     assert(await js('state.starPin&&state.catEars'));
     await chooseHat(3);assert(await js('state.starPin&&!state.catEars&&state.hat===3'));

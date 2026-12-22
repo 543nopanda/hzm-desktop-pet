@@ -18,7 +18,7 @@ const config=path.join(app.getPath('userData'),'layout.json');
 app.enableSandbox();
 let win=null,watch=null,anchor=null,expressions=[],lastPoint='',forceHit=false,first=true;
 const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0,
-  hair:'bob',hat:fitting?3:0,ears:false,pin:false,shadow:true,blink:true,breath:true,
+  hair:'bob',outfit:'uniform',hat:fitting?3:0,ears:false,pin:false,shadow:true,blink:true,breath:true,
   view:572,sway:.36,physics:1,hairMotion:1,turn:25,loop:false,speed:1,quality:'balanced'};
 const scales=[.8,1,1.2,1.45];
 function validZoom(value){
@@ -31,7 +31,9 @@ function zoomStep(direction){
   setSetting('zoom',next);
 }
 const hats=[[0,'不戴帽'],[1,'夜蓝贝雷帽'],[3,'浣熊贝雷帽']];
-const choices={hat:hats.map(([id])=>id),glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
+const outfits=[['uniform','原版制服'],['cream','奶油白裙']];
+const choices={hat:hats.map(([id])=>id),glasses:[0,1,2],view:[420,572,730,1000,1650],hair:['bob','long','twin'],
+  outfit:outfits.map(([id])=>id),
   turn:[15,20,25],speed:[.65,.85,1,1.25],quality:['eco','balanced','detail']};
 const ranges={physics:[0,1.5],sway:[0,1],hairMotion:[0,1.5]};
 const panelUrl=pathToFileURL(path.join(__dirname,'panel.html')).href;
@@ -64,10 +66,12 @@ function bindPin(target){
 }
 function setSetting(key,v){
   if(!allowed(key,v)||settings[key]===v)return;
+  if(key==='view'&&v>=1000&&settings.outfit!=='cream')return;
   if(key==='zoom')resize(v);
   else{
     if(key==='ears'&&v)settings.hat=0;
     if(key==='hat'&&v)settings.ears=false;
+    if(key==='outfit'&&v==='uniform'&&settings.view>=1000)settings.view=730;
     settings[key]=v;
     if(key==='top'){
       applyPin(win);
@@ -160,6 +164,7 @@ function initialBounds(){
     if(saved.hat===2)saved.hat=0;
     for(const key of Object.keys(settings))if(allowed(key,saved[key]))settings[key]=saved[key];
     if(settings.hat)settings.ears=false;
+    if(settings.outfit!=='cream'&&settings.view>=1000)settings.view=730;
     if(Number.isSafeInteger(saved.x)&&Number.isSafeInteger(saved.y)){
       const point={x:saved.x,y:saved.y};
       return place(screen.getDisplayNearestPoint(point),settings.zoom,point.x,point.y);
@@ -207,6 +212,9 @@ function menu(){
     {label:'眼镜',submenu:glasses},
     {label:'帽子',submenu:hats.map(([k,label])=>({
       label,type:'radio',checked:settings.hat===k,click:()=>setSetting('hat',k)
+    }))},
+    {label:'服装',submenu:outfits.map(([k,label])=>({
+      label,type:'radio',checked:settings.outfit===k,click:()=>setSetting('outfit',k)
     }))},
     ...(service.hasVoice?[option('语音回复','voice')]:[]),
     {label:'停止朗读',visible:service.hasVoice&&settings.voice,click:()=>command('stop')},
