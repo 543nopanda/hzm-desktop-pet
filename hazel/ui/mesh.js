@@ -394,7 +394,7 @@
         const cast=options.shadow?.project;
         gl.bufferSubData(gl.ARRAY_BUFFER,0,cast?mesh.shade.vertices:mesh.vertices);
         const texture = this.images.get(img);
-        const mipmap=!options.dynamic;
+        const mipmap=!options.dynamic||options.mipmaps;
         if (!texture) {
           const tex = gl.createTexture();
           gl.bindTexture(gl.TEXTURE_2D,tex);
@@ -407,7 +407,10 @@
           if (mipmap) gl.generateMipmap(gl.TEXTURE_2D);
         } else {
           gl.bindTexture(gl.TEXTURE_2D,texture);
-          if (options.dynamic&&!this.uploaded.has(img))gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,img);
+          if (options.dynamic&&!this.uploaded.has(img)) {
+            gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,img);
+            if (mipmap) gl.generateMipmap(gl.TEXTURE_2D);
+          }
         }
         if(options.dynamic)this.uploaded.add(img);
         if(options.domeDetail){

@@ -1,7 +1,8 @@
     // IDs are local wardrobe choices. Six codes per hat preserve all
     // combinations of the two glasses and the independent star pin.
     // Leave 46..51 unassigned (an obsolete cap in a private prototype).
-    const hatKinds=['none','beret','straw','raccoon'];
+    // Keep retired ID 2 and its packet range reserved for old recordings.
+    const hatKinds=['none','beret',null,'raccoon'];
     const hatPackets=[0,40,52,58];
 
     // A common, gently foreshortened dome in the local head frame.
@@ -61,7 +62,6 @@
         for(const [x,y]of edge)outline.push(map(x,y));
       };
       if(state.hat===1)fitBeret(r,add);
-      if(state.hat===2)fitStraw(r,add);
       if(state.hat===3)fitRaccoon(r,add);
       return r.hatRig={key,back,front,outline};
     }
@@ -70,7 +70,7 @@
 
     function drawHatParts(parts){
       for(const {id,rect,grid,compact,paint,map,contact} of parts)
-        lookCut(id,rect,...grid,paint,map,{compact,contact});
+        lookCut(id,rect,...grid,paint,map,{compact,contact,aa:true});
     }
 
     function drawHatBack(r){drawHatParts(hatRig(r).back);}

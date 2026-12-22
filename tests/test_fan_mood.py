@@ -43,6 +43,9 @@ class FanMoodTests(unittest.TestCase):
         self.assertLess(self.engine.update_from_user_message("绿冻说你真难看")["last_delta"], 0)
         self.assertGreater(self.engine.update_from_user_message("谢谢")["last_delta"], 0)
         self.assertEqual(emotion.detect_expr_request("做个发现绿冻的表情"), "jelly")
+        self.assertEqual(emotion.detect_expr_request("来个眼巴巴的表情"), "pleading")
+        self.assertEqual(emotion.detect_expr_request("做个可怜巴巴的表情"), "pleading")
+        self.assertEqual(emotion.detect_expr_request("做个闪亮期待的表情"), "awestruck")
         with patch.object(emotion.random, "random", return_value=1.0):
             result = self.engine.evaluate_expr_request("wink")
             self.assertFalse(result["accepted"])

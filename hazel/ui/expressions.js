@@ -22,6 +22,8 @@
                    mouth: [0, -.67], cheek: .42, puff: 1, round: .64, pitch: -.8 },
       cry:       { label: '委屈含泪', eyes: [.94, .94], brow: [-.1, -.12, .93],
                    mouth: [.14, -.26], cheek: .38, tears: 1, pitch: -2.3, look: [0, .18], iris: 1.028 },
+      pleading:  { label: '眼巴巴', eyes: [.975, .975], brow: [-.48, -.46, .04],
+                   mouth: [0, -.09], cheek: .29, pleading: 1, iris: .985, look: [0, .035], roll: -1.2 },
       dark:      { label: '无语黑脸', eyes: [.96, .94], brow: [-.08, 0, .29],
                    mouth: [0, .16], shade: 1, glare: .28, pitch: -3.6, roll: 1.2 },
       shy:       { label: '害羞脸红', eyes: [.81, .84], smile: .18, brow: [.01, -.07, .59],
@@ -61,7 +63,8 @@
         ParamCheek: pose.cheek || 0, ParamPuff: pose.puff || 0, ParamTears: pose.tears || 0,
         ParamShade: pose.shade || 0, ParamIris: pose.iris || 1, ParamRound: pose.round || 0,
         ParamSparkle: pose.sparkle || 0, ParamGlare: pose.glare || 0, ParamSkew: pose.skew || 0,
-        ParamExprRoll: pose.roll || 0, ParamExprPitch: pose.pitch || 0
+        ParamExprRoll: pose.roll || 0, ParamExprPitch: pose.pitch || 0,
+        ParamPleading: pose.pleading || 0
       };
     }
 
@@ -93,7 +96,7 @@
       const dur = (typeof duration === 'number' && duration > 40)
         ? duration
         : (name === 'surprise' || name === 'fluster' ? 180
-          : name === 'shy' || name === 'cry' || name === 'warm' || name === 'sigh' ? 340 : 245);
+          : ['shy','cry','warm','sigh','pleading'].includes(name) ? 340 : 245);
       if (animate) {
         // Start from the last displayed shape, including partially faded shading and tears.
         state.exprTransition = { from: {...state.p}, to: target, start, duration: dur };

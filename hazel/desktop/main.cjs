@@ -30,8 +30,8 @@ function zoomStep(direction){
   const next=direction===0?1:Math.max(60,Math.min(200,percent+5*direction))/100;
   setSetting('zoom',next);
 }
-const hatNames=['不戴帽','夜蓝贝雷帽','缎带草帽','浣熊贝雷帽'];
-const choices={hat:hatNames.map((_,i)=>i),glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
+const hats=[[0,'不戴帽'],[1,'夜蓝贝雷帽'],[3,'浣熊贝雷帽']];
+const choices={hat:hats.map(([id])=>id),glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
   turn:[15,20,25],speed:[.65,.85,1,1.25],quality:['eco','balanced','detail']};
 const ranges={physics:[0,1.5],sway:[0,1],hairMotion:[0,1.5]};
 const panelUrl=pathToFileURL(path.join(__dirname,'panel.html')).href;
@@ -157,6 +157,7 @@ function initialBounds(){
   if(testing)return place(primary,settings.zoom);
   try{
     const saved=JSON.parse(fs.readFileSync(config,'utf8'));
+    if(saved.hat===2)saved.hat=0;
     for(const key of Object.keys(settings))if(allowed(key,saved[key]))settings[key]=saved[key];
     if(settings.hat)settings.ears=false;
     if(Number.isSafeInteger(saved.x)&&Number.isSafeInteger(saved.y)){
@@ -204,7 +205,7 @@ function menu(){
     {label:'切换表情',enabled:faces.length>0,submenu:faces.slice(0,10)},
     ...(faces.length>10?[{label:'更多表情',submenu:faces.slice(10)}]:[]),
     {label:'眼镜',submenu:glasses},
-    {label:'帽子',submenu:hatNames.map((label,k)=>({
+    {label:'帽子',submenu:hats.map(([k,label])=>({
       label,type:'radio',checked:settings.hat===k,click:()=>setSetting('hat',k)
     }))},
     ...(service.hasVoice?[option('语音回复','voice')]:[]),

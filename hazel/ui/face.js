@@ -88,12 +88,17 @@
     function irisPose(dir,gazeX,gazeY,basis) {
       const length=Math.max(1,Math.hypot(gazeX,gazeY));
       const x=gazeX/length,y=gazeY/length,far=basis?.far||0;
-      const angle=x*.412+(basis?.yaw||0)*.122;
+      const yaw=basis?.yaw||0;
+      const angle=x*.412+yaw*.1;
       const pitch=y*.31-(basis?.pitch||0)*.092;
+      // Use the same gaze in both sockets. The far eyelids foreshorten
+      // more than the iris, especially when looking toward the nose.
+      const near=Math.max(0,yaw*dir);
+      const focus=2.85+.86*far-1.11*near;
       return {
-        x:2.85+5.45*dir*x-1.2*far,y:-.12+3.85*y+phys.hlBounceY*.16,
+        x:focus+5.45*dir*x*(1-.13*far),y:-.12+3.85*y+phys.hlBounceY*.16,
         width:(basis?.iris||1)*Math.cos(angle),height:Math.cos(pitch),
-        pupilWidth:1-.046*x*x-.028*far,pupilHeight:1-.037*y*y,
+        pupilWidth:1-.046*x*x+.126*far,pupilHeight:1-.037*y*y-.042*far,
         pupilX:.62*x-.36*dir*far,pupilY:.54*y,tilt:-angle*pitch*.63
       };
     }
@@ -153,6 +158,33 @@
       g.drawImage(plate,-r+dx-u,-r+dy-v,2*r,2*r);
     }
 
+    // A broad window, its small adjoining lobe and a second round
+    // reflection low in the iris. Both eyes see the same light source.
+    // Work in the unmirrored iris frame so the pair stays on camera
+    // left through turns. The aperture and the iris clip both apply.
+    function pleadingLight(g,r,dx,dy,lid,strength){
+      g.save();
+      g.globalAlpha*=strength*arSmoothstep((lid.open-.08)/.34);
+      g.translate(dx*.58,dy*.53+.56+3.4*(1-arSmoothstep((lid.open-.31)/.55)));
+      g.scale(r/16,r/16);
+      g.fillStyle='#fffefd';
+      g.beginPath();
+      g.moveTo(-7.8,-5.6);
+      g.bezierCurveTo(-10.5,-10.7,-4.8,-12.1,1.2,-11.6);
+      g.bezierCurveTo(7.4,-11.3,8.1,-8.4,4.3,-5.8);
+      g.quadraticCurveTo(1.8,-4,-2.5,-4.1);
+      g.bezierCurveTo(-3.4,1.4,-10.3,.27,-9.5,-3);
+      g.quadraticCurveTo(-9.4,-4.6,-7.8,-5.6);
+      g.fill();
+      g.beginPath();
+      g.ellipse(-4.3,7.25,4.96,3.95,.38,0,2*Math.PI);
+      g.fill();
+      g.globalAlpha*=.92;
+      g.beginPath();
+      g.ellipse(9.1,2.42,1.54,2.93,.21,0,2*Math.PI);
+      g.fill();g.restore();
+    }
+
     function drawIris(g, side, dir, lid, gazeX, gazeY, basis) {
       const p = state.p;
       const iris=state.layerVisible['irides-'+side];
@@ -162,6 +194,7 @@
       const model=irisPose(dir,gazeX,gazeY,basis);
       irisWindow(model,lid,gazeY);
       const r = 16.16 * phys.irisScale;
+      const pleading=p.ParamPleading;
       g.save();
       g.translate(model.x,model.y);
       g.rotate(dir*model.tilt);
@@ -184,6 +217,20 @@
           [.32, 'rgba(164,170,176,0)'], [.68, 'rgba(220,222,216,.12)'], [1, 'rgba(232,229,219,.36)']
         ]);
         g.fillRect(-r, -r, 2*r, 2*r);
+        if(pleading>.001){
+          // The large white spots need a quiet graphite ground. Let the
+          // lower crescent and original pupil show through the wash.
+          g.save();
+          g.globalAlpha*=pleading;
+          g.fillStyle=stops(g.createLinearGradient(0,-r,0,r),[
+            [0,'#1e1d22d0'],[.46,'#353438f3'],[.77,'#78787bed'],[1,'#bab9bc8c']]);
+          g.fillRect(-r,-r,2*r,2*r);
+          g.fillStyle='#e1e0dd91';
+          g.beginPath();g.ellipse(1.8,12,8.5,2.75,-.09,0,2*Math.PI);g.fill();
+          g.strokeStyle='#393638da';g.lineWidth=1.06;
+          g.beginPath();g.ellipse(0,0,r*.913,r*.952,0,0,Math.PI*2);g.stroke();
+          g.restore();
+        }
       }
       if(glints){
         const drift=layerMotion('catchlight-'+side);
@@ -194,7 +241,12 @@
         const roll=-.78*(basis?.roll||0)*drift;
         g.rotate(roll);
         g.globalAlpha*=arClamp(1-(.25*(basis?.far||0)+.1*Math.max(0,-pitch))*drift,.42,1);
-        glintWindow(g,groupSheet('glint-'+side),lid,model,dir,r,dx,dy,roll);
+        if(pleading<.999){
+          g.save();g.globalAlpha*=1-pleading;
+          glintWindow(g,groupSheet('glint-'+side),lid,model,dir,r,dx,dy,roll);
+          g.restore();
+        }
+        if(pleading>.001)pleadingLight(g,r,dx,dy,lid,pleading);
         g.restore();
       }
       if (iris && p.ParamShade > .001) {
@@ -465,7 +517,7 @@
         for (const dir of [-1, 1]) {
           if(state.layerVisible[dir<0?'blush-west':'blush-east']===false)continue;
           const x = 384.8 + dir * 49 + (dir < 0 ? eyeR : eyeL);
-          const y = 229.5 + (dir < 0 ? eyeYR : eyeYL) - 2 * p.ParamPuff;
+          const y = 229.5 + (dir < 0 ? eyeYR : eyeYL) - 2 * p.ParamPuff + 3.1*p.ParamPleading;
           g.save();
           g.translate(x, y);
           g.rotate(-dir * .12);
@@ -477,11 +529,12 @@
           ]);
           g.fillRect(-40, -40, 80, 80);
           g.scale(1, 1 / .59);
-          g.strokeStyle = 'rgba(204,107,115,.115)';
+          const pleading=p.ParamPleading;
+          g.strokeStyle='rgba(204,107,115,'+(.115+.26*pleading)+')';
           g.lineWidth = .61;
           g.beginPath();
           for (let j = -4; j <= 4; j++) {
-            const l = (3.1 + 5.1 * tone) * Math.sqrt(1 - .047 * j * j);
+            const l = (3.1 + 5.1 * tone + 5 * pleading) * Math.sqrt(1 - .047 * j * j);
             g.moveTo(j * 3.25 + .24, -l);
             g.lineTo(j * 3.25 - .24, l);
           }
@@ -508,7 +561,8 @@
       const spread = state.visemeSpread || 0;
       const smile = arClamp(form, -1, 1);
       const length = 8.7 + smile * 2.4 + open * 1.55 + spread * 2.05;
-      const w = length * (1 - .33 * round) * (1 - Math.abs(nx) * .135);
+      const pursed=p.ParamPleading*(1-arSmoothstep(open/.18));
+      const w = length * (1 - .33 * round) * (1 - Math.abs(nx) * .135) * (1-.159*pursed);
       const h = open * (13.9 + 2.6 * round) * (1 - .028*ny*ny + .073*ny);
       const press = p.ParamPuff * (1 - open);
       const center = .35 + .68 * press;
@@ -523,7 +577,7 @@
       const tremble = p.ParamTears * .29 * Math.sin(state.frameTime * .037);
       const [mx, my] = MANIFEST.mouth_center;
       g.save();
-      g.translate(mx, my + tremble - .19);
+      g.translate(mx, my + tremble - .19 - .85*pursed);
       g.rotate(nx*(ny*.03-.18));
       g.scale(1-.043*nx*nx,1);
       g.lineJoin = 'round';
@@ -534,8 +588,8 @@
       // tongue, highlight or tooth shape drawn inside the mask.
       const upper=new Path2D();
       upper.moveTo(-w,ly);
-      upper.bezierCurveTo(-w*breadth,control,-w*.36,top,0,top);
-      upper.bezierCurveTo(w*.36,top,w*breadth,control,w,ry);
+      upper.bezierCurveTo(-w*breadth,control+.45*pursed,-w*.36,top-.16*pursed,0,top);
+      upper.bezierCurveTo(w*.36,top-.16*pursed,w*breadth,control+.32*pursed,w,ry);
       // Both lips share the same x parametrisation. The gap tends to zero
       // at the corners and is nonnegative even for a crooked, small smile.
       const outline=path=>{
@@ -612,13 +666,17 @@
 
       // Closed neutral lips have a tiny break in the middle, with darker
       // corners. Keep some width at rest, even when the top teeth disappear.
-      const centerAlpha = arClamp(shade * .85 - .34 + open * 2.3 + .33 * Math.abs(smile), .045, .96);
+      const centerAlpha = arClamp(shade * .85 - .34 + open * 2.3 + .33 * Math.abs(smile) + .62*pursed, .045, .96);
       g.strokeStyle = stops(g.createLinearGradient(-w, 0, w, 0), [
         [0, 'rgba(125,70,72,.80)'], [.13, 'rgba(143,82,83,.79)'],
         [.5, 'rgba(150,91,95,' + centerAlpha + ')'],
         [.87, 'rgba(143,82,83,.79)'], [1, 'rgba(125,70,72,.80)']
       ]);
-      g.lineWidth = .73 - .23 * open;
+      g.lineWidth = .73 - .23 * open - .24*pursed;
       if(state.layerVisible['mouth-lips']!==false)g.stroke(upper);
+      if(pursed>.001&&state.layerVisible['lip-glint']){
+        g.globalAlpha*=pursed;g.fillStyle='#fff';
+        g.beginPath();g.ellipse(-1.1,center+1.5,1.11,.4,-.09,0,2*Math.PI);g.fill();
+      }
       g.restore();
     }

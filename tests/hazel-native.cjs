@@ -77,7 +77,8 @@ async function run(data){
   };
   await wait(470);
   assert(!win.isVisible()&&win.isAlwaysOnTop());
-  assert.equal(data?.expressions?.length,local?24:5);
+  assert.equal(data?.expressions?.length,local?25:5);
+  if(local)assert.ok(data.expressions.some(([key,label])=>key==='pleading'&&label==='眼巴巴'));
   assert.equal(await js("typeof require+','+typeof process+','+document.querySelectorAll('input').length+','+document.querySelectorAll('button').length"),'undefined,undefined,1,0');
   const pref=wc.getLastWebPreferences();
   assert(pref.contextIsolation&&pref.sandbox&&!pref.nodeIntegration&&pref.webSecurity);
@@ -97,9 +98,9 @@ async function run(data){
   assert.equal(find('眼镜').submenu[1].label,'银白下半框');
   if(local){
     const options=find('帽子').submenu;
-    assert.deepEqual(options.map(item=>item.label),['不戴帽','夜蓝贝雷帽','缎带草帽','浣熊贝雷帽']);
+    assert.deepEqual(options.map(item=>item.label),['不戴帽','夜蓝贝雷帽','浣熊贝雷帽']);
     assert.equal(await js('state.hat'),process.argv.includes('--fitting')?3:0);
-    options[3].click();await wait(280);
+    options[2].click();await wait(280);
     assert.equal(await js('state.hat'),3);
     await snap('raccoon');
     options[0].click();await wait(180);
@@ -176,7 +177,7 @@ async function run(data){
     for(let i=0;i<30;i++){
       await wait(90);
       panel=BrowserWindow.getAllWindows().find(w=>w!==win);
-      if(panel&&!panel.webContents.isLoading()&&await panel.webContents.executeJavaScript("document.querySelectorAll('[data-expr]').length===24"))break;
+      if(panel&&!panel.webContents.isLoading()&&await panel.webContents.executeJavaScript("document.querySelectorAll('[data-expr]').length===25"))break;
     }
     assert(panel&&!panel.isVisible());
     const pc=code=>panel.webContents.executeJavaScript(code);
@@ -186,7 +187,7 @@ async function run(data){
       const shot=await panel.webContents.capturePage(undefined,{stayHidden:true});
       fs.writeFileSync(base+'-'+name+'.png',shot.toPNG());log('panel',name,shot.getSize());
     };
-    assert.equal(await pc("document.querySelectorAll('[data-expr]').length"),24);
+    assert.equal(await pc("document.querySelectorAll('[data-expr]').length"),25);
     assert.equal(await pc("document.querySelectorAll('[data-motion]').length"),10);
     const firstTab=process.argv.includes('--fitting')?'look':'face';
     assert.equal(await pc("document.querySelector('[data-tab].current').dataset.tab"),firstTab);
@@ -194,6 +195,13 @@ async function run(data){
     await capture('panel');
     await click('#tracking');await point(600,132);assert(await js('state.targetMouse.x>.4'));
     await click('#tracking');await point(-370,132);assert.equal(await js('state.targetMouse.x'),0);
+    await click('[data-expr=pleading]');
+    assert.equal(await js('state.expr'),'pleading');
+    await wait(390);
+    // A hidden Electron window may go a full second between frames.
+    await js('petModel.draw(performance.now());true');
+    assert.ok(await js('state.p.ParamPleading>.999'));
+    await snap('pleading');
     await click('[data-expr=smile]');
     assert.equal(await js('state.expr'),'smile');
     await click('[data-tab=motion]');
@@ -214,12 +222,12 @@ async function run(data){
     const tick=await js('state.routine.tick');
     await click('[data-tab=look]');
     const chooseHat=id=>click('[data-option=hat][data-value="'+id+'"]');
-    const pieces=['','hat-beret-bow','hat-straw-ribbon','hat-raccoon-face'];
-    assert.equal(await pc('document.querySelectorAll("[data-option=hat]").length'),4);
+    const pieces={1:'hat-beret-bow',3:'hat-raccoon-face'};
+    assert.equal(await pc('document.querySelectorAll("[data-option=hat]").length'),3);
     for(const kind of ['long','twin','bob']){
       await click('[data-value='+kind+']');
       assert.equal(await js('state.hairStyle'),kind);
-      for(const id of [3,2,1,0]){
+      for(const id of [3,1,0]){
         await chooseHat(id);
         await js('petModel.draw(performance.now()+33);true');
         assert.equal(await js('state.hat'),id);
@@ -258,7 +266,7 @@ async function run(data){
     }
     await click('[data-action=hide]');assert(panel.isDestroyed());
     assert.equal(await js('state.targetMouse.x'),0);
-    log('panel PASS: 24 poses + 10 motions, refusal, pause/resume, 3 hairstyles, 3 quality levels, tracking on/off');
+    log('panel PASS: 25 poses + 10 motions, refusal, pause/resume, 3 hairstyles, 3 quality levels, tracking on/off');
   }
   const old=win.getBounds();find('大小').submenu[2].click();await wait(250);
   const fresh=win.getBounds();log('scaled',fresh);assert(fresh.width>old.width);

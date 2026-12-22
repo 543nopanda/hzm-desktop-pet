@@ -395,11 +395,12 @@
       const along=(y-186)*r.sinPitch;
       const px=cheek*c+(z*r.cosPitch+.32*along-.4*drop)*s;
       const py=(y-186)*r.cosPitch-r.sinPitch*(z*c-u*s*.58)+drop;
-      // Shape the silhouette on the far side. The cheekbone protrudes
-      // above the hollow, while the underside fans out under the chin.
-      // XY corrections taper continuously to zero on either axis.
       const ridge=1.34*Math.exp(-(((y-217)/17.3)**2))-.73*Math.exp(-(((y-246)/12.3)**2));
       const hollow=r.yaw*cheekArc*(ridge-3.19*Math.exp(-(((y-221)/30)**2)));
+      // Only the silhouette toward the turn rounds out at mouth height.
+      // cheekArc vanishes on the opposite side and on a straight gaze.
+      const fullness=arSmoothstep((y-212)/32)*(1-arSmoothstep((y-244)/30));
+      const round=2.26*cheekArc*fullness*(1-.4*state.p.ParamPuff)*(1-.14*r.pitch*r.pitch);
       const lift=Math.max(0,r.pitch);
       const bow=Math.max(0,-r.pitch);
       const arc=arSmoothstep((y-243)/43);
@@ -410,12 +411,10 @@
       const arch=arSmoothstep((y-225)/32)*Math.tanh(width/21);
       const mass=arch*(2.97*front+1.36*cheekArc);
       const curve=front*arSmoothstep((y-242)/26)*arSmoothstep(width/36);
-      // Preserve the submental curve. The far jaw broadens just below
-      // the cheek then rolls under, avoiding a long straight diagonal.
       const angle=arSmoothstep((width-31)/26);
       const mandible=r.yaw*turn*angle*(1-front)*5.42*Math.exp(-(((y-244)/16.34)**2));
       const underside=r.yaw*turn*Math.tanh(u/16)*arSmoothstep((y-263)/21)*2.19;
-      return [CX+px+hollow+hook+.88*turn*r.yaw*lower-1.13*r.yaw*curve+mandible,
+      return [CX+px+hollow+hook+.88*turn*r.yaw*lower-1.13*r.yaw*curve+mandible+Math.sign(u)*round,
         186+py-2.47*lower*turn+mass+below+corner-underside];
     }
 
@@ -455,7 +454,7 @@
         const sign=side==='l'?1:-1;
         const far=Math.max(0,sign*r.yaw),near=Math.max(0,-sign*r.yaw);
         const depth=far*(.26+.74*far);
-        const scale=state.headMode==='parallax'?1-.13*far:1-.338*depth+.033*near*near-.032*depth*Math.max(0,-r.pitch);
+        const scale=state.headMode==='parallax'?1-.13*far:1-.299*depth+.026*near*near-.023*depth*Math.max(0,-r.pitch);
         const height=(1-.048*r.pitch*r.pitch)*(1-.099*depth);
         const orbit=(near?1:0)*opening;
         const farOrbit=(far?1:0)*opening;
@@ -466,14 +465,14 @@
         const rim=arSmoothstep((Math.abs(r.yaw)-.46)/.54);
         const rollIn=1-.919*arSmoothstep(Math.abs(r.headRotation)/(.29));
         const latitude=rim*rollIn*(1-.49*r.pitch*r.pitch);
-        const rise=latitude*(5.81*far*far-1.37*near*near);
+        const rise=latitude*(5.1*far*far-1.19*near*near);
         const tilt=r.yaw*(.015+.014*depth+.067*r.pitch-.047*orbit+.077*farOrbit)
           -r.yaw*latitude*(.093*far+.041*near);
         const down=Math.max(0,-r.pitch);
         const corner=down*depth*(1.63+.47*far);
         // Let the far iris clear the centre lock at the end of the turn.
         const reveal=arSmoothstep((far-.77)/.23)*rollIn*(1-.6*r.pitch*r.pitch);
-        const position=sign*(12.01*orbit+.48*farOrbit+(sign<0?1.77:1.14)*reveal
+        const position=sign*(10.92*orbit+2.53*farOrbit+(sign<0?1.77:1.14)*reveal
           -1.12*turn-3.52*near*near-3.71*depth-corner);
         const lift=.81*depth-.25*turn-.85*corner+.46*depth*Math.max(0,r.pitch)
           +2.45*orbit+.22*farOrbit-rise;
@@ -481,7 +480,7 @@
         // corners travel different distances. Preserve corneal roundness
         // when the visible opening narrows on the far side.
         return {x:ex-x+position,y:ey-y+lift,bx:bx-x+position*.64+2.25*r.yaw,by:by-166.9+.7*depth+turn*6.55-.73*rise,
-          scale,height,tilt,curve:depth-.44*near,iris:1+.142*depth-.425*orbit,far,yaw:r.yaw,pitch:r.pitch,roll:r.headRotation};
+          scale,height,tilt,curve:.83*depth-.33*near,iris:1+.046*depth-.075*orbit,far,yaw:r.yaw,pitch:r.pitch,roll:r.headRotation};
       };
       const [mx,my]=MANIFEST.mouth_center;
       const [x,y]=projectFace(r,mx,my);

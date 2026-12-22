@@ -13,7 +13,8 @@
         'sinYaw','cosYaw','sinPitch','cosPitch'],
       phys:['irisScale','hlBounceY','bangAngle','bangTipAngle','bangBounceY','cherryAngle','backAngle',
         'sideLAngle','sideRAngle','rollBend','rollFree','rootAngle','midAngle','tipAngle','ptBounceY'],
-      param:[...MOTION_KEYS,...EXPR_PARAM_KEYS],
+      // Preserve the classic unadorned numeric packet and offsets.
+      param:[...MOTION_KEYS,...EXPR_PARAM_KEYS.filter(key=>key!=='ParamPleading')],
       cameras:['portrait','face','wide','review'],
       modes:['spherical-xy','parallax','planar','cylindrical-x'],
       leans:['hybrid','psd2live','langcore','agent-kit']
@@ -31,6 +32,9 @@
       for(const p of capDynamics.values())a.push(p.x,p.tip);
       for(const map of [partGain,fringeStrength])for(const gain of map.values())a.push(gain);
       for(const key of Object.keys(state.layerVisible))a.push(+state.layerVisible[key]);
+      // Hairstyle IDs 0..2 start the original wardrobe block. A 3 here
+      // introduces an optional eye parameter before that same block.
+      if(state.p.ParamPleading>.00001)a.push(3,state.p.ParamPleading);
       // Preserve the exact classic packet. Optional numeric fields are
       // appended only when the controller has an accessory or alternate cut.
       // Old packets 2 and 5 selected a retired clear rim. Keep those
@@ -48,8 +52,12 @@
 
     function showStageFrame(canvas,a){
       const k=stageKeys;
-      const count=17+k.rig.length+k.param.length+MOTION_KEYS.length+k.phys.length+
+      const base=17+k.rig.length+k.param.length+MOTION_KEYS.length+k.phys.length+
         3*hairDynamics.size+2*capDynamics.size+partGain.size+fringeStrength.size+Object.keys(state.layerVisible).length;
+      const extended=a[base]===3;
+      const pleading=extended?a[base+1]:0;
+      if(extended&&!(pleading>0&&pleading<=1))return false;
+      const count=base+(extended?2:0);
       const twin=a.length===count+4+twinKeys.length;
       const withTrim=twin||a.length===count+4;
       const styled=a.length===count+3||withTrim;
@@ -66,7 +74,8 @@
       state.frameTime=a[i++];
       state.hairStyle=twin?'twin':styled&&a[count]?'long':'bob';
       twinKeys.forEach((key,j)=>{phys[key]=twin?a[count+4+j]:0;});
-      state.hat=hat;state.catEars=!!(styled&&a[count+1]);
+      // Keep the glasses and pin from legacy wardrobe frames.
+      state.hat=hatKinds[hat]?hat:0;state.catEars=!!(styled&&a[count+1]);
       state.eyewear=dressed?extras%3:+(extras%3!==0);state.starPin=extras>=3;
       state.earCue=styled&&a[count+2]>=0?state.frameTime-1000*a[count+2]:null;
       const blink=a[i++],mouth=a[i++],gx=a[i++],gy=a[i++];
@@ -76,6 +85,7 @@
       state.physGain=a[i++];state.fringeGain=a[i++];
       state.fringeShadow=!!a[i++];state.neckShadow=!!a[i++];state.translucentBrows=!!a[i++];
       const r={};pull(r,k.rig);pull(state.p,k.param);
+      state.p.ParamPleading=pleading;
       r.p={...state.p};pull(r.p,MOTION_KEYS);pull(phys,k.phys);
       // A controller left open from an older build can still send
       // 30-degree poses. Keep the rig's original /30 calibration while

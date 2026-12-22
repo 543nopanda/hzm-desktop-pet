@@ -12,20 +12,24 @@
       const [x0,y0]=raccoonTailRoot(r,cap);
       const twin=state.hairStyle==='twin';
       const roll=r.headRotation,scale=r.headScale;
-      const root=Math.tanh((phys.rootAngle+.58*r.az+.12*30*r.yaw)/13);
-      const middle=Math.tanh((phys.midAngle-1.08*phys.rootAngle)/7);
-      const tip=Math.tanh((phys.tipAngle-1.12*phys.midAngle)/8);
+      // The three spring positions are delayed versions of the same
+      // turn. Interpolate their angles along the fur. Subtracting two
+      // neighbouring springs amplified the moment they reversed.
+      const rest=(-.58*r.az-3.6*r.yaw)*state.physGain;
+      const root=.13*Math.tanh((phys.rootAngle-rest)/16);
+      const middle=.245*Math.tanh((phys.midAngle/1.08-rest)/17);
+      const tip=.368*Math.tanh((phys.tipAngle/(1.08*1.12)-rest)/18);
       const chain=[],edges=[];
       const steps=52,ds=raccoonLength/steps;
       let x=x0,y=y0;
       for(let i=0;i<=steps;i++){
         const t=i/steps;
-        const mid=arSmoothstep((t-.055)/.63),end=arSmoothstep((t-.53)/.47);
+        const mid=arSmoothstep(t/.76),end=arSmoothstep((t-.42)/.58);
         // Turn the initial tangent with the rear of the cap. Gravity
         // dominates the tip and the two bends recover at different times.
         const side=twin?.14:.028;
-        const bias=side*(1-end)-.36*r.yaw*(1-.51*end);
-        const wave=.095*root*mid+.21*middle*mid*(1-.67*end)+.32*tip*end;
+        const bias=side*(1-end)-.335*r.yaw*(1-.54*end);
+        const wave=arSmoothstep(t/.36)*mix(mix(root,middle,mid),tip,end);
         const angle=.77+bias-.68*mid-.43*end-roll*(1-.91*mid)+wave;
         const s=Math.sin(angle),c=Math.cos(angle);
         const width=1-.078*r.yaw+.042*Math.sin(4.7*t+.4*r.pitch);
@@ -112,25 +116,26 @@
 
     function paintRaccoonTail(g){
       const {fill,line,wash}=brushLook(g);
-      const silhouette='M-14 2 Q-25 16 -26 34 L-28 31 Q-27 48 -26 58 L-29 55 '+
-        'Q-28 66 -28 77 L-29.6 73 Q-30 92 -27 106 L-29 102 Q-30 121 -26 134 '+
-        'L-28 130 Q-27 147 -23 160 L-25 156 Q-24 173 -16 187 L-18 184 '+
-        'Q-14 195 -3 205 L-4 202 Q3 205 9 198 L8 200 Q16 194 19 185 L17 187 Q24 178 25 158 '+
-        'L22.8 161 Q28 146 27 130 L25.5 133 Q30 118 29 99 L26.8 103 Q31 87 29 72 '+
-        'L27 76 Q30 59 28 47 L26.5 50 Q27 25 20 12 L17 3 Z';
+      const silhouette='M-14 2 C-27 17 -27 35 -26 56 Q-28 53 -28 62 '+
+        'C-28 77 -30 91 -27 106 Q-29 102 -29 111 Q-28 135 -23 159 '+
+        'Q-25 155 -23 165 C-20 180 -14 195 -4 202 Q-5 200 -3 202 '+
+        'C5 207 16 195 19 185 Q18 187 20 181 C25 166 28 148 27 130 '+
+        'Q26 132 27 126 Q31 91 28 73 Q30 77 29 65 C29 45 27 22 17 3Z';
       g.save();g.scale(1,raccoonLength/208);
       const shape=fill(silhouette,wash(-30,0,30,0,[[0,'#65575d'],[.21,'#ad968c'],
         [.54,'#d4beb1'],[.78,'#efded1'],[1,'#b5a199']]),'#493b41',.86);
       g.save();g.clip(shape);
       const rnd=fabricRandom(311);
       const band=(y,reverse)=>{
-        const points=[];
+        // Round off the joins in the fur pattern at desktop scale.
+        let path='',px,py;
         for(let i=-36;i<=39;i+=2.1+3.41*rnd()){
           const x=reverse?-i:i;
-          const v=y-6.7*(x/30)**2+2.6*Math.sin(.08*x+y*.09);
-          points.push(x.toFixed(2)+' '+(v+(rnd()-.5)*3.17).toFixed(2));
+          const v=y-6.7*(x/30)**2+2.6*Math.sin(.08*x+y*.09)+(rnd()-.5)*2.3;
+          path+=path?' Q'+px+' '+py+' '+(px+x)*.5+' '+(py+v)*.5:x+' '+v;
+          px=x;py=v;
         }
-        return points.join(' L');
+        return path+' L'+px+' '+py;
       };
       for(const [a,b] of [[0,27],[45,67],[87,108],[128,151],[169,226]]){
         const ink=wash(-30,a,29,a+1,[[0,'#3e3640'],[.2,'#433a42'],[.45,'#51464f'],
@@ -162,12 +167,12 @@
 
     function paintRaccoonHat(g){
       const {fill,line,wash}=brushLook(g);
-      const fur='M-131 110 C-138 109 -142 101 -141 91 L-143 94 Q-145 87 -143 75 '+
-        'L-145 78 Q-145 56 -134 41 L-138 43 Q-126 15 -105 6 L-108 5 '+
-        'Q-91 -8 -70 -11 L-74 -12 Q-52 -20 -24 -20 L-28 -22 '+
-        'Q10 -25 39 -19 L37 -21 Q64 -17 86 -7 L84 -10 Q113 1 124 21 '+
-        'L124 17 Q139 32 139 49 L141 47 Q147 70 140 84 L143 82 '+
-        'Q142 94 136 99 L138 98 Q132 107 126 107 L124 110 '+
+      const fur='M-131 110 C-138 109 -142 101 -142 91 Q-145 87 -143 75 '+
+        'Q-147 63 -134 41 Q-139 44 -133 35 Q-124 17 -105 6 '+
+        'Q-93 -5 -70 -11 Q-73 -12 -65 -14 Q-46 -20 -24 -20 '+
+        'Q-28 -22 -17 -22 Q12 -24 39 -19 Q64 -17 86 -7 Q84 -10 92 -6 '+
+        'Q113 4 124 21 Q138 32 139 49 Q141 46 142 54 Q146 71 140 84 '+
+        'Q143 82 141 90 Q138 102 126 107 L124 110 '+
         'C104 105 83 93 58 91 L60 93 Q43 89 28 90 L31 92 Q11 88 -8 91 '+
         'L-4 92 Q-26 90 -53 95 L-49 96 Q-76 97 -91 103 L-89 101 '+
         'Q-109 105 -124 111 L-122 109Z';

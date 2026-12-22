@@ -107,7 +107,7 @@
         // Shorten the projected length when the free end swings in depth.
         const free=arSmoothstep((s-20)/174);
         const yaw=angle*(1-.74*free)+side*(.17*v-.055*u)+.33*wave;
-        const pitch=tilt*(1-.86*free)+side*(.24*wave+.36*trailing*end);
+        const pitch=tilt*(1-.86*free)+side*(.29*wave+.44*trailing*end)+.095*load*sweep;
         const tx=side*gx*Math.cos(yaw)+gz*Math.sin(yaw);
         const tz=gz*Math.cos(yaw)-side*gx*Math.sin(yaw);
         const ty=gy*Math.cos(pitch)-tz*Math.sin(pitch);
@@ -136,7 +136,8 @@
         // The oval winds slowly around the strand. Use its projected
         // support radius, not a rigid screen-space width multiplier.
         const twist=.158+1.043*Math.sin(t*8.84-.68+side*.24*u)+.77*side*angle
-          +side*(.8*mix(a,b,u)+1.18*trailing*v+.53*wave+.23*Math.sin(roll))+.084*side;
+          +side*(.8*mix(a,b,u)+1.18*trailing*v+.53*wave+.23*Math.sin(roll)
+            +.19*bow*u*(1-v)+.28*curl*v+.084);
         const cs=Math.cos(twist),sn=Math.sin(twist);
         const ratio=.63+.13*arSmoothstep((s-195)/123);
         const radius=Math.hypot(cs,ratio*sn);
@@ -147,14 +148,16 @@
         const reach=radius*swell*perspective;
         const depth=z+tailBand*swell*ratio/radius;
         const orient=side*(.48+Math.sin(theta)*.31);
-        // At the glossy upper bend the changing surface normal carries
-        // the highlight across the lock. Keep a quieter rim near the
-        // fixed beads and the freely twisting, thinner end.
+        // Carry the diffuse colour boundary with each section. Keep
+        // reflected light broad and quiet like the neighbouring bob.
         const bendLight=arSmoothstep((s-29)/48)*(1-arSmoothstep((s-131)/135));
         const light=arClamp(.075+.22*orient+.32*side*Math.sin(theta)-.31*nz
           +.26*cs*sn+(.16+.197*bendLight)*side*r.yaw,-.72,.76);
         const longitude=-.87+.73*Math.sin(twist-.34)+side*.39*angle;
-        const glow=arClamp(1.02+.068*(depth/78)-.085*far+.04*near-.055*nz,.79,1.10);
+        // The turn under the tie takes less sky light than the outward curl.
+        const plane=.019*Math.cos(2*twist-.45)-.027*side*Math.sin(theta);
+        const glow=arClamp(1+.039*(depth/78)-.054*far+.013*near-.034*nz
+          +plane*grip-.034*(1-elbow)*far,.86,1.045);
         prev={s,x,y,z,theta,distance,nz,reach,twist,depth,light,longitude,glow};
         stations.push(prev);
       }
@@ -213,7 +216,7 @@
           (1-.19*arSmoothstep((t-.51)/.42))*Math.pow(1-Math.pow(t,6.4),1.19);
         p.center=.73*Math.sin(8.3*t-.67)+1.8*arSmoothstep((t-.67)/.33);
         p.low=p.center-p.rad;p.high=p.center+p.rad;
-        p.ridge=p.center+p.light*p.rad;
+        p.ridge=p.center+.71*p.light*p.rad;
         p.seam=p.center+p.rad*(.12+.65*Math.sin(p.twist+.16));
         p.fold=p.center+p.rad*(.02+.67*Math.sin(p.twist-.8));
         p.lift=p.rad*(.33+.24*Math.sin(p.twist*1.8+.17));
@@ -235,31 +238,31 @@
         const p=stations[i],t=i/tailCount;
         const shade=arSmoothstep((t-.18)/.33)*(1-.72*arSmoothstep((t-.54)/.28));
         const shadeTip=arSmoothstep((t-.65)/.35);
-        const ambient=(210-24*shade-9*shadeTip)*p.glow;
+        const ambient=(203-16*shade-7*shadeTip)*p.glow;
         const c=Math.round(ambient);
-        colour.addColorStop(t,'rgb('+c+','+(c-4)+','+(c-3+Math.round(4*shade))+')');
+        colour.addColorStop(t,'rgb('+c+','+(c-4)+','+(c-3+Math.round(2*shade))+')');
       }
       g.fillStyle=colour;g.fill(outline);g.save();g.clip(outline);
       // Deep return near the neck and a thin, pale bounce along its
       // rim. Two shadow boundaries turn under at different longitudes.
       band(p=>p.low-1,p=>p.ridge-.22*p.rad+.12*p.rad*Math.sin(p.s*.042),
-        wash(0,2,0,353,[[0,'#483d50ac'],[.16,'#61596a38'],[.44,'#41394e52'],
-          [.63,'#554e6142'],[.86,'#51485668'],[1,'#5e515f22']]));
+        wash(0,2,0,353,[[0,'#483d50ac'],[.16,'#756e7327'],[.44,'#5b535c39'],
+          [.63,'#645d6636'],[.86,'#615a6347'],[1,'#5e515f22']]));
       band(p=>p.low-1,p=>p.center+p.rad*(-.67+.13*Math.sin(p.twist*1.8)),
-        wash(0,3,0,356,[[0,'#3d36477b'],[.23,'#716b7d42'],[.56,'#35304171'],[.86,'#4b404b48'],[1,'#5b536121']]));
-      band(p=>p.high-p.lift*.61,p=>p.high+1,'#6b627137');
+        wash(0,3,0,356,[[0,'#3d36477b'],[.23,'#716b7d42'],[.56,'#4b464c4e'],[.86,'#4b404b48'],[1,'#5b536121']]));
+      band(p=>p.high-p.lift*.61,p=>p.high+1,'#6b65671c');
       // Turning accent under the first and last bend. These are planes
       // within one lock, with their ends returning to the main curve.
       const roll=(p,x,y,k)=>p.fold+k*p.rad*Math.sin(arClamp((p.s-x)/(y-x),0,1)*Math.PI);
       band(p=>roll(p,21,152,-.56),p=>p.fold,
-        wash(0,21,0,153,[[0,'#fff9f800'],[.52,'#fffcf960'],[.91,'#f8f3f13b'],[1,'#fffafa00']]),7,51);
+        wash(0,21,0,153,[[0,'#fff9f800'],[.52,'#ede9e62e'],[.91,'#e1dbd822'],[1,'#fffafa00']]),7,51);
       band(p=>p.fold,p=>roll(p,129,268,.89),
-        wash(0,129,0,267,[[0,'#4c435100'],[.29,'#60526040'],[.69,'#443a4e74'],[1,'#433b4800']]),43,89);
+        wash(0,129,0,267,[[0,'#4c435100'],[.29,'#60526040'],[.69,'#574f5851'],[1,'#433b4800']]),43,89);
       band(p=>p.fold,p=>roll(p,222,356,.77),
-        wash(0,222,0,356,[[0,'#fcf9f500'],[.36,'#e6e0e040'],[.72,'#fdf9f891'],[1,'#f4eeee00']]),74,119);
+        wash(0,222,0,356,[[0,'#fcf9f500'],[.36,'#e6e0e020'],[.72,'#ede9e836'],[1,'#f4eeee00']]),74,119);
       brush(p=>p.fold,wash(0,141,0,337,
-        [[0,'#675f6b00'],[.34,'#483e4a93'],[.68,'#594f5862'],[1,'#62586100']]),.69,47,112);
-      band(p=>p.high-.084*p.rad,p=>p.high-.02*p.rad,'#eee8e849');
+        [[0,'#675f6b00'],[.34,'#483e4a56'],[.68,'#594f5862'],[1,'#62586100']]),.69,47,112);
+      band(p=>p.high-.084*p.rad,p=>p.high-.02*p.rad,'#e2dedd1f');
       // The green is a coloured sector of the ellipse. As its longitude
       // crosses the back tangent only the foreshortened edge is visible.
       const mintEdge=(p,k)=>{
@@ -271,24 +274,15 @@
         wash(0,31,0,340,[[0,'#7ba39700'],[.16,'#8abca397'],[.36,'#8fd8afb5'],
           [.63,'#83b59dba'],[.86,'#94c7b164'],[1,'#9bbdae00']]));
       band(p=>mintEdge(p,-.168),p=>mintEdge(p,-.102),'#635d7248',14,93);
-      band(p=>mintEdge(p,.08),p=>mintEdge(p,.14),
-        wash(0,63,0,260,[[0,'#ddffe600'],[.46,'#cdfada99'],[1,'#baf4dc00']]),21,87);
-      // Let the broad light roll towards the camera, with an irregular
-      // narrow crest. The two never run parallel for the whole length.
-      const sheen=(p,k)=>p.ridge+p.rad*k*(.75+.22*Math.cos(p.s*.046+p.twist));
-      band(p=>sheen(p,-.48),p=>sheen(p,.46),
-        wash(0,5,0,352,[[0,'#fff9f52b'],[.14,'#fffaf845'],[.44,'#eee6e752'],
-          [.62,'#ede7e502'],[.86,'#efe9e450'],[1,'#f8eee900']]));
-      band(p=>p.ridge-p.lift*.36,p=>p.ridge+p.lift*.13,
-        wash(0,18,0,202,[[0,'#fffefa00'],[.37,'#fffefa4e'],[.79,'#f5f1ec15'],[1,'#fffefd00']]),6,68);
+      // One soft, tinted facet. Long white stripes on both edges
+      // would give this thin lock the appearance of a polished tube.
+      band(p=>p.ridge-.49*p.rad,p=>p.ridge+.32*p.rad,
+        wash(0,10,0,351,[[0,'#ebe6e400'],[.23,'#ede9e61e'],[.57,'#e2dcdd12'],
+          [.82,'#e9e5e420'],[1,'#dfdada00']]));
       band(p=>p.seam,p=>p.seam+.24*p.rad*Math.sin((p.s-93)*Math.PI/171),
         wash(0,93,0,264,[[0,'#51495200'],[.35,'#49405229'],[.66,'#5d55664b'],[1,'#55495a00']]),31,88);
       brush(p=>p.seam,wash(0,105,0,296,[[0,'#6d637300'],[.45,'#5a515f60'],
         [.86,'#63586680'],[1,'#63586600']]),.67,35,99);
-      brush(p=>p.center+p.rad*(.72+.11*Math.sin(p.twist*2+.6)),
-        wash(0,20,0,116,[[0,'#fff6ef00'],[.5,'#fff8f390'],[1,'#f4f2ee00']]),.83,7,39);
-      brush(p=>p.low+.13*p.rad,wash(0,92,0,346,[[0,'#f7f4f100'],[.4,'#ece5de78'],
-        [.68,'#d2d2d53a'],[1,'#fff7ed00']]),.84,31,116);
       brush(p=>p.seam-.31*p.rad,wash(0,225,0,355,
         [[0,'#4c464f00'],[.61,'#4b404e66'],[1,'#5b4e5300']]),.61,75,118);
       // The fibres taper back into their own plane, avoiding a third
@@ -296,36 +290,26 @@
       const taper=(p,a,b)=>Math.sin(Math.PI*arClamp((p.s-a)/(b-a),0,1));
       band(p=>p.silk,p=>p.silk+p.rad*.14*taper(p,24,165),
         wash(0,24,0,165,[[0,'#65576700'],[.39,'#65576749'],[.76,'#66586620'],[1,'#64536200']]),8,55);
-      brush(p=>p.silk-.22,wash(0,36,0,152,[[0,'#fff7f200'],[.42,'#fff9f7aa'],
-        [.76,'#fff6f14f'],[1,'#fff7f200']]),.56,12,51);
       band(p=>p.under-p.rad*.093*taper(p,99,270),p=>p.under,
         wash(0,99,0,270,[[0,'#5c4f6200'],[.48,'#473b4d54'],[.71,'#59495e39'],[1,'#5c4f6200']]),33,90);
-      brush(p=>p.under+.13*p.rad*taper(p,105,231),
-        wash(0,105,0,231,[[0,'#ffefe800'],[.56,'#fdf0e961'],[1,'#fdf0e900']]),.5,35,77);
       band(p=>p.silk-.18*p.rad*taper(p,198,348),p=>p.silk,
-        wash(0,198,0,348,[[0,'#fff7f100'],[.44,'#fffdfb79'],[.71,'#fff7f15c'],[1,'#fff9f100']]),66,116);
+        wash(0,198,0,348,[[0,'#e6e2df00'],[.44,'#edeae833'],[.71,'#e9e6e42c'],[1,'#e9e4e200']]),66,116);
       brush(p=>p.silk+.055*p.rad,wash(0,180,0,330,
         [[0,'#4b405000'],[.25,'#4c425150'],[.7,'#59495f29'],[1,'#53445b00']]),.57,60,110);
       // Pinch the contact shadow directly under the two original beads.
       fill('M-18 0 H18 V29 Q12 39 10 41 Q2 27 -4 34 L-12 46 H-18Z',
         wash(0,1,0,43,[[0,'#2d2136a8'],[.52,'#4b3c5291'],[.88,'#36293731'],[1,'#56445e00']]));
-      // Let the crest slip along the changing bend. The reflected
-      // patch spans a few neighbouring stations and does not track
-      // the engraved mint inlay one-to-one.
-      const crest=stations[31],offset=crest.ridge*.77;
-      const drift=crest.theta-stations[50].theta;
+      // A low-contrast mint reflection follows the same turn as the
+      // inlay. Leave the lower bend and the tip in diffuse light.
+      const crest=stations[31];
       g.save();
-      g.translate(offset,87+11*crest.nz+side*5.8+3.5*Math.sin(crest.twist)
-        +Math.sin(crest.theta)*12*side-8*side*drift);
-      g.rotate(.18+.27*Math.sin(crest.twist)+.28*side*crest.theta);
-      g.scale(.88-.092*side*crest.nz,1+.19*Math.sin(crest.twist));
-      fill('M-15 -4 Q-9 -3 -8 -8 L-7 -5 Q-4 -4 -2 -8 L-.7 -6 Q4 -5 6.1 -11 '+
-        'L6.8 -8 Q11 -9 15 -16 L15 -4 Q10 -5 8 4 L6 1 Q4 6 1 5 L0 9 '+
-        'Q-6 7 -6 13 L-8 8 Q-10 7 -13 11Z',
-        wash(0,-12,0,14,[[0,'#e2ffed10'],[.44,'#d3f6e2a1'],[.77,'#d8f9ed71'],[1,'#d4fae400']]));
-      fill('M-2 -15 Q2 -14 7 -19 L6 -16 Q3 -12 -2 -13Z','#fffff5a6');
-      fill('M-9 -2 L-6 -4 L-5 1 L-7 6Z','#f3fff584');
-      g.restore();g.restore();
+      g.translate(crest.ridge*.62,crest.s+8*crest.nz+4*side+4*side*Math.sin(crest.theta));
+      g.rotate(.15+.23*Math.sin(crest.twist)+.17*side*crest.theta);
+      fill('M-13 -2 Q-7 0 -5 -6 L-4 -4 Q1 -2 5 -8 L6 -6 Q9 -6 12 -10 '+
+        'L12 -3 Q8 -3 6 3 L5 1 Q0 6 -3 4 Q-7 3 -9 8 L-10 4 L-13 6Z',
+        wash(0,-10,0,9,[[0,'#c8e4d600'],[.42,'#d6ecdf56'],[.8,'#d2e8de30'],[1,'#d3e8dc00']]));
+      g.restore();
+      g.restore();
       g.strokeStyle=wash(0,0,0,tailLength,[[0,'#423a40'],[.39,'#51484e'],[.74,'#4a444c'],[1,'#59515a']]);
       g.lineWidth=.924;g.stroke(outline);
       return img;
@@ -387,7 +371,7 @@
         const rect=[-tailWidth*.5,0,tailWidth,tailLength],id='twin-fall-'+label;
         const plane=paintTwinLock(id,stations,side);
         renderer.surface(id,plane,rect,14,tailCount,outer,
-          {aa:true,dynamic:true,compact:[7,61],flow:tailFlow()});
+          {aa:true,dynamic:true,mipmaps:true,compact:[7,61],flow:tailFlow()});
       }
     }
 

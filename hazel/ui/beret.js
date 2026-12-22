@@ -2,32 +2,53 @@
     // and knot use the same tilted opening, independent of bang motion.
     function fitBeret(r,add){
       const twin=state.hairStyle==='twin';
-      const crown=crownProjector(r,156,twin?-9:0,72);
+      const long=state.hairStyle==='long';
+      const crown=crownProjector(r,156,twin?-7:3,65,.984);
+      const left=arSmoothstep(-r.yaw*1.2),right=arSmoothstep(r.yaw*1.2);
+      const ease=Math.tanh((r.ribbonA-.69*r.ribbonB)/7);
       const project=(x,y)=>{
         const side=arSmoothstep((-x-45)/70);
         const slack=arSmoothstep((y-55)/114)*side;
-        const ease=Math.tanh((r.ribbonA-.69*r.ribbonB)/7);
-        // The high twin tie occupies the space below the left fold.
-        const height=y-(twin?24*slack:0)+2.3*ease*slack;
-        const edge=arSmoothstep((x-58)/57)*arSmoothstep((y-22)/64);
-        const wrap=(twin?11:3)+7*arSmoothstep(-1.22*r.yaw)+3*r.pitch;
-        return crown(x-.086*y*side+2.7*ease*slack,height+edge*wrap);
+        // The loose crown turns above a snug opening. Tuck the lower
+        // corners back into the temples as the turn exposes an edge.
+        const edge=arSmoothstep((x-24)/88)*arSmoothstep((y-8)/87);
+        const fold=arSmoothstep((y-35)/102)*side;
+        const tuck=fold*(3+11*left+(long?6:0))-.042*y*side;
+        const inset=edge*(2+9*right-11*left+(long?1:0));
+        const height=y-(twin?28:6)*slack+1.25*ease*slack;
+        const wrap=(twin?9:6)+6*left+4*right+2*r.pitch-(long?7+5*right:0);
+        return crown(x+tuck-inset+1.6*ease*slack,height+edge*wrap);
       };
       const bow=hatPin(r,project,-90,96,-.27,.09);
+      // The underside closes the opening behind the hair. Both passes
+      // share a projection and therefore keep their seam during a nod.
+      add(true,'beret-lining',[-141,15,272,165],[40,26],[20,13],paintBeretLining,project,
+        [[-133,128],[-125,163],[-112,174],[111,103],[123,81]]);
       add(false,'beret',[-153,-32,288,219],[48,37],[24,19],paintBeret,project,
         [[-123,182],[-132,171],[-137,146],[-148,129],[-149,96],[-134,56],
           [-86,17],[-51,-4],[-10,-12],[4,-24],[20,-22],[28,-9],[74,-4],
           [99,9],[124,31],[130,52],[128,69],[113,97]],
-        hatShadow(r,5.2,.24,.12,.59));
+        hatShadow(r,6.3,.27,.12,.69));
       add(false,'beret-bow',[-41,-26,82,79],[15,15],[8,8],paintBeretBow,bow,
         [[-37,-20],[-35,12],[-27,42],[-6,49],[24,40],[36,-21]]);
+    }
+
+    function paintBeretLining(g){
+      const {fill,wash}=brushLook(g);
+      // Carry the binding around both sides of the skull. The dark
+      // return should only be visible beyond the silhouette of the hair.
+      fill('M-132 122 C-111 32 14 -2 87 40 Q117 51 123 69 '+
+        'Q121 94 105 105 C87 123 50 130 13 142 Q-67 157 -112 173 '+
+        'Q-134 165 -132 122Z',
+        wash(-133,127,116,86,[[0,'#222339'],[.18,'#151627'],[.76,'#17182a'],[1,'#2b2c45']]),
+        '#141527',1.05);
     }
 
     function paintBeret(g){
       const {fill,line,wash}=brushLook(g);
       // Knitted binding. The top of its arc is hidden in the folds.
-      const band=fill('M-129 124 C-92 55 38 -2 118 77 Q117 89 108 97 '+
-        'C77 64 7 63 -57 96 Q-104 118 -113 175 Q-136 158 -129 124Z',
+      const band=fill('M-129 124 C-92 55 38 -2 120 74 C119 88 113 101 107 101 '+
+        'C102 101 97 92 87 86 C47 61 -8 71 -57 96 Q-104 118 -113 174 Q-136 158 -129 124Z',
         wash(-116,126,90,57,[[0,'#191b31'],[.19,'#242941'],[.45,'#393c57'],
           [.6,'#3f4361'],[.84,'#30334c'],[1,'#181b2e']]),'#141321',1.23);
       g.save();g.clip(band);
@@ -45,7 +66,7 @@
       g.lineWidth=.65;g.strokeStyle='#b3bfd535';g.stroke(ribs);
       g.lineWidth=.58;g.strokeStyle='#090e20a1';g.stroke(purl);
       line('M-115 171 C-79 34 83 28 111 99','#0d0e1f5f',12);
-      line('M-112 156 Q-101 114 -56 94 C7 61 79 61 109 95','#abb2db5e',.67);
+      line('M-112 156 Q-101 114 -56 94 C-8 69 47 59 88 84 Q103 100 107 99','#abb2db5e',.67);
       g.restore();
       // Short fabric-covered stem, tucked into the crown.
       fill('M11 -4 Q11 -13 3 -17 Q-.5 -22 5 -23 C14 -24 19 -16 21 -6Z',

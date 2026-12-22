@@ -34,12 +34,12 @@ def player() -> str:
             code = code.replace("if(present)showMotionTime(d,t);", "")
             code = code.replace("document.getElementById('tab-params').classList.contains('hidden')", "true")
         if name == "mesh":
-            # Four gradient-aware samples on the small transparent window.
+            # Rotated grid gives four distinct offsets along either axis.
             start = code.index("          ' vec2 u=dFdx(tex)*.25")
             end = code.index("          '}',", start)
             code = code[:start] + """
           ' vec2 u=dFdx(tex)*.5, v=dFdy(tex)*.5;',
-          ' vec2 a=(u+v)*.5, b=(u-v)*.5;',
+          ' vec2 a=.75*u+.25*v, b=.25*u-.75*v;',
           ' return .25*(textureGrad(art,tex-a,u,v)+textureGrad(art,tex+a,u,v)',
           '   +textureGrad(art,tex-b,u,v)+textureGrad(art,tex+b,u,v));',
 """ + code[end:]

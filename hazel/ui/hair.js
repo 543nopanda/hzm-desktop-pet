@@ -1379,8 +1379,9 @@
           'C116.51 224.46 90.42 261.73 54.76 275.38 '+
           'C64.65 265.57 65.99 249.2 71.36 235.32 Q91 212 94.3 184.1Z'
         : 'M86 115 C106.32 118.86 120.43 155.36 113.4 178.9 '+
-          'C104.37 211.27 88.91 228.92 65.48 239 Q67.32 237.37 69.62 232.76 '+
-          'Q58.41 237.77 46.4 232.63 C66.8 232.12 81.71 207.81 89.1 186.28 Q91 153 86 115Z');
+          // Return into the broad silver tip. The mint fork already
+          // supplies the two visible ends when this temple swings out.
+          'C105 204 88 218 66.2 231.5 C73.6 217.7 83.7 204.1 89.1 186.28 Q91 153 86 115Z');
       g.fillStyle=stops(g.createLinearGradient(0,125,0,west?275:238),[
         [0,'#c7c3c3'],[.46,'#c6c2c1'],[.75,'#bcb7b7'],[1,'#a9a5a7']]);
       g.fill(lip);g.save();g.clip(lip);
@@ -1397,7 +1398,7 @@
       g.restore();
       g.strokeStyle=stops(g.createLinearGradient(0,135,0,west?246:226),[
         [0,'#544e5200'],[.28,'#514c4c54'],[.67,'#565152cc'],[1,'#464243']]);
-      g.lineJoin='round';g.lineWidth=1.03;g.stroke(lip);
+      g.lineJoin='round';g.lineWidth=west?1.03:.7;g.stroke(lip);
     }
 
     // The registration rectangles contain both return faces in the

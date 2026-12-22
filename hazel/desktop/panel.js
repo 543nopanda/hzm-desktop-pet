@@ -28,7 +28,7 @@ zoom.oninput=()=>{percent.textContent=Math.round(Number(zoom.value)*100)+'%';};
 zoom.onchange=()=>put('zoom',Number(zoom.value));
 const menus={
   hair:[['bob','原版短发'],['long','缎带长发'],['twin','樱桃双马尾']],
-  hat:[[0,'不戴帽'],[1,'夜蓝贝雷'],[2,'缎带草帽'],[3,'浣熊贝雷']],
+  hat:[[0,'不戴帽'],[1,'夜蓝贝雷'],[3,'浣熊贝雷']],
   glasses:[[0,'摘下眼镜'],[1,'银白半框'],[2,'全黑墨镜']],
   zoom:[.8,1,1.2,1.45].map(n=>[n,Math.round(n*100)+'%']),
   view:[[420,'近景'],[572,'半身'],[730,'远景']],

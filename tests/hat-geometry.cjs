@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const read=f=>fs.readFileSync(path.join(__dirname,'..','hazel','ui',f),'utf8');
 const manifest={...JSON.parse(read('manifest.json')),fringe:JSON.parse(read('fringe.json'))};
 const files=['controls','expressions','physics','body','face','mesh','rig','fringe','hair','parts','looks',
-  'twintails','accessories','headwear','hats','beret','raccoon','straw','motion'];
+  'twintails','accessories','headwear','hats','beret','raccoon','motion'];
 const src=files.map(f=>read(f+'.js')).join('\n')+'\n'+read('render.js').split('function displayRig')[0];
 function simulate(compact){
   const grid=new Map();
@@ -24,7 +24,7 @@ function simulate(compact){
     report.worst=Math.min(report.worst,check.min);
   };
   const cameras=[[390,724,467],[1080,1440,324],[1366,768,740],[420,530,467]];
-  for(const cut of ['bob','long','twin'])for(const hat of [1,2,3]){
+  for(const cut of ['bob','long','twin'])for(const hat of [1,3]){
     for(const x of [-25,-12,0,12,25])for(const y of [-30,-14,0,14,30])
     for(const z of [-30,0,30])for(const depth of [-1,1])for(const wind of [-1,1]){
       pose=[cut,hat,x,y,z,depth,wind];report.poses++;
@@ -48,10 +48,10 @@ function simulate(compact){
         }
         const ratio=length/(r.headScale*raccoonLength);
         report.lengthError=Math.max(report.lengthError,Math.abs(1-ratio));
-      }else if(hat===2){
-        for(const side of [-1,1]){
-          const [x,y]=front[0].map(side*166,151);
-          const [u,v]=back[0].map(side*166,151);
+      }else if(hat===1){
+        for(const [sx,sy] of [[-112,173],[-132,122],[105,105],[120,74]]){
+          const [x,y]=front[0].map(sx,sy);
+          const [u,v]=back[0].map(sx,sy);
           report.seam=Math.max(report.seam,Math.hypot(x-u,y-v));
         }
       }
@@ -76,7 +76,7 @@ for(const q of totals){
   for(const [id,row]of Object.entries(stats))if(row.min<.17||row.max>3.5||row.flips)console.log(id,JSON.stringify(row));
 }
 for(const q of totals){
-  assert.equal(Object.keys(q.stats).length,8);
+  assert.equal(Object.keys(q.stats).length,6);
   assert.equal(q.flips,0);
   assert.ok(q.edge>3&&q.worst>.06);
   assert.ok(q.seam<.001,'sewn edges diverged');
@@ -100,7 +100,7 @@ function checkWardrobe(assert){
   const names=['bob','long','twin'];
   const accessories=[0,40,52,58];
   let n=0;
-  for(const hairStyle of names)for(let hat=0;hat<4;hat++)for(let k=0;k<6;k++){
+  for(const hairStyle of names)for(const hat of [0,1,3])for(let k=0;k<6;k++){
     const style={hairStyle,hat,starPin:k>=3,eyewear:k%3,catEars:false};
     Object.assign(state,style);
     const packed=frame();
@@ -109,6 +109,16 @@ function checkWardrobe(assert){
     Object.assign(state,{hairStyle:'bob',hat:0,starPin:false,eyewear:0,catEars:true});
     assert.equal(show(packed),true);
     for(const key of Object.keys(style))assert.equal(state[key],style[key],key);
+    state.p.ParamPleading=.87;
+    const pleading=frame();
+    assert.equal(pleading[0],1);
+    assert.equal(pleading.length,packed.length+2);
+    state.p.ParamPleading=0;
+    assert.equal(show(pleading),true);
+    assert.equal(state.p.ParamPleading,.87);
+    for(const key of Object.keys(style))assert.equal(state[key],style[key],key);
+    assert.equal(show(packed),true);
+    assert.equal(state.p.ParamPleading,0);
     n++;
     if(hat){
       const bad=packed.slice();
@@ -119,6 +129,16 @@ function checkWardrobe(assert){
   }
   assert.equal(show(classic),true);
   assert.equal(state.hat,0);
+  for(const value of [0,-1,1.1,NaN,Infinity,'0.5']){
+    assert.equal(show([...classic,3,value]),false);
+    assert.equal(state.p.ParamPleading,0);
+  }
+  for(let k=0;k<6;k++){
+    assert.equal(show([...classic,0,0,-1,52+k]),true);
+    assert.equal(state.hat,0);
+    assert.equal(state.eyewear,k%3);
+    assert.equal(state.starPin,k>=3);
+  }
   for(const code of [2,5]){
     assert.equal(show([...classic,0,0,-1,code]),true);
     assert.equal(state.eyewear,1);

@@ -72,7 +72,7 @@
     function spectaclePose(r,f){
       const centres=[f.a,f.b].map((socket,i)=>{
         const [x,y]=MANIFEST.eyes[i?'l':'r'].center;
-        return {x:x+socket.x+2.52*r.yaw,y:y+socket.y+2.57-1.15*r.pitch,
+        return {x:x+socket.x+1.63*r.yaw,y:y+socket.y+1.65-1.15*r.pitch,
           width:socket.scale,side:i?1:-1};
       });
       const [a,b]=centres;

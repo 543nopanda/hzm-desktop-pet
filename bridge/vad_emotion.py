@@ -66,6 +66,7 @@ EXPR_TO_CANONICAL: dict[str, str] = {
     "sigh": "tired_sad",
     "serious": "neutral",
     "listen": "calm",
+    "pleading": "affectionate",
 }
 
 ANCHOR_CORPUS: dict[str, list[str]] = {
@@ -192,11 +193,13 @@ CLAUSE_EXPR_RULES: list[tuple[str, str, str, float]] = [
     (r"(不好意思|害羞|小声|受用|夸灰泽满|突然这样)", "shy", "shy", 0.78),
     (r"([？?]|(吗|么|呢|诶|呀)[？?]?$|(怎么|为什么|真的吗|真的假的|后来呢|奇怪|咦|诶))", "curious", "curious", 0.68),
     (r"(嗯嗯|我在听|继续说|然后呢|对了|说到这个|原来如此)", "listen", "calm", 0.62),
+    (r"(眼巴巴|可怜巴巴|巴巴地望着)", "pleading", "affectionate", 0.71),
 ]
 
 EXPR_VARIETY_PARTNERS: dict[str, list[str]] = {
     "neutral": ["listen", "softsmile", "think"],
     "listen": ["softsmile", "curious", "think"],
+    "pleading": ["listen", "shy", "softsmile"],
     "softsmile": ["warm", "listen", "smile"],
     "warm": ["softsmile", "smile", "wink"],
     "smile": ["softsmile", "wink", "grin"],
@@ -337,7 +340,7 @@ def _pause_bonus(clause: str) -> float:
 def _blend_ms_for(expr: str) -> int:
     if expr in ("surprise", "fluster", "awestruck"):
         return 185
-    if expr in ("shy", "cry", "warm", "sigh"):
+    if expr in ("shy", "cry", "warm", "sigh", "pleading"):
         return 320
     return 245
 
@@ -713,6 +716,7 @@ EXPR_LABELS: dict[str, str] = {
     "shy": "害羞脸红", "jelly": "发现绿冻", "half": "半眯懒眼", "smug": "得意侧目",
     "think": "托腮思索", "tease": "俏皮调侃", "warm": "暖心宠溺", "awestruck": "闪亮期待",
     "fluster": "慌张脸红", "sigh": "轻叹无奈", "serious": "认真专注", "listen": "歪头倾听",
+    "pleading": "眼巴巴",
 }
 
 SHY_OR_PLAYFUL_EXPRS = {"shy", "fluster", "cry", "wink", "winkr"}
@@ -729,6 +733,7 @@ EXPR_REQUEST_ALIASES: list[tuple[tuple[str, ...], str]] = [
     (("温柔浅笑", "浅笑", "微笑", "温柔地笑", "温柔笑", "softsmile"), "softsmile"),
     (("笑眼弯月", "笑眼", "笑一个", "笑一下", "笑一笑", "开心点", "smile"), "smile"),
     (("歪头倾听", "倾听", "listen"), "listen"),
+    (("眼巴巴", "可怜巴巴", "眼巴巴地看着我", "pleading"), "pleading"),
     (("歪头疑惑", "疑惑", "好奇", "歪头", "问号", "curious"), "curious"),
     (("闪亮期待", "闪亮", "亮晶晶", "星星眼", "期待", "awestruck"), "awestruck"),
     (("发现绿冻", "jelly"), "jelly"),

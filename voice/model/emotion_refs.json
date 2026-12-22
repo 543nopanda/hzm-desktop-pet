@@ -24,7 +24,8 @@
     "fluster": "gentle",
     "sigh": "soft_low",
     "serious": "neutral",
-    "listen": "neutral"
+    "listen": "neutral",
+    "pleading": "gentle"
   },
   "presets": {
     "neutral": {

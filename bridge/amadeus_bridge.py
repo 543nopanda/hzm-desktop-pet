@@ -314,6 +314,7 @@ STICKER_TO_EXPR = [
     (("思索", "思考", "想想", "think"), "think"),
     (("认真", "专注", "正经", "serious"), "serious"),
     (("倾听", "我在听", "listen"), "listen"),
+    (("眼巴巴", "可怜巴巴", "pleading"), "pleading"),
     (("惊讶", "震惊", "惊吓", "吓一跳", "surprise"), "surprise"),
     (("调侃", "逗你", "坏笑", "tease"), "tease"),
     (("吐槽", "嘴硬", "傲娇", "得意", "自豪", "得瑟"), "tease"),
@@ -355,6 +356,7 @@ TEXT_TO_EXPR = [
     (r"(让我想想|仔细想想|这么说|嗯…)", "think"),
     (r"(说正经|老实说|认真|必须|注意)", "serious"),
     (r"(我在听|继续说|然后呢|原来如此)", "listen"),
+    (r"(眼巴巴|可怜巴巴|巴巴地望着)", "pleading"),
     (r"(呜呜|委屈|难过|哭了|好痛)", "cry"),
     (r"(盯着你|呵…|记住你了)", "dark"),
     (r"([？?]|(吗|么|呢|诶)$|(怎么|为什么|真的吗|真的假的|难道|不会吧))", "curious"),
@@ -363,7 +365,8 @@ TEXT_TO_EXPR = [
 LEAN_PATTERN = re.compile(r"(小声|凑近|悄悄|盯着你看|过来一点|认真看着|靠近)")
 VALID_EXPRS = {"neutral", "softsmile", "smile", "grin", "shy", "angry", "pout",
                "half", "jelly", "dark", "cry", "wink", "winkr", "curious", "surprise", "smug",
-               "think", "tease", "warm", "awestruck", "fluster", "sigh", "serious", "listen"}
+               "think", "tease", "warm", "awestruck", "fluster", "sigh", "serious", "listen",
+               "pleading"}
 
 
 def map_hzm_to_live2d_tags(reply_text: str, actions: dict | None = None, mood: str = "") -> str:

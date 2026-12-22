@@ -114,6 +114,7 @@
       { key: 'ParamTears', label: '眼眶水光', min: 0, max: 1, step: .01 },
       { key: 'ParamShade', label: '面部暗影', min: 0, max: 1, step: .01 },
       { key: 'ParamSparkle', label: '眼中星光', min: 0, max: 1, step: .01 },
+      { key: 'ParamPleading', label: '眼巴巴 · 圆光', min: 0, max: 1, step: .01 },
     ];
 
     // Physics state: 3-stage strand (ponytail_left + vertical bounce), multi-zone front hair (sideL/bangC/sideR), gravity back hair, & iris spring jiggle
