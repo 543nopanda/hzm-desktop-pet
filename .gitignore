@@ -38,6 +38,11 @@
 *.mkv
 *.webm
 *.zip
+*.zip.part
+*.zip.tmp
+*.updating
+*.onnx.data
+*.whl
 *.7z
 *.tar*
 *.pt
