@@ -95,6 +95,16 @@ async function run(data){
   assert(menuItems?.length>6);
   const find=label=>menuItems.find(item=>item.label===label);
   assert.equal(find('眼镜').submenu[1].label,'银白下半框');
+  if(local){
+    const options=find('帽子').submenu;
+    assert.deepEqual(options.map(item=>item.label),['不戴帽','夜蓝贝雷帽','缎带草帽','浣熊贝雷帽']);
+    assert.equal(await js('state.hat'),process.argv.includes('--fitting')?3:0);
+    options[3].click();await wait(280);
+    assert.equal(await js('state.hat'),3);
+    await snap('raccoon');
+    options[0].click();await wait(180);
+    assert.equal(await js('state.hat'),0);
+  }
   assert.equal(!!find('语音回复'),local);
   find('切换表情').submenu[1].click();
   find('眼镜').submenu[1].click();
@@ -178,6 +188,9 @@ async function run(data){
     };
     assert.equal(await pc("document.querySelectorAll('[data-expr]').length"),24);
     assert.equal(await pc("document.querySelectorAll('[data-motion]').length"),10);
+    const firstTab=process.argv.includes('--fitting')?'look':'face';
+    assert.equal(await pc("document.querySelector('[data-tab].current').dataset.tab"),firstTab);
+    if(firstTab==='look')await click('[data-tab=face]');
     await capture('panel');
     await click('#tracking');await point(600,132);assert(await js('state.targetMouse.x>.4'));
     await click('#tracking');await point(-370,132);assert.equal(await js('state.targetMouse.x'),0);
@@ -197,17 +210,34 @@ async function run(data){
       }
       if(faults.length)throw Error(kind+' '+faults[0]);
     }
-    await click('[data-action=stop]');assert(!await js('!!state.routine'));
+    await click('#pause');assert(await js('state.routine.paused'));
+    const tick=await js('state.routine.tick');
     await click('[data-tab=look]');
+    const chooseHat=id=>click('[data-option=hat][data-value="'+id+'"]');
+    const pieces=['','hat-beret-bow','hat-straw-ribbon','hat-raccoon-face'];
+    assert.equal(await pc('document.querySelectorAll("[data-option=hat]").length'),4);
     for(const kind of ['long','twin','bob']){
       await click('[data-value='+kind+']');
       assert.equal(await js('state.hairStyle'),kind);
+      for(const id of [3,2,1,0]){
+        await chooseHat(id);
+        await js('petModel.draw(performance.now()+33);true');
+        assert.equal(await js('state.hat'),id);
+        const drawn=await js("renderer.drawn.filter(k=>k.startsWith('hat-'))");
+        assert(id?drawn.includes(pieces[id]):!drawn.length,kind+' '+id);
+        if(id===3&&kind==='bob')await capture('looks');
+      }
       await js('petModel.draw(performance.now()+33);true');
       assert.equal(await js('state.targetMouse.x'),0);
       if(faults.length)throw Error(kind+' '+faults[0]);
     }
     await click('[data-toggle=pin]');await click('[data-toggle=ears]');
     assert(await js('state.starPin&&state.catEars'));
+    await chooseHat(3);assert(await js('state.starPin&&!state.catEars&&state.hat===3'));
+    await click('[data-toggle=ears]');assert(await js('state.starPin&&state.catEars&&!state.hat'));
+    assert.equal(await js('state.routine.tick'),tick,'wardrobe advanced paused clip');
+    await click('[data-tab=motion]');
+    await click('[data-action=stop]');assert(!await js('!!state.routine'));
     await js('petModel.draw(performance.now()+33);true');
     await click('[data-tab=window]');await capture('settings');
     const checkPin=value=>{
