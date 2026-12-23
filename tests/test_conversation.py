@@ -9,7 +9,7 @@ import tempfile
 import threading
 import unittest
 import zlib
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, wait
 from pathlib import Path
 from unittest.mock import patch
 
@@ -83,6 +83,42 @@ class HistoryTests(unittest.TestCase):
         other.update({"thread": other.page({})["thread"], "clear": True})
         self.assertEqual(store.page({"query": "私聊"})["turns"], [])
         self.assertEqual(store.page({**args, "after": seen[-1]["id"]}), delta)
+
+    def test_slow_commit_does_not_lose_concurrent_turns(self):
+        store = ChatHistory(self.folder, "test")
+        committing = threading.Event()
+        release = threading.Event()
+
+        class SlowCommit(sqlite3.Connection):
+            def __exit__(self, *args):
+                committing.set()
+                if not release.wait(5):
+                    raise TimeoutError("test commit was not released")
+                return super().__exit__(*args)
+
+        # Fail immediately on SQLite contention. The store must coordinate the
+        # two requests independently of the disk speed or SQLite retry budget.
+        def connect():
+            return sqlite3.connect(store.path, timeout=0, factory=SlowCommit)
+
+        started = threading.Event()
+
+        def second_turn():
+            started.set()
+            return store.append("web", "ok", 2)
+
+        with patch.object(store, "connect", connect), ThreadPoolExecutor(max_workers=2) as pool:
+            first = pool.submit(store.append, "pet", "ok", 1)
+            try:
+                self.assertTrue(committing.wait(5))
+                second = pool.submit(second_turn)
+                self.assertTrue(started.wait(5))
+                completed, _ = wait([second], timeout=0.1)
+                self.assertFalse(completed)
+            finally:
+                release.set()
+            self.assertLess(first.result(), second.result())
+        self.assertEqual([row["user"] for row in store.page({})["turns"]], ["pet", "web"])
 
     def test_avatar_round_trip_and_input_limits(self):
         db = ChatHistory(self.folder, "test")

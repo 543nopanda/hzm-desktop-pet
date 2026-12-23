@@ -15,6 +15,7 @@ import time
 import zlib
 from contextlib import closing
 from pathlib import Path
+from threading import Lock
 
 PAGE = 24
 AVATAR_SIZE = 160
@@ -107,6 +108,9 @@ class ChatHistory:
 
     def __init__(self, folder: Path, owner: str):
         self.owner = owner
+        # Web and pet requests share this store. Queue writers before opening
+        # SQLite connections so a run of slow commits cannot starve another writer.
+        self._writer = Lock()
         self.path = folder / "chat_history.sqlite3"
         folder.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as db, db:
@@ -132,7 +136,7 @@ class ChatHistory:
         reply = TAG.sub("", tagged).strip()
         if not reply or not user.strip():
             return None
-        with closing(self.connect()) as db, db:
+        with self._writer, closing(self.connect()) as db, db:
             return db.execute(self.insert, (self.owner, user.strip()[:4000], reply[:4000],
                                             sent, int(time.time() * 1000))).lastrowid
 
@@ -178,12 +182,13 @@ class ChatHistory:
             sql, value = "UPDATE profiles SET thread=?", secrets.token_hex(12)
         else:
             raise ValueError("fields")
-        with closing(self.connect()) as db, db:
-            changed = db.execute(sql + " WHERE owner=? AND thread=?", (value, self.owner, data["thread"]))
-            if not changed.rowcount:
-                raise ValueError("stale thread")
+        with self._writer:
+            with closing(self.connect()) as db, db:
+                changed = db.execute(sql + " WHERE owner=? AND thread=?", (value, self.owner, data["thread"]))
+                if not changed.rowcount:
+                    raise ValueError("stale thread")
+                if data.get("clear"):
+                    db.execute("DELETE FROM turns WHERE owner=?", (self.owner,))
             if data.get("clear"):
-                db.execute("DELETE FROM turns WHERE owner=?", (self.owner,))
-        if data.get("clear"):
-            self.thread = value
+                self.thread = value
         return self.page({})
