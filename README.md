@@ -20,8 +20,8 @@
 
 | 下载 | 适合谁 | 解压后有什么 |
 | --- | --- | --- |
-| [Windows 轻量包 · 209 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
-| [Windows 完整包 · 1.13 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
+| [Windows 轻量包 · 214 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
+| [Windows 完整包 · 1.14 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
 | [源码 ZIP · main](https://github.com/543nopanda/hzm-desktop-pet/archive/refs/heads/main.zip) | 只想看网页、改模型或自己构建 | 包含网页、源码和配置脚本，不带 EXE。解压后先进入含 `README.md` 的目录 |
 
 <details>
@@ -106,6 +106,7 @@ flowchart LR
 | 让小满摇一摇 | 「动作」里选一组演出，可暂停、继续、循环或调速。「停止」会恢复自然状态 |
 | 换发型和眼镜 | 右键选「发型」，或在「装扮」里选原版短发、缎带长发或樱桃双马尾，再试银白半框、全黑墨镜或星星发夹 |
 | 试戴帽子 | 在「装扮 → 帽子」或右键「帽子」里选夜蓝贝雷帽或浣熊贝雷帽。选「不戴帽」即可摘下。戴帽会收起猫耳，打开猫耳会摘帽 |
+| 换奶油白裙 | 按 F2 进入「装扮 → 服装」，或右键人物选「服装」。穿白裙时可选「裙摆」和「全身」取景。切回原版制服会自动退出这两种取景 |
 | 让小满唱歌 | 右键选「唱歌」，或按 F2 选「唱歌 → ＋ 导入」。也可输入 `/唱歌` 或 `/点歌`。支持多选、搜歌和连续播放，收起控制台后继续唱。导入歌曲后自动检测歌声，间奏时保留身体律动。见[本地歌单](docs/music.md) |
 | 翻看聊天记录 | 点桌宠输入框左侧的气泡，或右键人物选「聊天记录」。桌宠窗口获得焦点时也可按 F4。点右侧绿冻即可换头像 |
 | 关掉鼠标跟随 | 聚焦桌宠后按 **F3**，或点控制台右上角「视线追踪」。关掉后仍可呼吸、眨眼和播放动作 |
