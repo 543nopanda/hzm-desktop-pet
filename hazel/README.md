@@ -27,7 +27,7 @@ npm --prefix hazel/desktop start
 打包前先审查 Git 跟踪清单，使用干净的 Electron 45.8.2 Windows x64 解压目录。从 Git 工作副本运行以下命令，目标 ZIP 须不存在。省略最后的参数可在首次设置语音时再下载两份权重。
 
 ~~~powershell
-py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.2.0-win64.zip --with-weights
+py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.3.0-win64.zip --with-weights
 ~~~
 
 按 F2 打开「桌面 → 微调大小」可设置 60% 到 200% 的缩放。测试时请区分 Windows 的显示缩放与角色自身的大小。完成上面的桌面构建和依赖安装后，可在仓库根目录测试 125% 显示缩放下的连续拖动、输入框、画布和控制台。
@@ -37,9 +37,36 @@ node --test tests/desktop.cjs tests/window-layout.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe tests/drag-native.cjs --self-test --force-device-scale-factor=1.25
 ~~~
 
+## 桌宠唱歌
+
+在 F2 的「唱歌」页或右键菜单里打开歌单，也可输入 `/唱歌` 或 `/点歌`。支持多选导入，固定歌单和干声曲线按[本地歌单说明](../docs/music.md)准备。唱歌与语音回复可独立使用。控制台收起后，透明窗口继续播放和驱动口型。
+
+构建后在仓库根目录运行。最后一条命令在隐藏窗口里用临时合成的单声道测试音验证导入、实时口型、切歌、错误恢复与聊天，播放全程静音。
+
+~~~powershell
+npm --prefix hazel/desktop start -- --sing
+node --test tests/music-library.cjs tests/singer.cjs
+& .\hazel\desktop\node_modules\electron\dist\electron.exe tests/singing-native.cjs --self-test --mute-audio
+~~~
+
+## 聊天窗口
+
+保留角色下方的快捷输入。点气泡、右键选「聊天记录」或在人物窗口按 F4，可打开独立窗口。网页点「对话 → 聊天记录」。两边用同一组 `desktop/chat.html`、`chat.css`、`chat.js`。小满的头像取自原版短发模型。用户默认头像为 `desktop/lvdong.webp`，桌宠读取原动图，单文件网页内嵌一份。`ui/hd/jelly.png` 仅用于衣服上的挂件。两端的笑脸菜单都可以插入 😅「流汗黄豆」。裁切后的个人头像只交给本机存储。聊天接入与隐私说明见[主说明](../README.md#文字对话)。
+
+~~~powershell
+py -3.11 hazel/build_ui.py --chat
+py -3.11 hazel/build_ui.py --chat --check
+py -3.11 hazel/build_desktop.py
+py -3.11 hazel/build_desktop.py --check
+py -3.11 -B -m unittest discover -s tests -p test_conversation.py
+node --test tests/studio-history.cjs tests/chat-history.cjs
+~~~
+
+双击 `hazel/preview/Hazel-chat.html` 可直接打开聊天窗口。浏览器按地址或文件路径缓存最近最多 200 轮完整问答和草稿。用同一份 `02-Chat.cmd` 启动的[本机网页](http://127.0.0.1:8767/#chat)与桌宠共享记录。关闭本机服务后，桌宠可以只读浏览该目录里已有的默认账号记录。模型仍用原来的上下文长度。
+
 ## 试戴帽子
 
-在 `feat/hat-hair-styling` 分支的仓库根目录执行以下命令。离线页面只需要 Python 和浏览器。
+在仓库根目录执行以下命令。离线页面只需要 Python 和浏览器。
 
 ~~~powershell
 py -3.11 hazel/build_ui.py --fitting
@@ -48,7 +75,7 @@ py -3.11 hazel/build_ui.py --fitting --check
 
 打开 `hazel/preview/Hazel-fitting.html`，默认原版短发戴浣熊贝雷帽。通常会循环播放「转头与回摆」，系统启用减少动态效果时可手动播放。可在「演出 → 造型」暂停比较三种发型。用网址参数 `?hat=none`、`?hat=beret` 或 `?hat=raccoon` 指定帽型。普通入口仍默认不戴帽。透明舞台和控制页需使用同一版。
 
-已完成上面的 Windows 构建后，可在根目录单独启动试装桌宠。试装入口打开「装扮」，衣帽、窗口位置和缩放单独保存。F2 可再次打开控制台。
+已完成上面的 Windows 构建后，可在根目录单独启动试装桌宠。试装入口打开「装扮」，发型、帽子、窗口位置和缩放单独保存。F2 可再次打开控制台。
 
 ~~~powershell
 node tests/hat-geometry.cjs
