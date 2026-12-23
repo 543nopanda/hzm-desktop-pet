@@ -20,8 +20,8 @@
 
 | 下载 | 适合谁 | 解压后有什么 |
 | --- | --- | --- |
-| [Windows 轻量包 · 214 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
-| [Windows 完整包 · 1.14 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
+| [Windows 轻量包 · 213 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
+| [Windows 完整包 · 1.13 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
 | [源码 ZIP · main](https://github.com/543nopanda/hzm-desktop-pet/archive/refs/heads/main.zip) | 只想看网页、改模型或自己构建 | 包含网页、源码和配置脚本，不带 EXE。解压后先进入含 `README.md` 的目录 |
 
 <details>
