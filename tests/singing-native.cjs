@@ -147,6 +147,9 @@ ipcMain.once('pet:ready',async()=>{
   await change('#song-search','');
   await click('.song-row');await phase('playing');
   await click('[data-tab=look]');await click('[data-option=hat][data-value="1"]');
+  await click('[data-option=outfit][data-value=cream]');
+  await until(async()=>{await draw();return js("state.outfit==='cream'&&renderer.drawn.includes('cream-dress')&&amadeus.singing&&!amadeus.activeAudioEl.paused");},
+    'change outfit during playback');
   await click('[data-option=hair][data-value=twin]');
   await until(async()=>{await draw();return js("state.hairStyle==='twin'&&renderer.drawn.includes('twin-fall-east')");},
     'change hair during playback');

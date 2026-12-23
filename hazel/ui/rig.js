@@ -266,6 +266,10 @@
 
     function renderBody(r) {
       if (!state.layerVisible.topwear) return;
+      if(state.outfit==='cream'){
+        renderCream(r);
+        return;
+      }
       prepareWardrobe();
       const {x,y,w,h} = layerMeta.topwear;
       const piece = (key, left, top, width, nx, ny, side) => {
@@ -307,7 +311,7 @@
     // Project the jaw onto the curved, separately skinned throat in
     // screen space. The light comes from above and slightly to the right.
     // The shadow stops at the fabric edge even if the head is rolled.
-    function renderNeckShadow(r){
+    function renderNeckShadow(r,collar=null){
       const shown=state.layerVisible;
       if(!state.neckShadow||!shown.face||!shown['face-skin']||!shown.neck)return;
       const {headX:cx,headY:cy,headRotation,yaw,pitch}=r;
@@ -329,7 +333,7 @@
       }
       path.lineTo(136,-160);path.lineTo(-136,-160);path.closePath();
       const rim=new Path2D();
-      const guide=[[182.57,12],[182.77,19],[183.62,28],[183.57,36],[182.62,45.3],
+      const guide=collar||[[182.57,12],[182.77,19],[183.62,28],[183.57,36],[182.62,45.3],
         [187,51.94],[192.54,58.56],[200.56,66.46],[207.99,72.99],[209.29,73.40],
         [218.88,64.08],[226.03,56.44],[233.3,45.17],[233.06,34],[233.26,25],[234,12]];
       for(const [u,v] of guide){

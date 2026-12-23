@@ -46,6 +46,9 @@ jobs:
           exit $result
       - run: node tests/geometry.cjs
       - run: node tests/hat-geometry.cjs
+      - run: node tests/cream-geometry.cjs
+      - run: python hazel/build_ui.py --cream
+      - run: python hazel/build_ui.py --cream --check
       - run: node --check tests/hazel-native.cjs
       - run: node --check tests/singing-native.cjs
       - run: node --test tests/desktop.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs tests/music-library.cjs tests/singer.cjs

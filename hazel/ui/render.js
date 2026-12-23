@@ -59,6 +59,15 @@
       const hem=Math.min(projectVest(r,227,765)[1],projectVest(r,536,765)[1],
         projectSleeve(r,177,765,-1)[1],projectSleeve(r,581,765,1)[1]);
       const availableWidth=canvas.width/canvas.height;
+      if(state.outfit==='cream'&&h>=1000){
+        // Fit the fingertips and the shoes without following every bounce.
+        const upper=state.hat||state.catEars?-92:-21;
+        const height=Math.max((h>1300?1635:958)-upper,780/availableWidth);
+        const floor=h>1300?(1635+upper-height)*.5:upper;
+        const scale=canvas.height/height;
+        return {scale,x:canvas.width*.5-CX*scale,y:-floor*scale,centre:CX,top:floor,
+          crown,left:CX-380,right:CX+380,hem:1594,height};
+      }
       if(usesSweepLens()){
         // Do not chase the swinging tips, even on a narrow phone screen.
         // The vertical extension for the optional ears is fixed per take.
@@ -93,7 +102,8 @@
     function displayRig(canvas,r,blink,mouth,gx,gy) {
       const face = state.camera === 'face';
       const wide = state.camera === 'wide';
-      const h = (!state.exporting && state.shotHeight) || (face ? 324 : wide ? 740 : 467);
+      const dress=state.outfit==='cream'&&(state.camera==='full'?1650:state.camera==='dress'?1000:0);
+      const h = (!state.exporting && state.shotHeight) || dress || (face ? 324 : wide ? 740 : 467);
       const frame=frameModel(canvas,r,h);
       // Keep inspection local. Neither the stream nor a pose export
       // should inherit the reviewer's layer filter or mesh colours.
