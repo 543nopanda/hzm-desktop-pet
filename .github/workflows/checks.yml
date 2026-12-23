@@ -31,7 +31,19 @@ jobs:
       - run: python hazel/build_ui.py --chat --check
       - run: python hazel/build_desktop.py
       - run: python hazel/build_desktop.py --check
-      - run: python -m unittest discover -s tests -v
+      - name: Check the bridge, chat history and mood
+        shell: pwsh
+        run: |
+          python -m unittest discover -s tests -v 2>&1 | Tee-Object -Variable testOutput
+          $result = $LASTEXITCODE
+          if ($result -ne 0) {
+            foreach ($line in $testOutput) {
+              if ("$line" -match '^(FAIL|ERROR): ([\w.]+)') {
+                Write-Output "::error::Python $($Matches[1]) in $($Matches[2])"
+              }
+            }
+          }
+          exit $result
       - run: node tests/geometry.cjs
       - run: node tests/hat-geometry.cjs
       - run: node --check tests/hazel-native.cjs
