@@ -5,6 +5,54 @@ const fs=require('node:fs'),vm=require('node:vm');
 const code=fs.readFileSync(require.resolve('../hazel/desktop/singer.js'),'utf8');
 const idle=()=>new Promise(resolve=>setImmediate(resolve));
 
+function lipSync(){
+  const gate=fs.readFileSync(require.resolve('../hazel/ui/vocal-gate.js'),'utf8');
+  const ui=fs.readFileSync(require.resolve('../hazel/ui/amadeus.js'),'utf8');
+  const methods=ui.slice(ui.indexOf('    function stepAmadeusLipSync('),ui.indexOf('    function releaseSpeech('));
+  const amadeus={singing:true,speaking:true,activeAudioEl:{paused:false,readyState:4,currentTime:0},
+    mouthEnv:0,speechBeat:0,vocalEnergy:0,bassBeat:0,singFeeling:0,singHighNote:0,singSilentTime:0};
+  const state={visemeRound:0,visemeSpread:0};
+  const api=vm.runInNewContext(gate+'\n'+methods+'\n({createVocalGate,validSingingCurve,stepAmadeusLipSync})',{
+    amadeus,state,document:{getElementById:()=>null},
+    mix:(a,b,t)=>a+(b-a)*t,arClamp:(x,min,max)=>Math.min(Math.max(x,min),max)
+  });
+  return {...api,amadeus,state};
+}
+
+test('drums, sustained chords and silent spectra leave the singing gate closed',()=>{
+  const {createVocalGate}=lipSync();
+  for(const rate of [44100,48000]){
+    const hz=rate/4096,gate=createVocalGate(hz,2048);
+    const mid=new Uint8Array(2048),side=new Uint8Array(2048);
+    for(let i=0;i<150;i++){
+      mid.fill(0);
+      if(i<120)mid[Math.round(70/hz)]=245-(i%8)*15;
+      if(i<90)for(const f of [220,277,330,440,554,660,880,1320,1760,2200,2640]){
+        mid[Math.round(f/hz)]=190-(i%10);
+      }
+      assert.equal(gate.sample(mid,side,i*.04),false);
+    }
+  }
+});
+
+test('dry vocal rests, seeking and the end of a short curve close the mouth immediately',()=>{
+  const {amadeus:a,state,validSingingCurve,stepAmadeusLipSync:step}=lipSync();
+  const track={fps:25,m:[85,0,90],r:[60,0,45],s:[50,0,45],h:[0,0,0],b:[60,90,90]};
+  assert(validSingingCurve(track));
+  for(const bad of [{r:[]},{b:null},{fps:0},{m:[NaN,0,0]}])assert(!validSingingCurve({...track,...bad}));
+  a.singTrackData=track;
+  const frame=t=>{a.activeAudioEl.currentTime=t;return step(t*1000,.04);};
+  assert(frame(0)>.1);
+  assert.equal(frame(.04),0);
+  assert(a.bassBeat>0);
+  assert.equal(state.visemeRound+state.visemeSpread,0);
+  assert(frame(.08)>.1);
+  assert.equal(frame(.12),0);
+  a.activeAudioEl.seeking=true;
+  assert.equal(frame(0),0);
+  assert(!a.singGateOpen);
+});
+
 function fixture(){
   const requests=[],events=[],players=[],voice=[];
   let detached=0;

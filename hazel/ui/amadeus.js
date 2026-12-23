@@ -46,8 +46,9 @@
       singFloor: 0.014,
       singPeak: 0.14,
       singGateOpen: false,
-      singHoldOn: 0,
-      singHoldOff: 0,
+      vocalGate: null,
+      vocalTimer: null,
+      vocalDetected: false,
       singSilentTime: 0,
       singHighNote: 0,
       singFeeling: 0,
@@ -308,7 +309,7 @@
         tEyeOpen = -0.45 * high - 0.08 * feel * (0.5 + 0.5 * w2) + 0.03 * onset * singingNow;
         tEyeSmile = arClamp(0.26 * feel + 0.22 * high + 0.10 * ve + 0.05 * (0.5 + 0.5 * w1), 0, 0.56);
         tCheek = arClamp(0.46 * feel + 0.18 * high + 0.06 * ve, 0, 0.58);
-        tMouthForm = arClamp(tMouthForm * singingNow + 0.14 * feel + 0.07 * w1 - 0.09 * high, -0.18, 0.22);
+        tMouthForm = singingNow * arClamp(tMouthForm + 0.14 * feel + 0.07 * w1 - 0.09 * high, -0.18, 0.22);
         tPitch = 2.8 * high - a.bassBeat * 2.2 * (1 - high * 0.65) + 1.2 * w1;
         // Natural musical gaze drift; softens slightly upward and steadies on high notes.
         a.microGazeX = mix(a.microGazeX, w2 * 0.09, follow(2.2)) * (1 - 0.60 * high);
@@ -472,6 +473,11 @@
       const a = amadeus;
       const follow = speed => 1-Math.exp(-speed*dt);
       let target = 0, round = 0, spread = 0;
+      if (a.singing && (!a.activeAudioEl || a.activeAudioEl.paused || a.activeAudioEl.seeking ||
+          a.activeAudioEl.readyState < 2 || !a.speaking)) {
+        resetVocalGate(a);
+        return 0;
+      }
       if (a.activeAudioEl) {
         if (a.singing && a.singTrackData && Array.isArray(a.singTrackData.m) && a.singTrackData.fps > 0
             && !a.activeAudioEl.paused && a.activeAudioEl.readyState >= 2) {
@@ -479,7 +485,8 @@
           const td = a.singTrackData;
           const len = td.m.length;
           if (len > 0) {
-            const pos = arClamp(a.activeAudioEl.currentTime * td.fps, 0, len - 1);
+            const frame = a.activeAudioEl.currentTime * td.fps;
+            const pos = arClamp(frame, 0, len - 1);
             const i0 = Math.floor(pos);
             const i1 = Math.min(len - 1, i0 + 1);
             const frac = pos - i0;
@@ -489,7 +496,7 @@
             const hv = mix(td.h[i0], td.h[i1], frac) / 100;
             const bv = mix(td.b[i0], td.b[i1], frac) / 100;
             a.bassBeat = mix(a.bassBeat, bv, follow(10));
-            if (m >= 0.025) {
+            if (frame < len && m >= 0.025) {
               a.singGateOpen = true;
               a.singSilentTime = 0;
               target = arClamp(m, 0, 0.96);
@@ -511,9 +518,8 @@
           }
         } else if (a.singing && a.analyser && a.sideAnalyser && a.freqData && a.sideFreqData
             && !a.activeAudioEl.paused && a.activeAudioEl.readyState >= 2) {
-          // Path B: Calibrated normalized dB top-K harmonic band fallback (local files / loading).
-          a.analyser.getByteFrequencyData(a.freqData);
-          a.sideAnalyser.getByteFrequencyData(a.sideFreqData);
+          // The classifier decides whether to sing. Band energy controls
+          // the shape and strength only, so the beat can continue independently.
           const hz = a.audioCtx.sampleRate / a.analyser.fftSize;
           const mData = a.freqData, sData = a.sideFreqData;
           const maxBin = mData.length - 1;
@@ -584,28 +590,7 @@
           a.singPeak = Math.max(0.24, vocalNet, a.singPeak * Math.exp(-0.18 * dt));
 
           const rel = (vocalNet - a.singFloor * 1.08) / Math.max(0.14, a.singPeak - a.singFloor * 0.90);
-          if (!a.singGateOpen) {
-            if (rel > 0.14 && vocalNet > 0.09) {
-              a.singHoldOn += dt;
-              if (a.singHoldOn >= 0.035) {
-                a.singGateOpen = true;
-                a.singHoldOff = 0;
-              }
-            } else {
-              a.singHoldOn = Math.max(0, a.singHoldOn - dt * 3.0);
-            }
-          } else {
-            if (rel < 0.05 || vocalNet < 0.06) {
-              a.singHoldOff += dt;
-              if (a.singHoldOff >= 0.11) {
-                a.singGateOpen = false;
-                a.singHoldOn = 0;
-              }
-            } else {
-              a.singHoldOff = 0;
-            }
-          }
-
+          a.singGateOpen = a.vocalDetected && vocalNet > .06 && rel > .04;
           if (a.singGateOpen) {
             a.singSilentTime = 0;
             const normEnv = arClamp(Math.pow(arClamp(rel, 0, 1.15), 0.72), 0, 1);
@@ -633,7 +618,7 @@
             a.singFeeling = mix(a.singFeeling, 0, follow(0.25));
             target = 0; round = 0; spread = 0;
           }
-        } else if (a.analyser && !a.activeAudioEl.paused && a.activeAudioEl.readyState >= 2) {
+        } else if (!a.singing && a.analyser && !a.activeAudioEl.paused && a.activeAudioEl.readyState >= 2) {
           a.analyser.getFloatTimeDomainData(a.waveform);
           let energy = 0;
           for (const sample of a.waveform) energy += sample*sample;
@@ -672,6 +657,12 @@
         target = arClamp((.047 + .79*accent*envelope*envelope)*pause + a.syllablePulse*.31,0,.92);
         round = arSmoothstep(.62*Math.cos(beat*9.4)+.45)*.64*pause;
         spread = arSmoothstep(-.57*Math.cos(beat*9.4)+.43)*.80*pause;
+      }
+      if (a.singing && !a.singGateOpen) {
+        a.mouthEnv = a.speechBeat = 0;
+        state.visemeRound = state.visemeSpread = 0;
+        drawAmaWaveform(0);
+        return 0;
       }
       const before = a.mouthEnv;
       const jawRate = a.singing
@@ -722,15 +713,13 @@
       const sideL = a.audioCtx.createGain(); sideL.gain.value = 0.5;
       const sideR = a.audioCtx.createGain(); sideR.gain.value = -0.5;
       a.analyser = a.audioCtx.createAnalyser();
-      a.analyser.fftSize = 2048;
-      a.analyser.smoothingTimeConstant = 0.28;
-      a.analyser.minDecibels = -88;
-      a.analyser.maxDecibels = -12;
       a.sideAnalyser = a.audioCtx.createAnalyser();
-      a.sideAnalyser.fftSize = 2048;
-      a.sideAnalyser.smoothingTimeConstant = 0.28;
-      a.sideAnalyser.minDecibels = -88;
-      a.sideAnalyser.maxDecibels = -12;
+      for (const analyser of [a.analyser, a.sideAnalyser]) {
+        analyser.fftSize = 4096;
+        analyser.smoothingTimeConstant = 0;
+        analyser.minDecibels = -100;
+        analyser.maxDecibels = -5;
+      }
       const silentSink = a.audioCtx.createGain(); silentSink.gain.value = 0;
       stereo.connect(splitter);
       splitter.connect(midL, 0); splitter.connect(midR, 1);
@@ -742,7 +731,26 @@
       a.singNodes = [stereo, a.singGain, splitter, midL, midR, sideL, sideR, a.sideAnalyser, silentSink];
       a.freqData = new Uint8Array(a.analyser.frequencyBinCount);
       a.sideFreqData = new Uint8Array(a.sideAnalyser.frequencyBinCount);
-      a.waveform = new Float32Array(a.analyser.fftSize);
+      // Sample once per audio interval, independent of graphics frame rate.
+      a.vocalGate = createVocalGate(a.audioCtx.sampleRate / a.analyser.fftSize, a.freqData.length);
+      a.vocalTimer = window.setInterval(() => {
+        const audio = a.activeAudioEl;
+        if (!audio || a.singTrackData) return;
+        if (!a.speaking || audio.paused || audio.seeking || audio.readyState < 2) {
+          resetVocalGate(a);
+          return;
+        }
+        a.analyser.getByteFrequencyData(a.freqData);
+        a.sideAnalyser.getByteFrequencyData(a.sideFreqData);
+        a.vocalDetected = a.vocalGate.sample(a.freqData, a.sideFreqData, audio.currentTime);
+      }, 40);
+    }
+
+    function resetVocalGate(a) {
+      a.vocalGate?.reset();
+      a.vocalDetected = a.singGateOpen = false;
+      a.mouthEnv = a.speechBeat = a.vocalEnergy = a.singVocalSmooth = 0;
+      state.visemeRound = state.visemeSpread = 0;
     }
 
     function setSingingVoice(on){
@@ -750,20 +758,21 @@
       if(!a.singing)return;
       a.speaking=on;
       if(!on){
-        a.singGateOpen=false;
-        a.mouthEnv=a.speechBeat=a.vocalEnergy=a.bassBeat=0;
-        a.singHoldOn=a.singHoldOff=a.singHighNote=a.singFeeling=0;
-        state.visemeRound=state.visemeSpread=0;
+        resetVocalGate(a);
+        a.bassBeat=a.singHighNote=a.singFeeling=0;
       }
     }
 
     function releaseSpeech() {
       const a = amadeus;
+      window.clearInterval(a.vocalTimer);
+      a.vocalTimer = a.vocalGate = null;
+      a.vocalDetected = false;
       window.clearTimeout(a.playbackTimer);
       a.playbackTimer = null;
       const audio = a.activeAudioEl;
       if (audio) {
-        audio.onended = audio.onerror = null;
+        audio.onseeking = audio.onwaiting = audio.onended = audio.onerror = null;
         audio.pause();
         audio.removeAttribute('src');
         audio.load();
@@ -782,8 +791,6 @@
       a.singFloor = 0.08;
       a.singPeak = 0.42;
       a.singGateOpen = false;
-      a.singHoldOn = 0;
-      a.singHoldOff = 0;
       a.singSilentTime = 0;
       a.singHighNote = 0;
       a.singFeeling = 0;
@@ -863,7 +870,10 @@
       }
       if (a.audioCtx.state==='suspended') await a.audioCtx.resume();
       if (id!==a.generation) return;
+      // A fast local server can deliver the curve while AudioContext resumes.
+      const readyCurve = singing ? a.singTrackData : null;
       releaseSpeech();
+      a.singTrackData = readyCurve;
       a.singing = !!singing;
       if (typeof onReady === 'function') onReady();
       const audio = new Audio();
@@ -874,6 +884,7 @@
         a.audioSource = a.audioCtx.createMediaElementSource(audio);
         if (a.singing) {
           connectSingingAudio(a);
+          audio.onseeking = audio.onwaiting = () => resetVocalGate(a);
         } else {
           a.analyser = a.audioCtx.createAnalyser();
           a.analyser.fftSize = 1024;
@@ -1474,7 +1485,7 @@
         })
           .then(r => r.ok ? r.json() : null)
           .then(data => {
-            if (id === amadeus.generation && data && Array.isArray(data.m) && data.fps > 0) {
+            if (id === amadeus.generation && amadeus.singing && validSingingCurve(data)) {
               amadeus.singTrackData = data;
             }
           })

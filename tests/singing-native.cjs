@@ -27,7 +27,7 @@ process.on('unhandledRejection',fail);
 setTimeout(()=>fail(Error('Test exceeded 150 s')),150000);
 app.on('will-quit',()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
 
-// Mono test signal with energy across several vocal bands. No recordings.
+// Static chords and drums surround a synthetic vowel. No recordings.
 function wav(){
   const hz=22050,n=hz*24,data=Buffer.alloc(44+2*n);
   data.write('RIFF',0);data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8);
@@ -35,11 +35,23 @@ function wav(){
   data.writeUInt32LE(hz,24);data.writeUInt32LE(2*hz,28);
   data.writeUInt16LE(2,32);data.writeUInt16LE(16,34);
   data.write('data',36);data.writeUInt32LE(n*2,40);
-  const bands=[320,440,660,840,1100,1500,1700,2000,2500,2800,3150];
+  let angle=0;
   for(let i=0;i<n;i++){
-    let value=0;
-    for(const f of bands)value+=Math.sin(2*Math.PI*f*i/hz);
-    data.writeInt16LE(Math.round(1600*value),44+2*i);
+    const t=i/hz, beat=t%.45;
+    let value=.24*Math.sin(2*Math.PI*73*t)*Math.exp(-12*beat);
+    if(t<2 || t>=12){
+      for(const f of [320,440,660,840,1100,1500,1700,2000,2500,2800,3150]){
+        value+=.045*Math.sin(2*Math.PI*f*t);
+      }
+    }else{
+      const pitch=248+5*Math.sin(32*t)+14*Math.sin(7*t);
+      angle+=pitch*2*Math.PI/hz;
+      for(let h=1;h<=14;h++){
+        const resonance=[680,1460,2660].reduce((v,f)=>v+Math.exp(-(((h*pitch-f)/140)**2)),.15);
+        value+=.5*(.72+.24*Math.sin(t*20))*resonance*Math.sin(angle*h)/h**1.28;
+      }
+    }
+    data.writeInt16LE(Math.round(30000*value),44+2*i);
   }
   return data;
 }
@@ -90,6 +102,15 @@ ipcMain.once('pet:ready',async()=>{
   await until(()=>js('amadeus.singGain.gain.value<.001'),'zero output gain');
   await until(async()=>{await draw();return js('amadeus.singGateOpen&&state.renderedMouth>.1');},'real-time mouth with volume zero');
   assert(await js('amadeus.sideFreqData.every(x=>x===0)'));
+  await change('#song-seek',600);
+  await until(()=>js('amadeus.activeAudioEl.currentTime>=14.4&&!amadeus.activeAudioEl.seeking'),'instrumental break');
+  for(let i=0;i<10;i++){
+    await delay(85);await draw();
+    assert(await js('!amadeus.singGateOpen&&state.renderedMouth===0&&!state.visemeRound&&!state.visemeSpread'));
+  }
+  assert(await js('state.singSway>0&&amadeus.bassBeat>0'));
+  await change('#song-seek',180);
+  await until(async()=>{await draw();return js('amadeus.singGateOpen&&state.renderedMouth>.1');},'voice after break');
   log('PASS command, empty list, cancel, multi-import, deduplication, muted mono analysis');
   await change('#song-search','无结果');
   assert.equal(await pc('document.querySelectorAll("[data-song]").length'),0);

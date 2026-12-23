@@ -17,7 +17,7 @@ UI = ROOT / "ui"
 OUTPUT = ROOT / "haizawa_mitsuru_live2d.html"
 MODULES = ("controls", "expressions", "physics", "body", "face", "mesh", "rig",
            "wardrobe", "fringe", "hair", "filaments", "parts", "looks", "twintails", "accessories", "headwear",
-           "hats", "raccoon", "beret", "motion", "render", "performance", "studio", "amadeus")
+           "hats", "raccoon", "beret", "motion", "render", "performance", "studio", "vocal-gate", "amadeus")
 
 
 def validate_fringe(manifest: dict, fringe: dict) -> dict[str, tuple[int, int]]:
