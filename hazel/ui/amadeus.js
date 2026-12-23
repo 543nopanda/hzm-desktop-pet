@@ -177,7 +177,7 @@
 
       // Singing expression progression driven by track mood & vocal peaks (never awestruck)
       if (speech && a.singing) {
-        const syncOn = document.getElementById('cover-expr-sync')?.checked !== false;
+        const syncOn = a.singExprEnabled ?? (document.getElementById('cover-expr-sync')?.checked !== false);
         if (syncOn) {
           if (a.singSilentTime > 2.2) {
             const calmExpr = (a.singMood === 'gentle' || a.singMood === 'tender') ? 'listen' : 'softsmile';
@@ -705,6 +705,58 @@
       }
     }
 
+    // Analyze the original signal at full strength. Explicit stereo duplicates
+    // a mono vocal into both channels so the side band stays silent.
+    function connectSingingAudio(a, volume = 1) {
+      const stereo = a.audioCtx.createGain();
+      stereo.channelCount = 2;
+      stereo.channelCountMode = 'explicit';
+      a.audioSource.connect(stereo);
+      a.singGain = a.audioCtx.createGain();
+      a.singGain.gain.value = volume;
+      stereo.connect(a.singGain);
+      a.singGain.connect(a.audioCtx.destination);
+      const splitter = a.audioCtx.createChannelSplitter(2);
+      const midL = a.audioCtx.createGain(); midL.gain.value = 0.5;
+      const midR = a.audioCtx.createGain(); midR.gain.value = 0.5;
+      const sideL = a.audioCtx.createGain(); sideL.gain.value = 0.5;
+      const sideR = a.audioCtx.createGain(); sideR.gain.value = -0.5;
+      a.analyser = a.audioCtx.createAnalyser();
+      a.analyser.fftSize = 2048;
+      a.analyser.smoothingTimeConstant = 0.28;
+      a.analyser.minDecibels = -88;
+      a.analyser.maxDecibels = -12;
+      a.sideAnalyser = a.audioCtx.createAnalyser();
+      a.sideAnalyser.fftSize = 2048;
+      a.sideAnalyser.smoothingTimeConstant = 0.28;
+      a.sideAnalyser.minDecibels = -88;
+      a.sideAnalyser.maxDecibels = -12;
+      const silentSink = a.audioCtx.createGain(); silentSink.gain.value = 0;
+      stereo.connect(splitter);
+      splitter.connect(midL, 0); splitter.connect(midR, 1);
+      midL.connect(a.analyser); midR.connect(a.analyser);
+      splitter.connect(sideL, 0); splitter.connect(sideR, 1);
+      sideL.connect(a.sideAnalyser); sideR.connect(a.sideAnalyser);
+      a.analyser.connect(silentSink); a.sideAnalyser.connect(silentSink);
+      silentSink.connect(a.audioCtx.destination);
+      a.singNodes = [stereo, a.singGain, splitter, midL, midR, sideL, sideR, a.sideAnalyser, silentSink];
+      a.freqData = new Uint8Array(a.analyser.frequencyBinCount);
+      a.sideFreqData = new Uint8Array(a.sideAnalyser.frequencyBinCount);
+      a.waveform = new Float32Array(a.analyser.fftSize);
+    }
+
+    function setSingingVoice(on){
+      const a=amadeus;
+      if(!a.singing)return;
+      a.speaking=on;
+      if(!on){
+        a.singGateOpen=false;
+        a.mouthEnv=a.speechBeat=a.vocalEnergy=a.bassBeat=0;
+        a.singHoldOn=a.singHoldOff=a.singHighNote=a.singFeeling=0;
+        state.visemeRound=state.visemeSpread=0;
+      }
+    }
+
     function releaseSpeech() {
       const a = amadeus;
       window.clearTimeout(a.playbackTimer);
@@ -718,6 +770,7 @@
       }
       for (const n of a.singNodes || []) { try { n.disconnect(); } catch (_) {} }
       a.singNodes = [];
+      a.singGain = null;
       a.audioSource?.disconnect();
       a.analyser?.disconnect();
       if (a.blobUrl) URL.revokeObjectURL(a.blobUrl);
@@ -820,35 +873,7 @@
       try {
         a.audioSource = a.audioCtx.createMediaElementSource(audio);
         if (a.singing) {
-          // Keep stereo playback bit-exact while analyzing Mid/Side in parallel.
-          a.audioSource.connect(a.audioCtx.destination);
-          const splitter = a.audioCtx.createChannelSplitter(2);
-          const midL = a.audioCtx.createGain(); midL.gain.value = 0.5;
-          const midR = a.audioCtx.createGain(); midR.gain.value = 0.5;
-          const sideL = a.audioCtx.createGain(); sideL.gain.value = 0.5;
-          const sideR = a.audioCtx.createGain(); sideR.gain.value = -0.5;
-          a.analyser = a.audioCtx.createAnalyser();
-          a.analyser.fftSize = 2048;
-          a.analyser.smoothingTimeConstant = 0.28;
-          a.analyser.minDecibels = -88;
-          a.analyser.maxDecibels = -12;
-          a.sideAnalyser = a.audioCtx.createAnalyser();
-          a.sideAnalyser.fftSize = 2048;
-          a.sideAnalyser.smoothingTimeConstant = 0.28;
-          a.sideAnalyser.minDecibels = -88;
-          a.sideAnalyser.maxDecibels = -12;
-          const silentSink = a.audioCtx.createGain(); silentSink.gain.value = 0;
-          a.audioSource.connect(splitter);
-          splitter.connect(midL, 0); splitter.connect(midR, 1);
-          midL.connect(a.analyser); midR.connect(a.analyser);
-          splitter.connect(sideL, 0); splitter.connect(sideR, 1);
-          sideL.connect(a.sideAnalyser); sideR.connect(a.sideAnalyser);
-          a.analyser.connect(silentSink); a.sideAnalyser.connect(silentSink);
-          silentSink.connect(a.audioCtx.destination);
-          a.singNodes = [splitter, midL, midR, sideL, sideR, a.sideAnalyser, silentSink];
-          a.freqData = new Uint8Array(a.analyser.frequencyBinCount);
-          a.sideFreqData = new Uint8Array(a.sideAnalyser.frequencyBinCount);
-          a.waveform = new Float32Array(a.analyser.fftSize);
+          connectSingingAudio(a);
         } else {
           a.analyser = a.audioCtx.createAnalyser();
           a.analyser.fftSize = 1024;
@@ -965,9 +990,45 @@
       }
     }
 
+    let chatRoom, browserHistory;
+    const localStudio = location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname);
+    function setupConversation() {
+      if (chatRoom) return;
+      browserHistory = createStudioHistory({
+        shared:localStudio,
+        warn:message => appendAmaNotice(message),
+        restore(rows) {
+          const list = document.getElementById('ama-messages');
+          list.replaceChildren();
+          if (!rows.length) amadeus.history.length = 0;
+          for (const item of rows.slice(-24)) {
+            appendAmaMessage('user',item.user);
+            appendAmaMessage('assistant',item.reply);
+          }
+        }
+      });
+      chatRoom = createHazelConversation({
+        session:!localStudio,
+        page:browserHistory.page,
+        update:browserHistory.update,
+        bindDraft:browserHistory.bindDraft,
+        send:handleAmadeusSend
+      });
+      browserHistory.listen(chatRoom.reload);
+      browserHistory.reconnect();
+      document.getElementById('chat-open').onclick = () => chatRoom.open();
+      function openLinkedConversation() {
+        if (location.hash === '#chat') chatRoom.open();
+      }
+      window.addEventListener('hashchange',openLinkedConversation);
+      if (document.documentElement.hasAttribute('data-open-chat')) chatRoom.open();
+      else openLinkedConversation();
+    }
+
     async function handleAmadeusSend(rawText) {
       const text = (rawText || '').trim();
       if (!text) return;
+      const sent = Date.now();
       stopRoutine();
       stopStress();
       stopAmadeusSpeech();
@@ -986,7 +1047,7 @@
         showToast('LLM 未连接：请从 http://127.0.0.1:8767/ 打开本页');
         appendAmaNotice('LLM 未连接，未生成回复。');
         setAmaStatus('STANDBY', 'idle');
-        return;
+        return {ok:false,error:'请先运行 02-Chat.cmd'};
       }
       try {
         const ep = llmUrl.replace(/\/+$/, '') + '/chat/completions';
@@ -1015,7 +1076,7 @@
         showToast('LLM 接口请求失败：' + (err?.message || err));
         appendAmaNotice('回复生成失败，未使用任何离线默认台词。');
         setAmaStatus('STANDBY', 'idle');
-        return;
+        return {ok:false,error:'未能生成回复，请检查对话服务'};
       }
 
       // Parse [emotion] & [lean] tags cleanly
@@ -1031,7 +1092,7 @@
       if (!cleanText) {
         appendAmaNotice('接口没有返回可用的回复内容。');
         setAmaStatus('STANDBY','idle');
-        return;
+        return {ok:false,error:'没有收到回复'};
       }
       const vad = replyMeta?.vad || null;
       if (replyMeta?.mood_state) renderMoodUI(replyMeta.mood_state);
@@ -1046,6 +1107,7 @@
         .filter((e, i, arr) => e && (i === 0 || e !== arr[i - 1]))
         .join(' → ');
 
+      browserHistory.remember(text,cleanText,sent,replyMeta);
       amadeus.history.push(userMessage);
       amadeus.history.push({ role: 'assistant', content: cleanText });
       appendAmaMessage('assistant', cleanText, beatTags || openingExpr);
@@ -1061,14 +1123,17 @@
       }
       applyExpression(openingExpr, { animate: true, duration: openingBeat.blend_ms || null });
       phys.depthTarget = wantLean ? 0.78 : 0.0;
-      await speakAmadeusReply(cleanText, {
+      void speakAmadeusReply(cleanText, {
         emotion: vad?.voice_emotion || openingExpr,
         vad,
         timeline: activeTimeline,
-      });
+      }).catch(() => setAmaStatus('STANDBY','idle'));
+      chatRoom?.refresh();
+      return {ok:true,text:cleanText,historyId:replyMeta?.history_id};
     }
 
     function initAmadeus() {
+      setupConversation();
       drawAmaWaveform(0);
       setInterval(() => {
         const sec = Math.floor((Date.now() - amadeus.callStart) / 1000);
@@ -1081,9 +1146,21 @@
       const input = document.getElementById('ama-input');
       const sendBtn = document.getElementById('ama-send');
       if (sendBtn && input) {
-        sendBtn.addEventListener('click', () => { const v = input.value; input.value = ''; handleAmadeusSend(v); });
+        const saveInput = browserHistory.bindDraft('sidebar',input);
+        const submit = async () => {
+          const value = input.value;
+          if (!value.trim()) return;
+          input.value = '';
+          const answer = await handleAmadeusSend(value);
+          if (!answer?.ok && !input.value) input.value = value;
+          saveInput();
+        };
+        sendBtn.addEventListener('click', submit);
         input.addEventListener('keydown', e => {
-          if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); const v = input.value; input.value = ''; handleAmadeusSend(v); }
+          if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) {
+            e.preventDefault();
+            if (!e.repeat) void submit();
+          }
         });
       }
 
@@ -1451,10 +1528,13 @@
         if (amadeus.singing && audio) {
           if (audio.paused) {
             await audio.play().catch(() => {});
+            if (amadeus.activeAudioEl !== audio || audio.paused) return;
+            setSingingVoice(true);
             updateCoverPlayButton(true);
             setAmaStatus('SINGING', 'speaking');
           } else {
             audio.pause();
+            setSingingVoice(false);
             updateCoverPlayButton(false);
             setAmaStatus('STANDBY', 'idle');
           }

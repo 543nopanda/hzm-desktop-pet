@@ -396,6 +396,7 @@ def map_hzm_to_live2d_tags(reply_text: str, actions: dict | None = None, mood: s
     return f"{prefix} {text}".strip()
 
 
+from chat_history import ChatHistory, STORAGE_ERRORS
 from vad_emotion import EmotionEngine, MoodEngine, EXPR_LABELS, detect_expr_request, detect_scold_request
 import random as _random
 
@@ -746,6 +747,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
     voice_url: str = DEFAULT_VOICE_URL
     voice_health_url: str = DEFAULT_VOICE_HEALTH
     runner: HzmBridgeRunner | None = None
+    history: ChatHistory | None = None
     studio = None
 
     def log_message(self, fmt, *args):
@@ -764,6 +766,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
         body = json.dumps(obj, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Cache-Control", "no-store")
         self._cors_headers()
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -780,6 +783,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
             data = path.read_bytes()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("X-Frame-Options", "DENY")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
@@ -1047,15 +1051,44 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
             self._send_json(403, {"error": "Local requests only"})
             return
         path = self.path.split("?", 1)[0].rstrip("/") or "/"
-        length = int(self.headers.get("Content-Length", "0") or 0)
-        if length > 200000:
+        try:
+            length = int(self.headers.get("Content-Length", "0") or 0)
+        except ValueError:
+            length = -1
+        if not 0 <= length <= 200000:
             self._send_json(413, {"error": "Body too large"})
             return
-        raw_body = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
         try:
+            raw_body = self.rfile.read(length).decode("utf-8") if length > 0 else "{}"
             payload = json.loads(raw_body)
         except Exception:
             self._send_json(400, {"error": "Invalid JSON"})
+            return
+
+        if path in ("/v1/conversation", "/v1/conversation/profile"):
+            # No access from opaque file:, sandboxed documents, web embeds
+            # or other loopback origins. The Electron main process and the
+            # local studio both post JSON with this exact loopback origin.
+            if (self.client_address[0] != "127.0.0.1"
+                    or self.headers.get("Origin") != "http://" + self.headers.get("Host", "")
+                    or self.headers.get_content_type() != "application/json"):
+                self._send_json(403, {"error": "Open the local studio to view conversations"})
+                return
+            if not isinstance(payload, dict):
+                self._send_json(400, {"error": "Invalid conversation request"})
+                return
+            if self.history is None:
+                self._send_json(503, {"error": "History storage unavailable"})
+                return
+            try:
+                data = self.history.page(payload) if path == "/v1/conversation" else self.history.update(payload)
+            except ValueError:
+                self._send_json(400, {"error": "Invalid conversation request"})
+                return
+            except STORAGE_ERRORS:
+                self._send_json(503, {"error": "History storage unavailable"})
+                return
+            self._send_json(200, data)
             return
 
         if path == "/mood":
@@ -1102,6 +1135,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
                 self._send_json(503, {"error": "本地向量文件缺失，请运行 build_local_vectors.py"})
                 return
             user_id = self.default_user_id
+            sent = int(time.time() * 1000)
             try:
                 req_expr = detect_expr_request(user_msg)
                 # A request has its own mood delta. Do not award a chat bonus
@@ -1219,6 +1253,12 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
                         tagged = re.sub(r"^\[neutral\]", f"[{opening_expr}]", tagged, count=1)
                     elif vad_state.get("expr") and vad_state["expr"] != "neutral":
                         tagged = re.sub(r"^\[neutral\]", f"[{vad_state['expr']}]", tagged, count=1)
+                history_id = None
+                if self.history is not None:
+                    try:
+                        history_id = self.history.append(user_msg, tagged, sent)
+                    except (*STORAGE_ERRORS, UnicodeError):
+                        logging.warning("对话已生成，但未能保存到本机聊天记录。")
                 self._send_json(200, {
                     "id": f"hzm-amadeus-{int(time.time())}",
                     "object": "chat.completion",
@@ -1229,6 +1269,8 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
                         "finish_reason": "stop",
                     }],
                     "hzm_meta": {
+                        "history_id": history_id,
+                        "history_thread": self.history.thread if self.history else None,
                         "actions": actions,
                         "mood": mood,
                         "mood_state": mood_snap,
@@ -1369,6 +1411,10 @@ def main(argv: list[str] | None = None) -> None:
     AmadeusBridgeHandler.voice_url = voice_url
     AmadeusBridgeHandler.voice_health_url = health_url
     AmadeusBridgeHandler.runner = RUNNER
+    try:
+        AmadeusBridgeHandler.history = ChatHistory(repo / "user_memory", args.user_id)
+    except STORAGE_ERRORS:
+        logging.warning("无法打开本机聊天记录，请检查 user_memory 目录的写入权限。")
 
     srv = ThreadingHTTPServer((args.host, args.port), AmadeusBridgeHandler)
     if args.host in ("127.0.0.1", "localhost"):

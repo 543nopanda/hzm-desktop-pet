@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; media-src blob: hazel-song://audio; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>灰泽满桌宠</title>
   <link rel="stylesheet" href="pet.css">
@@ -13,6 +13,9 @@
       <canvas id="live2d-canvas" aria-label="桌面角色"></canvas>
     </section>
     <form id="composer" autocomplete="off">
+      <button id="open-chat" type="button" title="聊天记录 (F4)" aria-label="打开聊天记录">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 11c0 4.4-4 7.8-9 7.8-1.3 0-2.5-.2-3.6-.6L4 20l1.5-4.2A7.1 7.1 0 0 1 3 11c0-4.2 4-7.8 9-7.8S21 6.8 21 11Z"/><path d="M8.2 11h.1m3.65 0h.1m3.65 0h.1"/></svg>
+      </button>
       <div id="message" role="status" aria-live="polite" hidden></div>
       <input id="input" type="text" aria-label="对话输入，回车发送" placeholder="和小满说点什么…" maxlength="400" spellcheck="false" autocomplete="off">
     </form>

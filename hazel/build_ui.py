@@ -223,6 +223,23 @@ def build() -> str:
         return f"    const {name} = " + data.replace("<", r"\u003c") + ";"
 
     template = read("studio.html")
+    # One isolated template, stylesheet and script for Electron and the single-file studio.
+    desktop = ROOT / "desktop"
+    conversation = (desktop / "chat.html").read_text("utf-8").split("<!-- CONVERSATION -->")[1]
+    conversation = conversation.split("<!-- END CONVERSATION -->")[0].strip()
+    conversation = conversation.replace('<link rel="stylesheet" href="chat.css">',
+                                        "<style>" + (desktop / "chat.css").read_text("utf-8") + "</style>")
+    # The wearable jelly.png remains in the model atlas, separate from the animated chat avatar.
+    for name, mime in (("hazel-chat.png", "png"), ("lvdong.webp", "webp")):
+        slot = f'src="{name}"'
+        if conversation.count(slot) != 1:
+            raise ValueError(f"Expected one chat avatar slot for {name}")
+        raw = (desktop / name).read_bytes()
+        if mime == "webp" and (raw[:4] != b"RIFF" or raw[8:12] != b"WEBP" or b"ANIM" not in raw):
+            raise ValueError("Expected an animated WebP for the default chat avatar")
+        avatar = base64.b64encode(raw).decode("ascii")
+        conversation = conversation.replace(slot, f'src="data:image/{mime};base64,{avatar}"')
+    template = template.replace("<!-- CONVERSATION -->", conversation)
     # The short spoken cue travels with the portable controller. The
     # music belongs to the edited movie, never to a stage connection.
     cue = (UI / "mua.wav").read_bytes()
@@ -233,7 +250,8 @@ def build() -> str:
     for key in ("<!-- STYLES -->", "<!-- PLAYER -->"):
         if template.count(key) != 1:
             raise ValueError(f"Missing or repeated UI slot {key}")
-    scripts = [js_const("MANIFEST", manifest), js_const("IMAGES_B64", images)]
+    scripts = [(desktop / "chat.js").read_text("utf-8"), read("conversation.js"),
+               js_const("MANIFEST", manifest), js_const("IMAGES_B64", images)]
     for module in MODULES:
         scripts.append(f"\n    // ui/{module}.js\n{read(module + '.js')}")
     html = template.replace("<!-- STYLES -->", "<style>\n" + read("studio.css") + "\n  </style>")
@@ -243,16 +261,24 @@ def build() -> str:
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="打包自包含的 Live2D 网页")
     parser.add_argument("--check", action="store_true", help="检查已打包的文件与源码是否同步")
+    parser.add_argument("--chat", action="store_true", help="生成直接打开聊天窗口的单页")
     parser.add_argument("--demo", action="store_true", help="另存默认打开演出面板的离线单页")
     parser.add_argument("--twins", action="store_true", help="生成默认选中双马尾的单页演示")
     parser.add_argument("--fitting", action="store_true", help="另存浣熊贝雷帽试戴页，默认循环转头与回摆")
     parser.add_argument("--bundle", action="store_true", help="打包原版短发演示、短片与银白半框预览")
     args = parser.parse_args()
+    if args.chat and any((args.demo, args.twins, args.bundle, args.fitting)):
+        parser.error("--chat 与演出预览选项分开使用")
     if sum((args.twins, args.bundle, args.fitting)) > 1:
         parser.error("--bundle、--twins、--fitting 使用不同的预览入口，需分开生成")
     if args.bundle or args.twins or args.fitting:
         args.demo = True
     content = build()
+    if args.chat:
+        OUTPUT = ROOT / "preview" / "Hazel-chat.html"
+        content = content.replace('<html lang="zh-CN">', '<html lang="zh-CN" data-open-chat>', 1)
+        if not args.check:
+            OUTPUT.parent.mkdir(exist_ok=True)
     if args.demo:
         name, preset = "Hazel-demo.html", ""
         if args.twins:

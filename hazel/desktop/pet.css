@@ -24,6 +24,11 @@ body.loaded{opacity:1}
 #message,input{font:inherit;color:var(--ink);width:100%;background:none;box-sizing:border-box}
 input{appearance:none;display:block;outline:none;line-height:1.5;padding:9px 16px;border:0;caret-color:#598e7e;user-select:text}
 input::placeholder{color:#687e7a}
+#open-chat{position:absolute;left:5px;top:50%;transform:translateY(-50%);width:32px;height:32px;
+  display:grid;place-items:center;z-index:2;border:none;border-radius:50%;cursor:pointer;background:transparent;color:#47816e}
+#open-chat:hover,#open-chat:focus-visible{background:#e2f3ed;outline:0}
+#open-chat svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#composer :is(input,#message){padding-left:41px}
 #message{position:absolute;inset:0;line-height:1.5;padding:9px 16px;max-height:6.8em;overflow:auto;
   scrollbar-width:thin;scrollbar-color:#aac4bb transparent;white-space:pre-wrap;overflow-wrap:anywhere;
   user-select:text;cursor:text;background:var(--paper);z-index:1}

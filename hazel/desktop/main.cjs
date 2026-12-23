@@ -1,9 +1,15 @@
 'use strict';
-const {app,BrowserWindow,Menu,screen,ipcMain,session}=require('electron');
+const {app,BrowserWindow,Menu,screen,ipcMain,session,protocol,dialog}=require('electron');
 const fs=require('node:fs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const service=require('./service.cjs');
+const {MusicLibrary,extensions}=require('./music-library.cjs');
+const library=new MusicLibrary();
+protocol.registerSchemesAsPrivileged([{scheme:'hazel-song',privileges:{
+  standard:true,secure:true,corsEnabled:true,stream:true,supportFetchAPI:true
+}}]);
+let song={id:'',phase:'idle',time:0,duration:0,curve:false};
 
 const fitting=app.isPackaged===false&&process.argv.includes('--fitting');
 const title=fitting?'灰泽满桌宠 · 试装':'灰泽满桌宠';
@@ -18,6 +24,7 @@ const config=path.join(app.getPath('userData'),'layout.json');
 app.enableSandbox();
 let win=null,watch=null,anchor=null,expressions=[],lastPoint='',forceHit=false,first=true;
 const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0,
+  singNext:true,singMic:true,singExpr:true,singVolume:.65,
   hair:'bob',hat:fitting?3:0,ears:false,pin:false,shadow:true,blink:true,breath:true,
   view:572,sway:.36,physics:1,hairMotion:1,turn:25,loop:false,speed:1,quality:'balanced'};
 const scales=[.8,1,1.2,1.45];
@@ -31,9 +38,10 @@ function zoomStep(direction){
   setSetting('zoom',next);
 }
 const hats=[[0,'不戴帽'],[1,'夜蓝贝雷帽'],[3,'浣熊贝雷帽']];
-const choices={hat:hats.map(([id])=>id),glasses:[0,1,2],view:[420,572,730],hair:['bob','long','twin'],
+const hairstyles=[['bob','原版短发'],['long','缎带长发'],['twin','樱桃双马尾']];
+const choices={hat:hats.map(([id])=>id),glasses:[0,1,2],view:[420,572,730],hair:hairstyles.map(([id])=>id),
   turn:[15,20,25],speed:[.65,.85,1,1.25],quality:['eco','balanced','detail']};
-const ranges={physics:[0,1.5],sway:[0,1],hairMotion:[0,1.5]};
+const ranges={singVolume:[0,1],physics:[0,1.5],sway:[0,1],hairMotion:[0,1.5]};
 const panelUrl=pathToFileURL(path.join(__dirname,'panel.html')).href;
 const movements=[
   ['sway','娘摇'],['ma','前倾 Mua'],['encore','可爱连招'],['turn','左右转头'],['pitch','抬头低头'],
@@ -72,6 +80,7 @@ function setSetting(key,v){
     if(key==='top'){
       applyPin(win);
       applyPin(panel);
+      applyPin(conversation);
     }else if(['tracking','voice','glasses'].includes(key))command(key,v);
     else command('configure',settings);
     saveLayout();
@@ -81,9 +90,64 @@ function setSetting(key,v){
 function home(){
   resizeOrigin=null;win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();lastPoint='';
 }
-function togglePanel(){
+const conversationUrl=pathToFileURL(path.join(__dirname,'chat.html')).href;
+let conversation=null;
+function fromConversation(e){
+  return !!conversation&&!conversation.isDestroyed()&&e.sender===conversation.webContents&&
+    e.senderFrame===conversation.webContents.mainFrame&&e.senderFrame.url===conversationUrl;
+}
+function openConversation(){
+  if(conversation&&!conversation.isDestroyed()){
+    if(conversation.isMinimized())conversation.restore();
+    conversation.show();conversation.focus();
+    conversation.webContents.send('conversation:refresh');
+    return;
+  }
+  const b=win.getBounds(),area=screen.getDisplayMatching(b).workArea;
+  const width=Math.min(458,area.width),height=Math.min(696,area.height);
+  const left=b.x-area.x>=width+10?b.x-width-10:b.x+b.width+10;
+  const x=Math.max(area.x,Math.min(left,area.x+area.width-width));
+  const y=Math.max(area.y,Math.min(b.y+b.height-height,area.y+area.height-height));
+  const room=conversation=new BrowserWindow({
+    width,height,x,y,minWidth:Math.min(width,334),minHeight:Math.min(height,416),show:false,
+    title:'灰泽满 · 聊天',frame:false,icon:service.icon,backgroundColor:'#ededed',fullscreenable:false,
+    alwaysOnTop:settings.top,webPreferences:{preload:path.join(__dirname,'chat-preload.cjs'),
+      contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,devTools:testing,spellcheck:false}
+  });
+  bindPin(room);
+  room.setMenu(null);
+  room.webContents.setWindowOpenHandler(()=>({action:'deny'}));
+  room.webContents.on('will-navigate',e=>e.preventDefault());
+  room.webContents.on('will-attach-webview',e=>e.preventDefault());
+  room.once('ready-to-show',()=>{if(!testing&&conversation===room){room.show();room.focus();}});
+  room.on('closed',()=>{if(conversation===room)conversation=null;});
+  room.loadURL(conversationUrl).catch(()=>{if(!room.isDestroyed())room.close();});
+}
+function conversationControls(){
+  ipcMain.on('pet:conversation',e=>{if(valid(e))openConversation();});
+  ipcMain.on('conversation:window',(e,action)=>{
+    if(!fromConversation(e))return;
+    if(action==='minimize')conversation.minimize();
+    if(action==='maximize')conversation.isMaximized()?conversation.unmaximize():conversation.maximize();
+    if(action==='close')conversation.close();
+  });
+  for(const key of ['page','profile']){
+    ipcMain.handle('conversation:'+key,async(e,data)=>{
+      if(!fromConversation(e)||!data||typeof data!=='object'||Array.isArray(data))return {ok:false};
+      try{
+        if(JSON.stringify(data).length>160000)return {ok:false};
+        return await service.conversation(key,data);
+      }catch(_){return {ok:false};}
+    });
+  }
+}
+
+function togglePanel(page){
   if(panel&&!panel.isDestroyed()){
-    if(panel.isMinimized()){panel.restore();panel.focus();}
+    if(page==='sing'){
+      if(!testing){panel.restore();panel.show();panel.focus();}
+      panel.webContents.send('panel:sing');
+    }else if(panel.isMinimized()){panel.restore();panel.focus();}
     else if(!panel.isFocused()){panel.show();panel.focus();}
     else panel.close();
     return;
@@ -103,6 +167,8 @@ function togglePanel(){
   p.webContents.on('did-finish-load',()=>{
     if(panel!==p)return;
     syncPanel();command('report',true);
+    p.webContents.send('panel:song',song);
+    if(page==='sing')p.webContents.send('panel:sing');
     if(!testing)p.show();
   });
   p.on('closed',()=>{if(panel===p){panel=null;command('report',false);}});
@@ -111,11 +177,51 @@ function togglePanel(){
 function attachControls(){
   const fromPanel=e=>panel&&!panel.isDestroyed()&&e.sender===panel.webContents&&
     e.senderFrame===panel.webContents.mainFrame&&e.senderFrame.url===panelUrl;
+  let picking=false;
+  ipcMain.handle('music:catalog',async(e,action)=>{
+    if(!fromPanel(e)||!['list','refresh','import'].includes(action))return null;
+    if(action==='import'){
+      if(picking)return null;
+      picking=true;
+      try{
+        const owner=panel;
+        const result=await dialog.showOpenDialog(owner,{
+          title:'导入本地歌曲',properties:['openFile','multiSelections','dontAddToRecent'],
+          filters:[{name:'音频文件',extensions}]
+        });
+        if(owner!==panel||owner.isDestroyed()||result.canceled||!result.filePaths.length)return null;
+        return await library.add(result.filePaths);
+      }finally{picking=false;}
+    }
+    const list=await library.load(action==='refresh');
+    if(song.id&&!library.tracks.has(song.id))command('song',{op:'reset'});
+    return list;
+  });
+  ipcMain.handle('music:track',(e,id,move)=>{
+    if(!valid(e)||typeof id!=='string'||id.length>36)return null;
+    return library.resolve(id,move);
+  });
+  ipcMain.on('music:state',(e,data)=>{
+    if(!valid(e)||!data||!['idle','loading','playing','paused','error'].includes(data.phase))return;
+    const seconds=n=>Number.isFinite(n)&&n>=0?n:0;
+    song={id:library.tracks.has(data.id)?data.id:'',phase:data.phase,curve:!!data.curve,
+      time:seconds(data.time),duration:seconds(data.duration)};
+    if(panel&&!panel.isDestroyed())panel.webContents.send('panel:song',song);
+  });
   ipcMain.on('panel:action',(e,action,value)=>{
     if(!fromPanel(e)||!win||win.isDestroyed())return;
     switch(action){
       case 'set':if(Array.isArray(value))setSetting(value[0],value[1]);break;
       case 'home':home();break;
+      case 'song-group':library.select(value);break;
+      case 'song':{
+        const op=value?.op;
+        if(['toggle','next','prev','stop'].includes(op))command('song',{op});
+        else if(op==='play'&&library.tracks.has(value.id))command('song',{op,id:value.id});
+        else if(op==='seek'&&Number.isFinite(value.fraction)&&value.fraction>=0&&value.fraction<=1)
+          command('song',{op,fraction:value.fraction});
+        break;
+      }
       case 'expression':if(expressions.some(([key])=>key===value))command('expression',value);break;
       case 'motion':{
         const match=movements.find(([id])=>id===value);
@@ -124,11 +230,11 @@ function attachControls(){
       }
       case 'stop':case 'pause':command(action);break;
       case 'hide':panel.close();break;
-      case 'chat':win.show();win.focus();command('focus');break;
+      case 'chat':openConversation();break;
       case 'quit':app.quit();break;
     }
   });
-  ipcMain.on('pet:panel',e=>{if(valid(e))togglePanel();});
+  ipcMain.on('pet:panel',(e,page)=>{if(valid(e))togglePanel(page==='sing'?'sing':undefined);});
   ipcMain.on('pet:status',(e,data)=>{
     if(!valid(e)||!panel||!data)return;
     status={fps:Math.max(0,Math.min(240,Math.round(+data.fps||0))),busy:!!data.busy,paused:!!data.paused,
@@ -138,6 +244,9 @@ function attachControls(){
   });
   win.webContents.on('before-input-event',(event,k)=>{
     if(k.type!=='keyDown'||k.isAutoRepeat)return;
+    if(k.key==='F4'&&!k.alt&&!k.control&&!k.meta&&!k.shift){
+      event.preventDefault();openConversation();
+    }
     if(k.key==='F2'){event.preventDefault();togglePanel();}
     if(k.key==='F3'){event.preventDefault();setSetting('tracking',!settings.tracking);}
   });
@@ -148,7 +257,9 @@ else{
     if(!win||win.isDestroyed())return;
     if(win.isMinimized())win.restore();
     win.show();applyPin(win);win.focus();
-    if(argv.includes('--controls'))togglePanel();else command('focus');
+    if(argv.includes('--chat'))openConversation();
+    else if(argv.includes('--sing'))togglePanel('sing');
+    else if(argv.includes('--controls'))togglePanel();else command('focus');
   });
   app.whenReady().then(start).catch(()=>app.exit(1));
 }
@@ -199,12 +310,22 @@ function menu(){
     click:()=>setSetting('glasses',k)
   }));
   const items=[
-    {label:'打开控制台 · F2',click:togglePanel},
+    {label:'聊天记录 · F4',click:openConversation},
+    {label:'唱歌',click:()=>togglePanel('sing')},
+    ...(['playing','paused','loading'].includes(song.phase)?[
+      {label:song.phase==='paused'?'继续演唱':'暂停演唱',enabled:song.phase!=='loading',click:()=>command('song',{op:'toggle'})},
+      {label:'下一首',click:()=>command('song',{op:'next'})},
+      {label:'停止演唱',click:()=>command('song',{op:'stop'})}
+    ]:[]),
+    {label:'打开控制台 · F2',click:()=>togglePanel()},
     {label:settings.tracking?'关闭视线追踪 · F3':'开启视线追踪 · F3',click:()=>setSetting('tracking',!settings.tracking)},
     {type:'separator'},
     {label:'切换表情',enabled:faces.length>0,submenu:faces.slice(0,10)},
     ...(faces.length>10?[{label:'更多表情',submenu:faces.slice(10)}]:[]),
     {label:'眼镜',submenu:glasses},
+    {label:'发型',submenu:hairstyles.map(([k,label])=>({
+      label,type:'radio',checked:settings.hair===k,click:()=>setSetting('hair',k)
+    }))},
     {label:'帽子',submenu:hats.map(([k,label])=>({
       label,type:'radio',checked:settings.hat===k,click:()=>setSetting('hat',k)
     }))},
@@ -255,7 +376,9 @@ function ipc(){
     if(panel){syncPanel();command('report',true);}
     if(!testing&&first){
       win.showInactive();
-      if(process.argv.includes('--controls'))togglePanel();
+      if(process.argv.includes('--sing'))togglePanel('sing');
+      else if(process.argv.includes('--controls'))togglePanel();
+      if(process.argv.includes('--chat'))openConversation();
     }
     first=false;lastPoint='';if(!testing)point();
   });
@@ -290,9 +413,22 @@ function ipc(){
   ipcMain.on('pet:menu',e=>{if(valid(e))menu();});
   let busy=false;
   ipcMain.handle('pet:chat',async(e,input)=>{
-    if(!valid(e)||busy||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
+    const room=fromConversation(e);
+    if((!room&&!valid(e))||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
+    if(busy)return {ok:false,error:'上一条消息还在等回复'};
+    if(room&&/^[\/／]/.test(input.trim())){
+      command('shortcut',input.trim());
+      return {ok:true,command:true,text:'已交给桌宠'};
+    }
     busy=true;
-    try{return await service.ask(input.trim());}
+    try{
+      const result=await service.ask(input.trim());
+      if(result.ok){
+        if(room)command('conversation-reply',result);
+        else if(conversation&&!conversation.isDestroyed())conversation.webContents.send('conversation:refresh');
+      }
+      return result;
+    }
     catch(_){return {ok:false,error:'请先运行 02-Chat.cmd，检查 8767 连接后重试'};}
     finally{busy=false;}
   });
@@ -303,6 +439,7 @@ function ipc(){
 }
 
 function start(){
+  protocol.handle('hazel-song',request=>library.serve(request));
   session.defaultSession.setPermissionRequestHandler((_,__,answer)=>answer(false));
   session.defaultSession.setPermissionCheckHandler(()=>false);
   const bounds=initialBounds();
@@ -325,11 +462,11 @@ function start(){
   win.webContents.on('will-navigate',e=>e.preventDefault());
   win.webContents.on('will-attach-webview',e=>e.preventDefault());
   win.on('close',saveLayout);
-  win.on('closed',()=>{clearInterval(watch);win=null;if(panel)panel.close();app.quit();});
+  win.on('closed',()=>{clearInterval(watch);win=null;if(panel)panel.close();if(conversation)conversation.close();app.quit();});
   win.webContents.on('render-process-gone',()=>{if(!app.isQuitting)app.quit();});
   screen.on('display-removed',()=>resize(settings.zoom));
   screen.on('display-metrics-changed',()=>resize(settings.zoom));
-  ipc();attachControls();
+  ipc();attachControls();conversationControls();
   if(!testing){
     watch=setInterval(point,1000/40);
     win.on('minimize',()=>{clearInterval(watch);anchor=null;});

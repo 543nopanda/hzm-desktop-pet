@@ -79,10 +79,11 @@ async function run(data){
   assert(!win.isVisible()&&win.isAlwaysOnTop());
   assert.equal(data?.expressions?.length,local?25:5);
   if(local)assert.ok(data.expressions.some(([key,label])=>key==='pleading'&&label==='眼巴巴'));
-  assert.equal(await js("typeof require+','+typeof process+','+document.querySelectorAll('input').length+','+document.querySelectorAll('button').length"),'undefined,undefined,1,0');
+  assert.equal(await js("typeof require+','+typeof process+','+document.querySelectorAll('input').length+','+document.querySelectorAll('button').length"),local?'undefined,undefined,1,1':'undefined,undefined,1,0');
   const pref=wc.getLastWebPreferences();
   assert(pref.contextIsolation&&pref.sandbox&&!pref.nodeIntegration&&pref.webSecurity);
-  log('sandbox, 1 input, no buttons');
+  if(local)assert.equal(await js("document.querySelector('button').id"),'open-chat');
+  log('sandbox, 1 input, chat opener only on the Hazel target');
   await snap('live');await point(158,159,500);assert.equal(hits.at(-1),true);
   await point(3,4);assert.equal(hits.at(-1),false);
   await point(152,Math.min(411,win.getContentBounds().height-25));assert.equal(hits.at(-1),true);
@@ -103,6 +104,12 @@ async function run(data){
     options[2].click();await wait(280);
     assert.equal(await js('state.hat'),3);
     await snap('raccoon');
+    const cuts=find('发型').submenu;
+    assert.deepEqual(cuts.map(item=>item.label),['原版短发','缎带长发','樱桃双马尾']);
+    cuts[2].click();await wait(280);
+    assert(await js("state.hairStyle==='twin'&&state.hat===3"));
+    cuts[0].click();await wait(280);
+    assert.equal(await js('state.hairStyle'),'bob');
     options[0].click();await wait(180);
     assert.equal(await js('state.hat'),0);
   }
@@ -267,6 +274,53 @@ async function run(data){
     await click('[data-action=hide]');assert(panel.isDestroyed());
     assert.equal(await js('state.targetMouse.x'),0);
     log('panel PASS: 25 poses + 10 motions, refusal, pause/resume, 3 hairstyles, 3 quality levels, tracking on/off');
+    // Use an in-process transport and a fictitious profile. Never contact a
+    // developer's running 02 service during window regressions.
+    const replies=[{id:1,user:'窗外下雨了吗？',reply:'还好，带把伞吧。',sent:1,received:2}];
+    service.conversation=async(key,opts)=>{
+      assert.equal(key,'page');
+      return {ok:true,thread:'test',avatar:'',version:0,more:false,turns:replies.filter(r=>r.id>(opts.after||0))};
+    };
+    service.ask=async text=>{
+      await wait(35);
+      replies.push({id:2,user:text,reply:'好呀。',sent:3,received:4});
+      return {ok:true,text:'好呀。',historyId:2,expr:'softsmile',timeline:[]};
+    };
+    let prevented=false;
+    wc.emit('before-input-event',{preventDefault(){prevented=true;}},{type:'keyDown',key:'F4',alt:true});
+    assert(!prevented,'Alt+F4 must remain a system shortcut');
+    await js("document.querySelector('#open-chat').click();true");
+    let room;
+    for(let i=0;i<120&&!room;i++){
+      await wait(75);
+      const active=BrowserWindow.getAllWindows().find(w=>w.webContents.getURL().endsWith('/chat.html'));
+      if(active&&!active.webContents.isLoading())room=active;
+    }
+    assert(room,'chat opens');
+    const roomPrefs=room.webContents.getLastWebPreferences();
+    assert(roomPrefs.contextIsolation&&roomPrefs.sandbox&&!roomPrefs.nodeIntegration&&roomPrefs.webSecurity);
+    const talk=source=>room.webContents.executeJavaScript("(()=>{const root=document.querySelector('#hz-conversation').shadowRoot;"+source+"})()");
+    for(let i=0;i<60&&!await talk("return !!root.querySelector('.bubble')");i++)await wait(90);
+    assert.equal(await talk("return root.querySelector('.bubble').textContent"),replies[0].user);
+    assert.equal(await talk(`
+      const img = root.querySelector('.mine img.jelly');
+      return img.decode().then(() => img.src.endsWith('/lvdong.webp') && img.naturalWidth === 512);
+    `),true);
+    assert.equal(await talk(`
+      const field = root.querySelector('textarea');
+      field.value = '一起回去？';
+      root.querySelector('#smile').click();
+      root.querySelector('#emojis [title="流汗黄豆"]').click();
+      return field.value;
+    `),'一起回去？😅');
+    await talk("root.querySelector('#send').click();return true");
+    for(let i=0;i<60&&!await talk("return root.querySelectorAll('.turn').length===2");i++)await wait(90);
+    assert.deepEqual(await talk("return [...root.querySelectorAll('.bubble')].map(el=>el.textContent)"),
+      replies.flatMap(item=>[item.user,item.reply]));
+    assert.equal(replies.length,2);
+    assert.equal(replies[1].user,'一起回去？😅');
+    room.close();
+    log('chat PASS: sandbox, previous messages, animated Lvdong, sweat emoji, one live reply');
   }
   const old=win.getBounds();find('大小').submenu[2].click();await wait(250);
   const fresh=win.getBounds();log('scaled',fresh);assert(fresh.width>old.width);

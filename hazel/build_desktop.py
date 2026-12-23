@@ -56,7 +56,7 @@ def player() -> str:
             code = code.replace("document.getElementById('tab-params').classList.contains('hidden')", "true")
         if name == "amadeus":
             code = before(code, "    function setAmaStatus(") + "\n" + code[
-                code.index("    function stepAmadeusLipSync("):code.index("    function releaseSpeech(")]
+                code.index("    function stepAmadeusLipSync("):code.index("    function stopAmadeusSpeech(")]
         scripts.append(code)
     scripts.append("""
     const performing={stage:false};
@@ -66,6 +66,7 @@ def player() -> str:
     }
     """)
     scripts.append((OUT / "engine.js").read_text(encoding="utf-8"))
+    scripts.append((OUT / "singer.js").read_text(encoding="utf-8"))
     scripts.append((OUT / "hazel.js").read_text(encoding="utf-8"))
     return "\n".join(scripts) + "\n"
 
@@ -75,7 +76,7 @@ def build(check=False):
     a = template.index("  <!-- AVATAR -->")
     b = template.index("  <!-- END AVATAR -->") + len("  <!-- END AVATAR -->")
     html = template[:a] + '  <script src="portrait.js"></script>' + template[b:]
-    assert html.count("<input ") == 1 and "<button" not in html
+    assert html.count("<input ") == 1 and html.count('<button id="open-chat"') == 1
     for name, text in [("portrait.js", player()), ("portrait.html", html)]:
         target = OUT / name
         if check:

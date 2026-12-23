@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>灰泽满 · 聊天</title>
+</head>
+<body>
+  <!-- CONVERSATION -->
+  <div id="hz-conversation"></div>
+  <template id="hz-conversation-template">
+    <link rel="stylesheet" href="chat.css">
+    <dialog aria-label="和灰泽满聊天">
+      <div class="topbar">
+        <div class="identity"><strong>灰泽满</strong><span id="connection"></span></div>
+        <button id="find" title="搜索聊天记录" aria-label="搜索聊天记录" aria-expanded="false">
+          <svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></svg>
+        </button>
+        <button id="more" title="聊天设置" aria-label="聊天设置" aria-expanded="false">
+          <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="4" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="20" cy="12" r="1.7"/></svg>
+        </button>
+        <span class="divider"></span>
+        <button class="native" id="mini" title="最小化" aria-label="最小化"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+        <button class="native" id="maximize" title="最大化或还原" aria-label="最大化或还原"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.25"/></svg></button>
+        <button id="close" title="关闭聊天 (Esc)" aria-label="关闭聊天"><svg viewBox="0 0 24 24"><path d="m5 5 14 14M5 19 19 5"/></svg></button>
+      </div>
+      <div class="menu" id="options" hidden>
+        <button id="change"><img class="self" alt="">更换我的头像</button>
+        <button id="reset">恢复绿冻头像</button>
+        <button id="clear">清空聊天记录</button>
+      </div>
+      <div id="search" hidden>
+        <input id="query" type="search" placeholder="搜索聊天记录" aria-label="搜索关键词" spellcheck="false" maxlength="80" autocomplete="off">
+        <button id="cancel-find">取消</button>
+      </div>
+      <div id="notice" role="status" hidden>
+        <span></span><button id="retry">重试</button><a id="local" href="http://127.0.0.1:8767/#chat" target="_blank" rel="noopener noreferrer" hidden>打开本机页</a>
+      </div>
+      <div class="viewport">
+        <div id="log" tabindex="0" aria-label="聊天记录">
+          <button id="older" hidden>查看更早的消息</button>
+          <div id="messages"></div>
+          <div id="pending" aria-live="polite"></div>
+        </div>
+        <div class="empty" hidden>
+          <img class="hazel" src="hazel-chat.png" alt="">
+          <strong>灰泽满</strong><span>还没有聊天记录</span>
+        </div>
+        <button id="bottom" hidden><svg viewBox="0 0 24 24"><path d="M12 4v15m-6-6 6 6 6-6"/></svg>回到最新消息</button>
+      </div>
+      <div id="composer">
+        <div id="emojis" hidden></div>
+        <div class="tools">
+          <button id="smile" aria-label="表情" title="表情" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.4"/><path d="M8 14q4 5.3 8 0"/><circle cx="8.7" cy="9" r=".56" fill="currentColor"/><circle cx="15.3" cy="9" r=".56" fill="currentColor"/></svg>
+          </button>
+          <button id="profile" title="更换我的头像" aria-label="更换我的头像"><img class="self" src="lvdong.webp" alt="绿冻"></button>
+          <span id="status" role="status"></span>
+        </div>
+        <textarea id="compose" maxlength="400" rows="2" placeholder="和小满说点什么…" aria-label="输入消息" spellcheck="false" autocomplete="off" autofocus></textarea>
+        <div class="actions">
+          <span id="count"></span><span class="hint">Shift + Enter 换行</span><button id="send" class="positive" disabled>发送</button>
+        </div>
+      </div>
+      <input id="upload" type="file" accept="image/png,image/jpeg,image/webp" hidden>
+      <div class="shade" hidden>
+        <section role="dialog" aria-modal="true" aria-labelledby="heading">
+          <strong id="heading">更换我的头像</strong>
+          <div id="editor">
+            <canvas width="320" height="320" aria-label="头像裁切预览，拖动或按方向键移动" tabindex="0"></canvas>
+            <input type="range" id="scale" aria-label="缩放头像" min="1" max="3.5" step=".01" value="1">
+            <p>拖动调整位置，滑动缩放</p>
+          </div>
+          <p id="confirm"></p>
+          <div class="actions">
+            <button id="cancel">取消</button><button class="positive" id="save">保存</button>
+          </div>
+        </section>
+      </div>
+    </dialog>
+  </template>
+  <!-- END CONVERSATION -->
+  <script src="chat.js"></script>
+</body>
+</html>

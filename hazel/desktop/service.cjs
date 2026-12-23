@@ -28,7 +28,7 @@ function send(port,route,body,asAudio=false){
         }catch(error){reject(error);}
       });
     });
-    req.setTimeout(data?95000:9000,()=>req.destroy(Error('timeout')));
+    req.setTimeout(data&&!route.startsWith('/v1/conversation')?95000:9000,()=>req.destroy(Error('timeout')));
     req.on('error',reject);req.end(data);
   });
 }
@@ -58,7 +58,16 @@ function decode(data){
     .map(t=>({...vad,expr:t.expr.slice(0,26),start_ratio:Math.max(0,Math.min(1,+t.start_ratio||0)),
       blend_ms:Math.max(70,Math.min(800,+t.blend_ms||240))})):[];
   const voice=String(meta.vad?.voice_emotion||expr).slice(0,32);
-  return {ok:true,text,expr,lean,voice,timeline,vad};
+  return {ok:true,text,expr,lean,voice,timeline,vad,historyId:meta.history_id};
+}
+// History is available even while the model and voice services are still warming up.
+async function conversation(key,body){
+  const route=key==='page'?'/v1/conversation':'/v1/conversation/profile';
+  try{return await send(8767,route,body);}
+  catch(error){
+    if(key!=='page'||error.code!=='ECONNREFUSED')throw error;
+    return require('./offline-history.cjs').readPage(body);
+  }
 }
 async function ask(text){
   const port=await endpoint();
@@ -75,4 +84,4 @@ async function voice(text,emotion){
   }catch(_){return null;}
 }
 function close(){}
-module.exports={icon:path.join(__dirname,'cherry.ico'),identity:'HzmDesktopPet',page:'portrait.html',hasVoice:true,ask,voice,close,endpoint,decode};
+module.exports={icon:path.join(__dirname,'cherry.ico'),identity:'HzmDesktopPet',page:'portrait.html',hasVoice:true,ask,voice,close,endpoint,decode,conversation};

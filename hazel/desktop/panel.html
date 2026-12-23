@@ -11,7 +11,7 @@
   <div class="identity"><img src="cherry.ico" width="35" height="35" alt=""><div><h1>灰泽满</h1><p id="summary">正在连接桌宠…</p></div></div>
   <button id="tracking" data-toggle="tracking" aria-pressed="true">视线追踪</button>
 </header>
-<nav aria-label="控制台功能"><button data-tab="face">表情</button><button data-tab="motion">动作</button><button data-tab="look">装扮</button><button data-tab="window">桌面</button></nav>
+<nav aria-label="控制台功能"><button data-tab="face">表情</button><button data-tab="motion">动作</button><button data-tab="look">装扮</button><button data-tab="sing">唱歌</button><button data-tab="window">桌面</button></nav>
 <main>
   <section id="face">
     <h2>切换表情</h2><p>点选立即切换。聊天里请小满做表情，她会看心情决定。</p>
@@ -35,6 +35,54 @@
     <h2>取景</h2><div class="bar" data-choice="view"></div>
     <p class="tip">装扮保存在本机。重新打开时沿用上次的选择。</p>
   </section>
+  <section id="sing" hidden aria-label="唱歌">
+    <div class="player" data-phase="idle">
+      <div class="record"><img src="hazel-chat.png" alt=""></div>
+      <div class="track-head">
+        <div class="track-status">
+          <span class="levels" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span id="song-state" role="status">等待选歌</span><span id="song-sync"></span>
+        </div>
+        <h2 id="song-title" dir="auto">和小满一起听歌</h2>
+      </div>
+      <div class="timebar">
+        <span id="song-time">00:00</span>
+        <input type="range" id="song-seek" aria-label="歌曲进度" min="0" max="1000" value="0" disabled>
+        <span id="song-duration">00:00</span>
+      </div>
+      <div class="transport">
+        <button id="song-prev" aria-label="上一首" title="上一首" disabled><svg viewBox="0 0 24 24"><path d="M5 5h2v14H5zM19 5v14L8 12z"/></svg></button>
+        <button id="song-play" aria-label="播放" title="播放" disabled>
+          <svg viewBox="0 0 24 24" class="play"><path d="M7 4v16l13-8z"/></svg>
+          <svg viewBox="0 0 24 24" class="pause"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg>
+        </button>
+        <button id="song-next" aria-label="下一首" title="下一首" disabled><svg viewBox="0 0 24 24"><path d="M17 5h2v14h-2zM5 5l11 7-11 7z"/></svg></button>
+        <button id="song-stop" aria-label="停止演唱" title="停止演唱" disabled><svg viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></svg></button>
+        <label class="song-volume">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3z"/><path d="M16 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+          <input type="range" id="song-volume" aria-label="演唱音量" min="0" max="100" value="65">
+          <span id="volume-text">65%</span>
+        </label>
+      </div>
+    </div>
+    <div class="bar song-options">
+      <button data-toggle="singNext" title="曲目结束后接着播放当前分组的下一首">自动下一首</button>
+      <button data-toggle="singExpr" title="随歌声切换表情">自动表情</button>
+      <button data-toggle="singMic" title="显示演唱话筒">显示话筒</button>
+    </div>
+    <div class="catalog">
+      <div class="catalog-head">
+        <select id="song-group" aria-label="歌单分组"><option value="">全部歌曲</option></select>
+        <input type="search" id="song-search" aria-label="搜索歌名" placeholder="搜索歌名" maxlength="100" autocomplete="off">
+        <button id="song-refresh" title="刷新歌单" aria-label="刷新歌单">
+          <svg viewBox="0 0 24 24"><path d="M20 10a8.2 8.2 0 1 0-1.8 7.8M20 4v6h-6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <button id="song-import" title="可多选本地音频">＋ 导入</button>
+      </div>
+      <p id="song-notice" role="status" hidden></p>
+      <div id="song-list" aria-label="可播放歌曲" role="group"></div>
+    </div>
+  </section>
   <section id="window" hidden>
     <h2>桌宠窗口</h2>
     <div class="bar"><button data-toggle="top">保持置顶</button><button data-action="home">移回右下角</button></div>
@@ -45,12 +93,13 @@
     <p class="tip">卡顿时试试「轻量」。高清模式会增加绘制耗时。</p>
     <h2>转头上限</h2><div class="bar" data-choice="turn"></div>
     <h2>对话与声音</h2>
-    <div class="bar"><button data-toggle="voice">语音回复</button><button data-action="stop">停止播放</button><button data-action="chat">去输入</button></div>
-    <p class="tip">在桌宠下方输入，回车发送。开启语音后按需加载本机语音服务。</p>
+    <div class="bar"><button data-toggle="voice">语音回复</button><button data-action="stop">停止播放</button><button data-action="chat">聊天记录</button></div>
+    <p class="tip">在桌宠下方输入，回车发送。按 F4 打开聊天记录，点自己的头像换图。</p>
     <button data-action="quit" class="quit">退出桌宠</button>
   </section>
 </main>
 <footer><span id="note" aria-live="polite"></span><button data-action="hide">收起控制台</button></footer>
+<script src="music-panel.js"></script>
 <script src="panel.js"></script>
 </body>
 </html>

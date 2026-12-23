@@ -213,13 +213,18 @@
         stepAmadeusExpressionTimeline(now, dt, speech);
         stepSpeechMicroExpressions(now, dt, speech && !state.poseLock && !state.exporting);
         const wantMic = amadeus.singing && !state.stressActive && !state.routine && !state.exporting
-          && (document.getElementById('cover-mic-show')?.checked !== false) ? 1 : 0;
-        state.singMic = mix(state.singMic || 0, wantMic, 1 - Math.exp(-5.8 * dt));
+          && (amadeus.singMicEnabled ?? (document.getElementById('cover-mic-show')?.checked !== false)) ? 1 : 0;
+        // Fade on elapsed time even when a hidden window throttles
+        // rendering. Keep the smaller fixed steps for hair and body physics.
+        const singDt = state.singMixAt == null ? dt : arClamp((now - state.singMixAt) / 1000, 0, 2);
+        state.singMixAt = now;
+        state.singMic = mix(state.singMic || 0, wantMic, 1 - Math.exp(-5.8 * singDt));
         if (state.singMic < 0.002 && !wantMic) state.singMic = 0;
-        const wantSway = amadeus.singing && !state.poseLock && !state.stressActive && !state.routine && !state.exporting ? 1 : 0;
-        state.singSway = mix(state.singSway || 0, wantSway, 1 - Math.exp(-3.2 * dt));
+        const wantSway = amadeus.singing && speech && !state.poseLock && !state.stressActive && !state.routine && !state.exporting ? 1 : 0;
+        state.singSway = mix(state.singSway || 0, wantSway, 1 - Math.exp(-3.2 * singDt));
         if (state.singSway < 0.002 && !wantSway) state.singSway = 0;
       }
+      if (amadeus.singing && !speech) mouthOpen = 0;
       state.renderedMouth = mouthOpen;
       state.renderedBlink = blinkFactor;
       const locked = state.poseLock && !state.routine && !state.stressActive;
