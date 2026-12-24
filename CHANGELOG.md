@@ -2,6 +2,13 @@
 
 本页按时间倒序记录重要变更。早期没有标签的提交按开发阶段归档。下载见 [GitHub Releases](https://github.com/543nopanda/hzm-desktop-pet/releases)。
 
+## 未发布
+
+### 新增
+
+- 桌宠和网页支持点播小满的历史回复。点气泡或小喇叭播放，再点停止，切换消息会停掉上一条。搜索结果和网页对话侧栏也可使用。长回复分段朗读，口型随声音同步。
+- 点播使用本机 `03-Voice.cmd`，可单独关闭自动语音。历史文字会重新朗读，不会重发聊天或改变心情。已经配置语音的用户无需重跑 `01-Setup.cmd` 或 `00-Voice-Setup.cmd`。
+
 ## [v1.3.0](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0) - 2026-12-23
 
 ### 新增
