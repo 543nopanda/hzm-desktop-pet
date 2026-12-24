@@ -137,6 +137,22 @@
     #ama-messages > div > div { max-width: 94%; padding: 12px 14px; border-radius: 4px 14px 14px; background: #202c3b; line-height: 1.8; font-size: 13px; overflow-wrap: anywhere; }
     #ama-messages > .justify-end > div { background: #1f4943; border-radius: 14px 4px 14px 14px; }
     #ama-messages span + span { margin-left: 6px; }
+    #ama-messages .justify-start > div { cursor:pointer; min-width:0; }
+    #ama-messages .reply-voice {
+      display:grid; place-items:center; flex:none; width:32px; height:32px; margin:6px 0 0 5px;
+      border-radius:50%; background:transparent; color:#abc0c8; cursor:pointer;
+    }
+    #ama-messages .reply-voice:hover,#ama-messages .reply-voice:not([data-phase=idle]) {
+      color:var(--mint); background:#23433f;
+    }
+    #ama-messages .reply-voice svg {
+      width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+    }
+    #ama-messages .reply-voice[data-phase=playing] path { fill:currentColor; }
+    @keyframes voice-load { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion:no-preference) {
+      #ama-messages .reply-voice[data-phase=loading] svg { animation:voice-load .85s linear infinite; }
+    }
     #ama-messages span:first-child:not(:only-child) { color: var(--mint); font-size: 11px; }
     #ama-messages + div { padding: 10px 14px; flex-wrap: wrap; }
     .ama-quick { padding: 5px 8px; font-size: 11px; }
@@ -937,6 +953,23 @@ svg[fill] { fill:currentColor; stroke:none; }
 time { margin:19px 0; }
 .row { display:flex; align-items:flex-start; gap:12px; margin:17px 0; }
 .mine { flex-direction:row-reverse; }
+.row:not(.mine) .bubble { cursor:pointer; }
+.reply-voice {
+  display:grid; place-items:center; flex:none; width:34px; height:34px; margin:2px 0 0 -6px;
+  border-radius:50%; color:#69756e; background:transparent;
+}
+.reply-voice svg { width:18px; height:18px; }
+.reply-voice:hover,.reply-voice:not([data-phase=idle]) { color:#087a4c; background:#d8e9df; }
+.reply-voice[data-phase=playing] path { fill:currentColor; }
+@keyframes voice-load { to { transform:rotate(360deg); } }
+@media (prefers-reduced-motion:no-preference) {
+  .reply-voice[data-phase=loading] svg { animation:voice-load .85s linear infinite; }
+}
+#voice-notice {
+  position:absolute; z-index:2; bottom:10px; left:50%; transform:translateX(-50%); pointer-events:none;
+  width:max-content; max-width:94%; padding:8px 13px; border-radius:9px; color:#fff;
+  background:#24352fee; font-size:13px; line-height:1.5; text-align:center;
+}
 .face { width:38px; height:38px; flex:none; border-radius:7px; }
 .face img,.tools img,.menu img { display:block; object-fit:cover; width:100%; height:100%; border-radius:inherit; }
 img.self { background:#faffef; }
@@ -1038,6 +1071,7 @@ section .actions { justify-content:center; margin-top:19px; }
         <span></span><button id="retry">重试</button><a id="local" href="http://127.0.0.1:8767/#chat" target="_blank" rel="noopener noreferrer" hidden>打开本机页</a>
       </div>
       <div class="viewport">
+        <div id="voice-notice" role="status" hidden></div>
         <div id="log" tabindex="0" aria-label="聊天记录">
           <button id="older" hidden>查看更早的消息</button>
           <div id="messages"></div>
@@ -1083,6 +1117,96 @@ section .actions { justify-content:center; margin-top:19px; }
   <script>
 'use strict';
 
+// Old turns contain text only. The voice service accepts up to 400 Unicode
+// characters at once. Wait until one part ends before asking for the next.
+function replySegments(text) {
+  const chars = Array.from(text.trim());
+  const parts = [];
+  for (let i=0; i<chars.length;) {
+    const limit = Math.min(i+400,chars.length);
+    let end = limit;
+    if (limit < chars.length) {
+      while (end > i+200 && !/[。！？!?…；;，,\s]/u.test(chars[end-1])) end--;
+      if (end === i+200) end = limit;
+    }
+    const part = chars.slice(i,end).join('').trim();
+    if (part) parts.push(part);
+    i = end;
+  }
+  return parts;
+}
+
+// One owner across the history dialog and the web sidebar. Audio stays
+// with the avatar so its normal lip sync and stop controls still work.
+function createReplyReader(api) {
+  let current = null, sequence = 0;
+  const errors = {
+    offline:'请启动 03-Voice.cmd，等语音服务就绪后再试',
+    busy:'请等本轮回复结束后再播放',
+    singing:'请先停止唱歌，再播放这条语音',
+    error:'这条语音播放失败，请重试'
+  };
+  function paint(button, phase) {
+    const label = phase === 'loading' ? '正在准备语音，点击取消' :
+      phase === 'playing' ? '停止播放' : '播放小满的语音';
+    button.dataset.phase = phase;
+    button.title = label;
+    button.setAttribute('aria-label',label);
+    button.querySelector('path').setAttribute('d',phase === 'loading' ? 'M12 3a9 9 0 1 1-9 9' :
+      phase === 'playing' ? 'M6 6h12v12H6z' : 'M3 9h4l5-4v14l-5-4H3z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14');
+  }
+  function stop(scope) {
+    if (!current || (scope && !scope.contains(current.button))) return;
+    const {button,id} = current;
+    current = null;
+    paint(button,'idle');
+    api.replay({id,stop:true});
+  }
+  function next() {
+    current.id = ++sequence;
+    paint(current.button,'loading');
+    api.replay({id:current.id,text:current.parts.shift()});
+  }
+  function progress({id,phase}) {
+    if (!current || current.id !== id) return;
+    if (phase === 'playing') return paint(current.button,phase);
+    const {button,notify,parts} = current;
+    if (phase === 'ended' && button.isConnected && parts.length) return next();
+    current = null;
+    paint(button,'idle');
+    if (Object.hasOwn(errors,phase)) notify(errors[phase]);
+  }
+  function attach(row, bubble, text, notify) {
+    const button = document.createElement('button');
+    button.className = 'reply-voice';
+    button.type = 'button';
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24');
+    icon.setAttribute('aria-hidden','true');
+    icon.append(document.createElementNS(icon.namespaceURI,'path'));
+    button.append(icon);
+    paint(button,'idle');
+    button.onclick = () => {
+      const same = current?.button === button;
+      stop();
+      if (same) return;
+      const parts = replySegments(text);
+      if (!parts.length) return;
+      current = {button,parts,notify};
+      next();
+    };
+    // Preserve selection and copy, including highlighted search hits.
+    bubble.addEventListener('click',e => {
+      if (e.detail > 1 || window.getSelection()?.toString() ||
+          bubble.getRootNode().getSelection?.()?.toString()) return;
+      button.click();
+    });
+    row.append(button);
+  }
+  api.onReplay?.(progress);
+  return {attach,progress,stop};
+}
+
 // The browser studio and the isolated Electron room use the same DOM.
 // Only the transport and the handling of the live reply differ.
 function createHazelConversation(api) {
@@ -1103,6 +1227,7 @@ function createHazelConversation(api) {
   const jelly = defaultAvatar(me.src), older = $('#older'), status = $('#status'), query = $('#query');
   const shade = $('.shade'), search = $('#search'), menu = $('#options'), emojis = $('#emojis');
   const desktop = typeof api.window === 'function';
+  const reader = api.reader || createReplyReader(api);
   const saveDraft = api.bindDraft?.('chat',draft) || (() => {});
   const listen = (id, callback) => { $('#'+id).onclick = callback; };
   const node = (tag, cls, text) => {
@@ -1121,6 +1246,17 @@ function createHazelConversation(api) {
     status.textContent = text;
     flashTimer = setTimeout(() => { status.textContent = ''; }, 5000);
   }
+  let voiceTimer;
+  function voiceNotice(text) {
+    const tip = $('#voice-notice');
+    clearTimeout(voiceTimer);
+    tip.textContent = text;
+    tip.hidden = false;
+    voiceTimer = setTimeout(() => { tip.hidden = true; },5000);
+  }
+  messages.addEventListener('click',e => {
+    if (e.target.closest('.reply-voice')) $('#voice-notice').hidden = true;
+  },true);
   function connection(ok, text = '', offline = false) {
     readOnly = offline;
     if (offline) text = '只读浏览 · 启动 02-Chat.cmd 后可继续聊天';
@@ -1185,6 +1321,7 @@ function createHazelConversation(api) {
     if (start < 0) content.textContent = text;
     else content.append(text.slice(0,start),node('mark','',text.slice(start,start+keyword.length)),text.slice(start+keyword.length));
     row.append(face,content);
+    if (!mine) reader.attach(row,content,text,voiceNotice);
     return row;
   }
   function turn(item, previous) {
@@ -1218,6 +1355,7 @@ function createHazelConversation(api) {
     version = page.version;
     if (typeof page.avatar === 'string') setAvatar(page.avatar);
     if (mode === 'new') {
+      reader.stop(messages);
       messages.replaceChildren();
       latest = earliest = lastTime = 0;
     }
@@ -1301,6 +1439,7 @@ function createHazelConversation(api) {
     const text = draft.value.trim();
     if (!text || busy || composing) return;
     if (readOnly) { flash('请启动 02-Chat.cmd'); return; }
+    reader.stop();
     busy = true;
     serial++;
     reading = false;
@@ -1502,7 +1641,10 @@ function createHazelConversation(api) {
   listen('cancel',dismiss);
   listen('save',async () => {
     const payload = {thread};
-    if (changeKind === 'clear') payload.clear = true;
+    if (changeKind === 'clear') {
+      reader.stop();
+      payload.clear = true;
+    }
     else if (changeKind === 'reset') payload.avatar = '';
     else {
       const thumbnail = document.createElement('canvas');
@@ -1541,6 +1683,9 @@ function createHazelConversation(api) {
     if (!shade.hidden) { if (!$('#cancel').disabled) dismiss(); return; }
     if (!menu.hidden || !emojis.hidden) { pop(); return; }
     if (!search.hidden) { toggleSearch(false); return; }
+    reader.stop(messages);
+    clearTimeout(voiceTimer);
+    $('#voice-notice').hidden = true;
     clearInterval(poll);
     clearTimeout(debounce);
     serial++;
@@ -14983,6 +15128,7 @@ function createStudioHistory({shared, restore, warn}) {
       span.textContent = text;
       bubble.appendChild(span);
       wrap.appendChild(bubble);
+      if (role === 'assistant') replyReader?.attach(wrap,bubble,text,showToast);
       box.appendChild(wrap);
       box.scrollTop = box.scrollHeight;
     }
@@ -15337,6 +15483,7 @@ function createStudioHistory({shared, restore, warn}) {
 
     function stopAmadeusSpeech() {
       amadeus.generation++;
+      reportReplay('stopped');
       amadeus.request?.abort();
       amadeus.request = null;
       clearTimeout(amadeus.returnTimer);
@@ -15354,12 +15501,14 @@ function createStudioHistory({shared, restore, warn}) {
       }
     }
 
-    function finishAmadeusSpeech(id=amadeus.generation) {
+    function finishAmadeusSpeech(id=amadeus.generation,phase='ended') {
       if (id!==amadeus.generation) return;
       const wasSinging = amadeus.singing;
       const finishedTrack = amadeus.coverTrack;
       const lastValence = amadeus.vad?.valence || 0;
       releaseSpeech();
+      reportReplay(phase);
+      if (id!==amadeus.generation) return;
       if (wasSinging && finishedTrack && document.getElementById('cover-auto-next')?.checked && typeof playRelativeCover === 'function') {
         playRelativeCover(1);
         return;
@@ -15433,7 +15582,7 @@ function createStudioHistory({shared, restore, warn}) {
         setAmaStatus(a.singing ? 'SINGING' : 'SPEAKING', 'speaking');
         audio.onended = () => finishAmadeusSpeech(id);
         audio.onerror = () => {
-          finishAmadeusSpeech(id);
+          finishAmadeusSpeech(id,'error');
           showToast('无法继续播放音频');
         };
       } catch (error) {
@@ -15531,15 +15680,75 @@ function createStudioHistory({shared, restore, warn}) {
       }
     }
 
-    let chatRoom, browserHistory;
+    let chatRoom, browserHistory, replyReader;
+    let replayId = 0, pendingReply = 0;
+
+    function reportReplay(phase) {
+      if (!replayId) return;
+      const id = replayId;
+      if (phase !== 'playing') replayId = 0;
+      replyReader.progress({id,phase});
+    }
+
+    // A click is a one-off read, independent of automatic speech. Never
+    // forward saved conversations to a custom URL or browser cloud voice.
+    async function replayReply({id,text,stop}) {
+      if (stop) {
+        if (replayId === id) stopAmadeusSpeech();
+        return;
+      }
+      if (amadeus.singing || pendingReply) {
+        replyReader.progress({id,phase:amadeus.singing ? 'singing' : 'busy'});
+        return;
+      }
+      stopAmadeusSpeech();
+      replayId = id;
+      const generation = amadeus.generation;
+      const controller = amadeus.request = new AbortController();
+      const options = {signal:controller.signal,cache:'no-store',credentials:'omit',
+        redirect:'error',referrerPolicy:'no-referrer'};
+      const base = 'http://127.0.0.1:8766';
+      let timer = setTimeout(() => controller.abort(),5000);
+      let failure = 'offline';
+      try {
+        const res = await fetch(base+'/health',options);
+        const health = res.ok && await res.json();
+        if (!health?.ok || health.service !== 'hazel-voice-bridge') throw Error('offline');
+        if (generation !== amadeus.generation) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(),95000);
+        failure = 'error';
+        const rate = Number(document.getElementById('ama-rate')?.value || 1);
+        const pct = Math.round((rate-1)*100);
+        const speech = await fetch(base+'/tts',{...options,method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({text,rate:(pct>=0?'+':'')+pct+'%'})});
+        if (!speech.ok || Number(speech.headers.get('content-length')) > 24000000) throw Error('tts');
+        const blob = await speech.blob();
+        if (!blob.size || blob.size > 24000000 || !/^audio\/(x-)?wav\b/i.test(blob.type)) throw Error('audio');
+        if (generation !== amadeus.generation) return;
+        await playAudioBlobWithLipSync(blob,generation);
+        if (generation === amadeus.generation) reportReplay('playing');
+      } catch (_) {
+        if (generation !== amadeus.generation) return;
+        reportReplay(failure);
+        stopAmadeusSpeech();
+      } finally {
+        clearTimeout(timer);
+        if (amadeus.request === controller) amadeus.request = null;
+      }
+    }
     const localStudio = location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname);
     function setupConversation() {
       if (chatRoom) return;
+      replyReader = createReplyReader({replay:replayReply});
+      window.addEventListener('pagehide',() => replyReader.stop());
       browserHistory = createStudioHistory({
         shared:localStudio,
         warn:message => appendAmaNotice(message),
         restore(rows) {
           const list = document.getElementById('ama-messages');
+          replyReader.stop(list);
           list.replaceChildren();
           if (!rows.length) amadeus.history.length = 0;
           for (const item of rows.slice(-24)) {
@@ -15549,6 +15758,7 @@ function createStudioHistory({shared, restore, warn}) {
         }
       });
       chatRoom = createHazelConversation({
+        reader:replyReader,
         session:!localStudio,
         page:browserHistory.page,
         update:browserHistory.update,
@@ -15591,6 +15801,7 @@ function createStudioHistory({shared, restore, warn}) {
         return {ok:false,error:'请先运行 02-Chat.cmd'};
       }
       try {
+        pendingReply = id;
         const ep = llmUrl.replace(/\/+$/, '') + '/chat/completions';
         const res = await fetch(ep, {
           signal,
@@ -15618,6 +15829,8 @@ function createStudioHistory({shared, restore, warn}) {
         appendAmaNotice('回复生成失败，未使用任何离线默认台词。');
         setAmaStatus('STANDBY', 'idle');
         return {ok:false,error:'未能生成回复，请检查对话服务'};
+      } finally {
+        if (pendingReply === id) pendingReply = 0;
       }
 
       // Parse [emotion] & [lean] tags cleanly

@@ -5,10 +5,10 @@ const path=require('node:path');
 // The launcher starts the separate loopback services. Manual controls work offline.
 
 
-function send(port,route,body,asAudio=false){
+function send(port,route,body,asAudio=false,signal){
   return new Promise((resolve,reject)=>{
     const data=body==null?null:Buffer.from(JSON.stringify(body),'utf8');
-    const options={host:'127.0.0.1',port,path:route,method:data?'POST':'GET',
+    const options={host:'127.0.0.1',port,path:route,signal,method:data?'POST':'GET',
       headers:{'Content-Type':'application/json','Content-Length':data?.length||0,Origin:'http://127.0.0.1:'+port}};
     const req=http.request(options,res=>{
       let n=0;
@@ -83,5 +83,16 @@ async function voice(text,emotion){
     return {audio};
   }catch(_){return null;}
 }
+// Saved replies need only the local voice service, even in read-only mode.
+// Do not pass private history to the chat service or its fallback providers.
+async function readReply(text,signal){
+  try{
+    const info=await send(8766,'/health',null,false,signal);
+    if(!info?.ok||info.service!=='hazel-voice-bridge')return {phase:'offline'};
+  }catch(_){return {phase:'offline'};}
+  try{
+    return {audio:await send(8766,'/tts',{text},true,signal)};
+  }catch(_){return {phase:'error'};}
+}
 function close(){}
-module.exports={icon:path.join(__dirname,'cherry.ico'),identity:'HzmDesktopPet',page:'portrait.html',hasVoice:true,ask,voice,close,endpoint,decode,conversation};
+module.exports={icon:path.join(__dirname,'cherry.ico'),identity:'HzmDesktopPet',page:'portrait.html',hasVoice:true,ask,voice,readReply,close,endpoint,decode,conversation};

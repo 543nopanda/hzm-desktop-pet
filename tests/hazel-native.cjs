@@ -15,6 +15,7 @@ process.on('uncaughtException',fail);
 process.on('unhandledRejection',fail);
 setTimeout(()=>finish(2,'TIMEOUT'),125000);
 assert(process.argv.includes('--self-test'));
+app.commandLine.appendSwitch('mute-audio');
 if(process.env.HAZEL_SHARP==='1'){
   app.commandLine.appendSwitch('force-device-scale-factor','2');
   app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
@@ -324,6 +325,55 @@ async function run(data){
     const talk=source=>room.webContents.executeJavaScript("(()=>{const root=document.querySelector('#hz-conversation').shadowRoot;"+source+"})()");
     for(let i=0;i<60&&!await talk("return !!root.querySelector('.bubble')");i++)await wait(90);
     assert.equal(await talk("return root.querySelector('.bubble').textContent"),replies[0].user);
+    // Reread a saved reply without auto-voice, a chat request or a live
+    // synthesizer. Use the existing short WAV only as a muted media fixture.
+    const wav=fs.readFileSync(path.join(__dirname,'../voice/model/hazel_ref.wav'));
+    const reads=[];
+    service.readReply=async(text,signal)=>{
+      reads.push({text,signal});
+      return {audio:wav};
+    };
+    const pressVoice=()=>talk("root.querySelector('.reply-voice').click();return true");
+    const untilVoice=async phase=>{
+      for(let i=0;i<80;i++){
+        if(await talk("return root.querySelector('.reply-voice').dataset.phase")===phase)return;
+        await wait(65);
+      }
+      assert.fail('voice did not reach '+phase);
+    };
+    assert.equal(await talk("return root.querySelectorAll('.reply-voice').length"),1);
+    assert.equal(await talk("return !!root.querySelector('.mine .reply-voice')"),false);
+    await pressVoice();await untilVoice('playing');
+    assert.equal(reads[0].text,replies[0].reply);
+    assert(await js("amadeus.speaking&&!!amadeus.activeAudioEl&&!!amadeus.analyser"));
+    await pressVoice();await untilVoice('idle');
+    for(let i=0;i<40&&await js('!!amadeus.activeAudioEl');i++)await wait(50);
+    assert(await js("!amadeus.speaking&&!amadeus.activeAudioEl"));
+    assert(reads[0].signal.aborted);
+    assert.equal(replies.length,1);
+    const normalRead=service.readReply;
+    service.readReply=async()=>({phase:'offline'});
+    await pressVoice();await untilVoice('idle');
+    assert.match(await talk("return root.querySelector('#voice-notice').textContent"),/03-Voice/);
+    // Switching while a request is pending must cancel its signal. Returning
+    // that first response late must not start it or interrupt the new audio.
+    let finishLate, pendingSignal;
+    service.readReply=(_text,signal)=>new Promise(resolve=>{
+      pendingSignal=signal;finishLate=()=>resolve({audio:wav});
+    });
+    await pressVoice();await untilVoice('loading');
+    for(let i=0;i<60&&!finishLate;i++)await wait(50);
+    assert(finishLate);
+    assert(await talk("return root.querySelector('#voice-notice').hidden"));
+    await pressVoice();await untilVoice('idle');
+    service.readReply=normalRead;
+    await pressVoice();await untilVoice('playing');
+    assert(pendingSignal.aborted);
+    const active=await js("amadeus.activeAudioEl.src");
+    finishLate();await wait(180);
+    assert.equal(await js("amadeus.activeAudioEl.src"),active);
+    await pressVoice();await untilVoice('idle');
+    log('chat voice PASS: explicit play, lip sync, stop, offline notice and late response');
     assert.equal(await talk(`
       const img = root.querySelector('.mine img.jelly');
       return img.decode().then(() => img.src.endsWith('/lvdong.webp') && img.naturalWidth === 512);
@@ -341,7 +391,11 @@ async function run(data){
       replies.flatMap(item=>[item.user,item.reply]));
     assert.equal(replies.length,2);
     assert.equal(replies[1].user,'一起回去？😅');
+    await pressVoice();await untilVoice('playing');
     room.close();
+    for(let i=0;i<40&&await js('!!amadeus.activeAudioEl');i++)await wait(50);
+    assert(await js("!amadeus.activeAudioEl"));
+    assert.equal(replies.length,2);
     log('chat PASS: sandbox, previous messages, animated Lvdong, sweat emoji, one live reply');
   }
   const old=win.getBounds();find('大小').submenu[2].click();await wait(250);

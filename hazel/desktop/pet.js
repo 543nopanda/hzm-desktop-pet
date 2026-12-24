@@ -11,7 +11,7 @@
   let silhouette=null,lastMask=-Infinity,prevHit=null,drag=false;
   let cursor={x:0,y:0},lastFrame=-Infinity,isReady=false,tracking=true,voiceOn=false;
   let busy=false,composition=false,compositionEnd=-Infinity,timer,version=0,playback=0;
-  let note=null,currentAudio=null,audioUrl='';
+  let note=null,currentAudio=null,audioUrl='',replayTicket=0;
   const singer=createPetSinger(api,model,()=>{
     model.endMotion();
     stopSound();
@@ -157,9 +157,16 @@
   function notify(text,kind='answer'){
     note={text,kind};showMessage();
   }
-  function stopSound(){
+  function stopSound(phase='stopped'){
     playback++;
-    if(currentAudio){currentAudio.pause();currentAudio=null;}
+    if(replayTicket){
+      api.playback({ticket:replayTicket,phase});
+      replayTicket=0;
+    }
+    if(currentAudio){
+      currentAudio.onended=currentAudio.onerror=null;
+      currentAudio.pause();currentAudio=null;
+    }
     if(audioUrl){URL.revokeObjectURL(audioUrl);audioUrl='';}
     model.stop();
   }
@@ -189,21 +196,30 @@
     }
     if(!message.hidden&&!e.metaKey&&!e.ctrlKey&&!e.altKey&&e.key.length===1)hideMessage();
   });
-  async function speak(reply,turn){
+  async function speak(reply,turn,ticket=0){
     const own=playback;
     try{
-      const response=await api.voice({text:reply.text,emotion:reply.voice});
-      if(turn!==version||own!==playback||!voiceOn||!response?.audio)return;
-      stopSound();
+      const response=await api.voice(ticket?{ticket}:{text:reply.text,emotion:reply.voice});
+      if(turn!==version||own!==playback||(!ticket&&!voiceOn))return;
+      if(!response?.audio){
+        if(ticket)stopSound(response?.phase||'error');
+        return;
+      }
+      if(!ticket)stopSound();
       audioUrl=URL.createObjectURL(new Blob([response.audio],{type:'audio/wav'}));
       currentAudio=new Audio(audioUrl);
       const audio=currentAudio;
-      audio.onended=audio.onerror=()=>{if(currentAudio===audio)stopSound();};
+      audio.onended=()=>{if(currentAudio===audio)stopSound('ended');};
+      audio.onerror=()=>{if(currentAudio===audio)stopSound('error');};
       try{
         await audio.play();
-        if(currentAudio===audio)model.say(reply,'neutral',audio);
-      }catch(_){if(currentAudio===audio)stopSound();}
-    }catch(_){/* Text stays visible when optional audio is unavailable. */}
+        if(currentAudio!==audio)return;
+        model.say(reply,'neutral',audio);
+        if(ticket)api.playback({ticket,phase:'playing'});
+      }catch(_){if(currentAudio===audio)stopSound('error');}
+    }catch(_){
+      if(ticket&&ticket===replayTicket)stopSound('error');
+    }
   }
   function failed(text,reason){
     if(!singer.active)model.expression('neutral');
@@ -279,6 +295,17 @@
   api.onPointer(point);
   api.onCommand(({action,value})=>{
     if(action==='shortcut')directExpression(value,true);
+    if(action==='cancel-replay'&&replayTicket===value)stopSound();
+    if(action==='read-reply'){
+      const {ticket,text}=value;
+      if(singer.active||busy){
+        api.playback({ticket,phase:singer.active?'singing':'busy'});
+        return;
+      }
+      stopSound();
+      replayTicket=ticket;
+      void speak({text},version,ticket);
+    }
     if(action==='conversation-reply'){
       const turn=++version;
       notify(value.text);

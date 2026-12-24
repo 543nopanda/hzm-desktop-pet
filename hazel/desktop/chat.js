@@ -1,5 +1,95 @@
 'use strict';
 
+// Old turns contain text only. The voice service accepts up to 400 Unicode
+// characters at once. Wait until one part ends before asking for the next.
+function replySegments(text) {
+  const chars = Array.from(text.trim());
+  const parts = [];
+  for (let i=0; i<chars.length;) {
+    const limit = Math.min(i+400,chars.length);
+    let end = limit;
+    if (limit < chars.length) {
+      while (end > i+200 && !/[。！？!?…；;，,\s]/u.test(chars[end-1])) end--;
+      if (end === i+200) end = limit;
+    }
+    const part = chars.slice(i,end).join('').trim();
+    if (part) parts.push(part);
+    i = end;
+  }
+  return parts;
+}
+
+// One owner across the history dialog and the web sidebar. Audio stays
+// with the avatar so its normal lip sync and stop controls still work.
+function createReplyReader(api) {
+  let current = null, sequence = 0;
+  const errors = {
+    offline:'请启动 03-Voice.cmd，等语音服务就绪后再试',
+    busy:'请等本轮回复结束后再播放',
+    singing:'请先停止唱歌，再播放这条语音',
+    error:'这条语音播放失败，请重试'
+  };
+  function paint(button, phase) {
+    const label = phase === 'loading' ? '正在准备语音，点击取消' :
+      phase === 'playing' ? '停止播放' : '播放小满的语音';
+    button.dataset.phase = phase;
+    button.title = label;
+    button.setAttribute('aria-label',label);
+    button.querySelector('path').setAttribute('d',phase === 'loading' ? 'M12 3a9 9 0 1 1-9 9' :
+      phase === 'playing' ? 'M6 6h12v12H6z' : 'M3 9h4l5-4v14l-5-4H3z M16 8a6 6 0 0 1 0 8 M19 5a10 10 0 0 1 0 14');
+  }
+  function stop(scope) {
+    if (!current || (scope && !scope.contains(current.button))) return;
+    const {button,id} = current;
+    current = null;
+    paint(button,'idle');
+    api.replay({id,stop:true});
+  }
+  function next() {
+    current.id = ++sequence;
+    paint(current.button,'loading');
+    api.replay({id:current.id,text:current.parts.shift()});
+  }
+  function progress({id,phase}) {
+    if (!current || current.id !== id) return;
+    if (phase === 'playing') return paint(current.button,phase);
+    const {button,notify,parts} = current;
+    if (phase === 'ended' && button.isConnected && parts.length) return next();
+    current = null;
+    paint(button,'idle');
+    if (Object.hasOwn(errors,phase)) notify(errors[phase]);
+  }
+  function attach(row, bubble, text, notify) {
+    const button = document.createElement('button');
+    button.className = 'reply-voice';
+    button.type = 'button';
+    const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+    icon.setAttribute('viewBox','0 0 24 24');
+    icon.setAttribute('aria-hidden','true');
+    icon.append(document.createElementNS(icon.namespaceURI,'path'));
+    button.append(icon);
+    paint(button,'idle');
+    button.onclick = () => {
+      const same = current?.button === button;
+      stop();
+      if (same) return;
+      const parts = replySegments(text);
+      if (!parts.length) return;
+      current = {button,parts,notify};
+      next();
+    };
+    // Preserve selection and copy, including highlighted search hits.
+    bubble.addEventListener('click',e => {
+      if (e.detail > 1 || window.getSelection()?.toString() ||
+          bubble.getRootNode().getSelection?.()?.toString()) return;
+      button.click();
+    });
+    row.append(button);
+  }
+  api.onReplay?.(progress);
+  return {attach,progress,stop};
+}
+
 // The browser studio and the isolated Electron room use the same DOM.
 // Only the transport and the handling of the live reply differ.
 function createHazelConversation(api) {
@@ -20,6 +110,7 @@ function createHazelConversation(api) {
   const jelly = defaultAvatar(me.src), older = $('#older'), status = $('#status'), query = $('#query');
   const shade = $('.shade'), search = $('#search'), menu = $('#options'), emojis = $('#emojis');
   const desktop = typeof api.window === 'function';
+  const reader = api.reader || createReplyReader(api);
   const saveDraft = api.bindDraft?.('chat',draft) || (() => {});
   const listen = (id, callback) => { $('#'+id).onclick = callback; };
   const node = (tag, cls, text) => {
@@ -38,6 +129,17 @@ function createHazelConversation(api) {
     status.textContent = text;
     flashTimer = setTimeout(() => { status.textContent = ''; }, 5000);
   }
+  let voiceTimer;
+  function voiceNotice(text) {
+    const tip = $('#voice-notice');
+    clearTimeout(voiceTimer);
+    tip.textContent = text;
+    tip.hidden = false;
+    voiceTimer = setTimeout(() => { tip.hidden = true; },5000);
+  }
+  messages.addEventListener('click',e => {
+    if (e.target.closest('.reply-voice')) $('#voice-notice').hidden = true;
+  },true);
   function connection(ok, text = '', offline = false) {
     readOnly = offline;
     if (offline) text = '只读浏览 · 启动 02-Chat.cmd 后可继续聊天';
@@ -102,6 +204,7 @@ function createHazelConversation(api) {
     if (start < 0) content.textContent = text;
     else content.append(text.slice(0,start),node('mark','',text.slice(start,start+keyword.length)),text.slice(start+keyword.length));
     row.append(face,content);
+    if (!mine) reader.attach(row,content,text,voiceNotice);
     return row;
   }
   function turn(item, previous) {
@@ -135,6 +238,7 @@ function createHazelConversation(api) {
     version = page.version;
     if (typeof page.avatar === 'string') setAvatar(page.avatar);
     if (mode === 'new') {
+      reader.stop(messages);
       messages.replaceChildren();
       latest = earliest = lastTime = 0;
     }
@@ -218,6 +322,7 @@ function createHazelConversation(api) {
     const text = draft.value.trim();
     if (!text || busy || composing) return;
     if (readOnly) { flash('请启动 02-Chat.cmd'); return; }
+    reader.stop();
     busy = true;
     serial++;
     reading = false;
@@ -419,7 +524,10 @@ function createHazelConversation(api) {
   listen('cancel',dismiss);
   listen('save',async () => {
     const payload = {thread};
-    if (changeKind === 'clear') payload.clear = true;
+    if (changeKind === 'clear') {
+      reader.stop();
+      payload.clear = true;
+    }
     else if (changeKind === 'reset') payload.avatar = '';
     else {
       const thumbnail = document.createElement('canvas');
@@ -458,6 +566,9 @@ function createHazelConversation(api) {
     if (!shade.hidden) { if (!$('#cancel').disabled) dismiss(); return; }
     if (!menu.hidden || !emojis.hidden) { pop(); return; }
     if (!search.hidden) { toggleSearch(false); return; }
+    reader.stop(messages);
+    clearTimeout(voiceTimer);
+    $('#voice-notice').hidden = true;
     clearInterval(poll);
     clearTimeout(debounce);
     serial++;

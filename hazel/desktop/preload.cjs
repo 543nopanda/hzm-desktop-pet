@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('desktopPet',{
   track:(id,move)=>ipcRenderer.invoke('music:track',id,move),
   songState:data=>ipcRenderer.send('music:state',data),
   conversation:()=>ipcRenderer.send('pet:conversation'),
+  playback:info=>ipcRenderer.send('pet:playback',info),
   status:data=>ipcRenderer.send('pet:status',data),
   menu:()=>ipcRenderer.send('pet:menu'),
   metrics:stats=>ipcRenderer.send('pet:metrics',stats),

@@ -7,6 +7,7 @@ const fs=require('node:fs'),path=require('node:path'),os=require('node:os');
 const {execFileSync}=require('node:child_process');
 const {EventEmitter}=require('node:events');
 const http=require('node:http');
+const vm=require('node:vm');
 
 test('history remains readable while the local assistant is stopped',async t=>{
   const tmp=fs.mkdtempSync(path.join(os.tmpdir(),'pet-room-'));
@@ -56,4 +57,53 @@ ChatHistory(folder, "other").append("其他会话", "不得出现", 999)
   assert(!('avatar' in nop));
   await assert.rejects(service.conversation('profile',{...opts,clear:true}),{code:'ECONNREFUSED'});
   assert.deepEqual(fs.readFileSync(file),before);
+});
+
+test('history playback sends only one saved reply to a ready local voice service',async t=>{
+  const service=require('../hazel/desktop/service.cjs');
+  const signal=new AbortController().signal;
+  const text='可以再听一次吗？';
+  const wav=fs.readFileSync(path.join(__dirname,'../voice/model/hazel_ref.wav'));
+  const calls=[];
+  let health={ok:true,service:'hazel-voice-bridge'},audio=wav;
+  t.mock.method(http,'request',(options,respond)=>{
+    const req=new EventEmitter();
+    req.setTimeout=()=>{};
+    req.end=data=>{
+      const {host,port,path,method,signal}=options;
+      calls.push({host,port,path,method,signal,body:data&&JSON.parse(data)});
+      const res=new EventEmitter();
+      res.statusCode=200;
+      respond(res);
+      res.emit('data',path==='/health'?Buffer.from(JSON.stringify(health)):audio);
+      res.emit('end');
+    };
+    return req;
+  });
+  const local={host:'127.0.0.1',port:8766,signal};
+  assert.deepEqual(await service.readReply(text,signal),{audio:wav});
+  assert.deepEqual(calls,[
+    {...local,path:'/health',method:'GET',body:null},
+    {...local,path:'/tts',method:'POST',body:{text}}
+  ]);
+  audio=Buffer.from('unexpected response');
+  assert.deepEqual(await service.readReply(text,signal),{phase:'error'});
+  calls.length=0;
+  health.ok=false;
+  assert.deepEqual(await service.readReply(text,signal),{phase:'offline'});
+  health={ok:true,service:'other'};
+  assert.deepEqual(await service.readReply(text,signal),{phase:'offline'});
+  assert.deepEqual(calls.map(c=>c.path),['/health','/health']);
+});
+
+test('long replies prefer sentence boundaries and respect the 400 code point limit',()=>{
+  const js=fs.readFileSync(path.join(__dirname,'../hazel/desktop/chat.js'),'utf8');
+  const split=vm.runInNewContext(js+'\nreplySegments',{window:{}});
+  const first='轻'.repeat(215)+'，',second='松'.repeat(350)+'。',last='🍒'.repeat(120);
+  assert.deepEqual([...split(first+second+last)],[first,second,last]);
+  const run='😅'.repeat(805);
+  const parts=split(run);
+  assert.deepEqual(Array.from(parts,p=>Array.from(p).length),[400,400,5]);
+  assert.equal(parts.join(''),run);
+  assert.deepEqual([...split('  \n  ')],[]);
 });

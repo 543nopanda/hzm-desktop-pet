@@ -95,7 +95,7 @@ function home(){
   resizeOrigin=null;win.setBounds(place(screen.getPrimaryDisplay(),settings.zoom));saveLayout();lastPoint='';
 }
 const conversationUrl=pathToFileURL(path.join(__dirname,'chat.html')).href;
-let conversation=null;
+let conversation=null,answering=false;
 function fromConversation(e){
   return !!conversation&&!conversation.isDestroyed()&&e.sender===conversation.webContents&&
     e.senderFrame===conversation.webContents.mainFrame&&e.senderFrame.url===conversationUrl;
@@ -124,10 +124,52 @@ function openConversation(){
   room.webContents.on('will-navigate',e=>e.preventDefault());
   room.webContents.on('will-attach-webview',e=>e.preventDefault());
   room.once('ready-to-show',()=>{if(!testing&&conversation===room){room.show();room.focus();}});
-  room.on('closed',()=>{if(conversation===room)conversation=null;});
+  room.on('closed',()=>{
+    if(conversation===room){endReplay();conversation=null;}
+  });
   room.loadURL(conversationUrl).catch(()=>{if(!room.isDestroyed())room.close();});
 }
+// A manual read belongs to one chat window. Use a separate, monotonic
+// ticket in the pet so a late event cannot target a reopened window.
+let replay=null, nextTicket=0;
+function endReplay(phase){
+  if(!replay)return;
+  const {id,ticket,controller}=replay;
+  replay=null;
+  controller.abort();
+  if(!phase)command('cancel-replay',ticket);
+  else if(conversation&&!conversation.isDestroyed())
+    conversation.webContents.send('conversation:playback',{id,phase});
+}
+function replayControls(){
+  ipcMain.on('conversation:replay',(e,data)=>{
+    if(!fromConversation(e)||!Number.isSafeInteger(data?.id)||data.id<1)return;
+    const {id,text,stop}=data;
+    if(stop===true){
+      if(replay?.id===id)endReplay();
+      return;
+    }
+    if(typeof text!=='string'||!text.trim()||text.length>800||Array.from(text).length>400)return;
+    if(!service.hasVoice||!win||win.isDestroyed()||answering){
+      e.sender.send('conversation:playback',{id,phase:answering?'busy':'offline'});
+      return;
+    }
+    endReplay();
+    replay={id,text,ticket:++nextTicket,controller:new AbortController()};
+    command('read-reply',{ticket:replay.ticket,text});
+  });
+  ipcMain.on('pet:playback',(e,data)=>{
+    if(!valid(e)||!replay||data?.ticket!==replay.ticket)return;
+    if(data.phase==='playing'){
+      if(conversation&&!conversation.isDestroyed())
+        conversation.webContents.send('conversation:playback',{id:replay.id,phase:'playing'});
+    }else if(['ended','stopped','offline','error','singing','busy'].includes(data.phase)){
+      endReplay(data.phase);
+    }
+  });
+}
 function conversationControls(){
+  replayControls();
   ipcMain.on('pet:conversation',e=>{if(valid(e))openConversation();});
   ipcMain.on('conversation:window',(e,action)=>{
     if(!fromConversation(e))return;
@@ -338,7 +380,7 @@ function menu(){
       label,type:'radio',checked:settings.outfit===k,click:()=>setSetting('outfit',k)
     }))},
     ...(service.hasVoice?[option('语音回复','voice')]:[]),
-    {label:'停止朗读',visible:service.hasVoice&&settings.voice,click:()=>command('stop')},
+    {label:'停止朗读',visible:service.hasVoice&&(settings.voice||!!replay),click:()=>command('stop')},
     {type:'separator'},option('保持置顶','top'),
     {label:'大小',submenu:[...scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
       checked:settings.zoom===value,click:()=>setSetting('zoom',value)})),
@@ -419,16 +461,15 @@ function ipc(){
     }
   });
   ipcMain.on('pet:menu',e=>{if(valid(e))menu();});
-  let busy=false;
   ipcMain.handle('pet:chat',async(e,input)=>{
     const room=fromConversation(e);
     if((!room&&!valid(e))||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
-    if(busy)return {ok:false,error:'上一条消息还在等回复'};
+    if(answering)return {ok:false,error:'上一条消息还在等回复'};
     if(room&&/^[\/／]/.test(input.trim())){
       command('shortcut',input.trim());
       return {ok:true,command:true,text:'已交给桌宠'};
     }
-    busy=true;
+    answering=true;
     try{
       const result=await service.ask(input.trim());
       if(result.ok){
@@ -438,10 +479,15 @@ function ipc(){
       return result;
     }
     catch(_){return {ok:false,error:'请先运行 02-Chat.cmd，检查 8767 连接后重试'};}
-    finally{busy=false;}
+    finally{answering=false;}
   });
   ipcMain.handle('pet:voice',async(e,body)=>{
-    if(!valid(e)||!settings.voice||!service.hasVoice||typeof body?.text!=='string'||body.text.length>2000)return null;
+    if(!valid(e)||!service.hasVoice)return null;
+    if(replay&&body?.ticket===replay.ticket&&!replay.requested){
+      replay.requested=true;
+      return service.readReply(replay.text,replay.controller.signal);
+    }
+    if(!settings.voice||typeof body?.text!=='string'||body.text.length>2000)return null;
     try{return await service.voice(body.text,body.emotion);}catch(_){return null;}
   });
 }

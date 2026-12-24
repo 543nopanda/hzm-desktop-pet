@@ -128,6 +128,22 @@
     #ama-messages > div > div { max-width: 94%; padding: 12px 14px; border-radius: 4px 14px 14px; background: #202c3b; line-height: 1.8; font-size: 13px; overflow-wrap: anywhere; }
     #ama-messages > .justify-end > div { background: #1f4943; border-radius: 14px 4px 14px 14px; }
     #ama-messages span + span { margin-left: 6px; }
+    #ama-messages .justify-start > div { cursor:pointer; min-width:0; }
+    #ama-messages .reply-voice {
+      display:grid; place-items:center; flex:none; width:32px; height:32px; margin:6px 0 0 5px;
+      border-radius:50%; background:transparent; color:#abc0c8; cursor:pointer;
+    }
+    #ama-messages .reply-voice:hover,#ama-messages .reply-voice:not([data-phase=idle]) {
+      color:var(--mint); background:#23433f;
+    }
+    #ama-messages .reply-voice svg {
+      width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round;
+    }
+    #ama-messages .reply-voice[data-phase=playing] path { fill:currentColor; }
+    @keyframes voice-load { to { transform:rotate(360deg); } }
+    @media (prefers-reduced-motion:no-preference) {
+      #ama-messages .reply-voice[data-phase=loading] svg { animation:voice-load .85s linear infinite; }
+    }
     #ama-messages span:first-child:not(:only-child) { color: var(--mint); font-size: 11px; }
     #ama-messages + div { padding: 10px 14px; flex-wrap: wrap; }
     .ama-quick { padding: 5px 8px; font-size: 11px; }

@@ -453,6 +453,7 @@
       span.textContent = text;
       bubble.appendChild(span);
       wrap.appendChild(bubble);
+      if (role === 'assistant') replyReader?.attach(wrap,bubble,text,showToast);
       box.appendChild(wrap);
       box.scrollTop = box.scrollHeight;
     }
@@ -807,6 +808,7 @@
 
     function stopAmadeusSpeech() {
       amadeus.generation++;
+      reportReplay('stopped');
       amadeus.request?.abort();
       amadeus.request = null;
       clearTimeout(amadeus.returnTimer);
@@ -824,12 +826,14 @@
       }
     }
 
-    function finishAmadeusSpeech(id=amadeus.generation) {
+    function finishAmadeusSpeech(id=amadeus.generation,phase='ended') {
       if (id!==amadeus.generation) return;
       const wasSinging = amadeus.singing;
       const finishedTrack = amadeus.coverTrack;
       const lastValence = amadeus.vad?.valence || 0;
       releaseSpeech();
+      reportReplay(phase);
+      if (id!==amadeus.generation) return;
       if (wasSinging && finishedTrack && document.getElementById('cover-auto-next')?.checked && typeof playRelativeCover === 'function') {
         playRelativeCover(1);
         return;
@@ -903,7 +907,7 @@
         setAmaStatus(a.singing ? 'SINGING' : 'SPEAKING', 'speaking');
         audio.onended = () => finishAmadeusSpeech(id);
         audio.onerror = () => {
-          finishAmadeusSpeech(id);
+          finishAmadeusSpeech(id,'error');
           showToast('无法继续播放音频');
         };
       } catch (error) {
@@ -1001,15 +1005,75 @@
       }
     }
 
-    let chatRoom, browserHistory;
+    let chatRoom, browserHistory, replyReader;
+    let replayId = 0, pendingReply = 0;
+
+    function reportReplay(phase) {
+      if (!replayId) return;
+      const id = replayId;
+      if (phase !== 'playing') replayId = 0;
+      replyReader.progress({id,phase});
+    }
+
+    // A click is a one-off read, independent of automatic speech. Never
+    // forward saved conversations to a custom URL or browser cloud voice.
+    async function replayReply({id,text,stop}) {
+      if (stop) {
+        if (replayId === id) stopAmadeusSpeech();
+        return;
+      }
+      if (amadeus.singing || pendingReply) {
+        replyReader.progress({id,phase:amadeus.singing ? 'singing' : 'busy'});
+        return;
+      }
+      stopAmadeusSpeech();
+      replayId = id;
+      const generation = amadeus.generation;
+      const controller = amadeus.request = new AbortController();
+      const options = {signal:controller.signal,cache:'no-store',credentials:'omit',
+        redirect:'error',referrerPolicy:'no-referrer'};
+      const base = 'http://127.0.0.1:8766';
+      let timer = setTimeout(() => controller.abort(),5000);
+      let failure = 'offline';
+      try {
+        const res = await fetch(base+'/health',options);
+        const health = res.ok && await res.json();
+        if (!health?.ok || health.service !== 'hazel-voice-bridge') throw Error('offline');
+        if (generation !== amadeus.generation) return;
+        clearTimeout(timer);
+        timer = setTimeout(() => controller.abort(),95000);
+        failure = 'error';
+        const rate = Number(document.getElementById('ama-rate')?.value || 1);
+        const pct = Math.round((rate-1)*100);
+        const speech = await fetch(base+'/tts',{...options,method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({text,rate:(pct>=0?'+':'')+pct+'%'})});
+        if (!speech.ok || Number(speech.headers.get('content-length')) > 24000000) throw Error('tts');
+        const blob = await speech.blob();
+        if (!blob.size || blob.size > 24000000 || !/^audio\/(x-)?wav\b/i.test(blob.type)) throw Error('audio');
+        if (generation !== amadeus.generation) return;
+        await playAudioBlobWithLipSync(blob,generation);
+        if (generation === amadeus.generation) reportReplay('playing');
+      } catch (_) {
+        if (generation !== amadeus.generation) return;
+        reportReplay(failure);
+        stopAmadeusSpeech();
+      } finally {
+        clearTimeout(timer);
+        if (amadeus.request === controller) amadeus.request = null;
+      }
+    }
     const localStudio = location.protocol === 'http:' && ['127.0.0.1','localhost'].includes(location.hostname);
     function setupConversation() {
       if (chatRoom) return;
+      replyReader = createReplyReader({replay:replayReply});
+      window.addEventListener('pagehide',() => replyReader.stop());
       browserHistory = createStudioHistory({
         shared:localStudio,
         warn:message => appendAmaNotice(message),
         restore(rows) {
           const list = document.getElementById('ama-messages');
+          replyReader.stop(list);
           list.replaceChildren();
           if (!rows.length) amadeus.history.length = 0;
           for (const item of rows.slice(-24)) {
@@ -1019,6 +1083,7 @@
         }
       });
       chatRoom = createHazelConversation({
+        reader:replyReader,
         session:!localStudio,
         page:browserHistory.page,
         update:browserHistory.update,
@@ -1061,6 +1126,7 @@
         return {ok:false,error:'请先运行 02-Chat.cmd'};
       }
       try {
+        pendingReply = id;
         const ep = llmUrl.replace(/\/+$/, '') + '/chat/completions';
         const res = await fetch(ep, {
           signal,
@@ -1088,6 +1154,8 @@
         appendAmaNotice('回复生成失败，未使用任何离线默认台词。');
         setAmaStatus('STANDBY', 'idle');
         return {ok:false,error:'未能生成回复，请检查对话服务'};
+      } finally {
+        if (pendingReply === id) pendingReply = 0;
       }
 
       // Parse [emotion] & [lean] tags cleanly
