@@ -18,6 +18,8 @@
 
 **本仓库提供 Windows 桌宠、灰泽满完整网页模型与分层源文件、对话和记忆组件、干声情绪参考音及微调语音权重。** [v1.3.0 发布页](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0) 里选一个包就够了。
 
+> 下方 v1.3.0 安装包使用经典语音。试用自然对话版请使用本分支源码，按[语音说明](voice/README.md#切换声线与试听)启动或切换版本。
+
 | 下载 | 适合谁 | 解压后有什么 |
 | --- | --- | --- |
 | [Windows 轻量包 · 213 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
@@ -29,7 +31,7 @@
 
 - **灰泽满完整 Live2D 网页模型与分层源文件**见 [单文件网页](hazel/haizawa_mitsuru_live2d.html)、[分层贴图和渲染代码](hazel/ui/)、[网页构建](hazel/build_ui.py) 和 [桌宠构建](hazel/build_desktop.py)。网页由本项目渲染，不能作为原生 `.moc3` 导入 VTube Studio。
 - **对话、记忆与检索**见 [Hzm-AI-Bot 来源及本项目改动](vendor/Hzm-AI-Bot/UPSTREAM.md)、[配置工具](assistant_setup.py) 与 [本地桥接](bridge/)。已附人格和检索数据，聊天模型由使用者选择。
-- **语音推理和 7 类干声参考音**见 [voice/](voice/README.md)、[推理参数](voice/model/sovits_info.json) 和 [情绪映射](voice/model/emotion_refs.json)。
+- **语音推理和短参考音**见 [voice/](voice/README.md)、[基础参数](voice/model/sovits_info.json)、[情绪映射](voice/model/emotion_refs.json) 和[自然对话参考音清单](voice/model/natural/references.json)。
 - **单独补下载**时，下面两个文件仍取自 [v1.0-models](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.0-models)。放进 `voice/model/weights/` 并保留原文件名。已有 v1.1.1、v1.2.0 或 v1.3.0 完整包可跳过这一步。
   - GPT 语调权重（Stage A，155 MB）[hazel_v5_expressive_gpt-e6.ckpt](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5_expressive_gpt-e6.ckpt)
   - v5Dev 声学权重（clean2，766 MB）[hazel_v5dev_lastmonth_clean2_e2_s1156.pth](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.0-models/hazel_v5dev_lastmonth_clean2_e2_s1156.pth)
@@ -236,7 +238,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 1. 先让文字对话跑通。当前安装脚本面向 Windows、Python 3.11 x64 和支持 CUDA 12.8 的 NVIDIA 驱动。准备好 FFmpeg，在终端用 `ffmpeg -version` 检查它能否被找到。
 2. **首次**双击 `00-Voice-Setup.cmd`。它会建立独立的 `local/voice-env`，安装 PyTorch、GPT-SoVITS 及依赖，下载底模并检查两份微调权重。等两个文件都显示 `SHA256 OK`。若已经下载完整包，脚本会复用已有的微调权重。
 3. **日常**保留 `02-Chat.cmd` 运行，再双击 `03-Voice.cmd`。等 [语音状态](http://127.0.0.1:8766/health) 显示 `"ok": true`，在桌宠右键勾选「语音回复」，或到网页「对话」里检测语音。
-4. 发一句“今天心情怎么样？”，听回复并观察口型。想先听声音再决定要不要装，可以直接试听 [日常](docs/media/demo-neutral-ai.mp3)、[疑问](docs/media/demo-curious-ai.mp3) 和 [炸毛](docs/media/demo-fierce-ai.mp3)。
+4. 发一句“今天心情怎么样？”，听回复并观察口型。使用本分支源码时，状态页的 `profile` 默认为 `natural`。要切回经典版，请关闭语音服务，在项目根目录的 PowerShell 中运行 `.\03-Voice.cmd classic`。经典版试听有[日常](docs/media/demo-neutral-ai.mp3)、[疑问](docs/media/demo-curious-ai.mp3)和[炸毛](docs/media/demo-fierce-ai.mp3)。
 
 已有 GPT-SoVITS 环境、需要指定 Python 路径或手动校验权重时，见 [语音安装与文件来源](voice/README.md)。请把语音和对话环境分开，避免 NumPy 等依赖版本互相影响。
 
@@ -269,7 +271,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | [Hzm-AI-Bot](vendor/Hzm-AI-Bot/UPSTREAM.md) | 对话核心、人格、语料和本地向量索引的版本及改动记录 |
 | [hazel/](hazel/README.md) | 灰泽满完整 Live2D 网页模型、分层源文件 `ui/` 与构建脚本 `build_ui.py` / `build_desktop.py` |
 | [bridge/](bridge/) | 本机 `8767` 桥接服务、VAD 情绪与心情系统、BGE 嵌入服务 |
-| [voice/](voice/README.md) | 本机 `8766` GPT-SoVITS v5Dev 语音服务、`studio_pure_v2` 净化链与 7 类干声参考音 |
+| [voice/](voice/README.md) | 本机 `8766` GPT-SoVITS v5Dev 语音服务、自然对话与经典版、七类语气和短参考音 |
 
 修改 `hazel/ui/` 后先按[构建指南](hazel/README.md)重新生成网页和桌宠资源。下面的检查在仓库根目录运行，Python 测试需要安装仓库根目录 `requirements.txt` 中的依赖，或直接使用 01 创建的对话环境。
 
@@ -318,7 +320,7 @@ python -m unittest discover -s tests -v
   - **Stage A（已完成并选型）**：重训原生表达版 `v5 GPT`（`hazel_v5_expressive_gpt-e6.ckpt`，10 轮导出 `e4/e6/e8/e10`），彻底移除人工 TD-PSOLA 变调；纯 `studio_pure_v2` 评测下 `mean_ref=0.7045`、`mean_cent=0.8523`、`mean_cps=5.46`、`mean_hnr=17.6`（`neutral HNR=19.7`、`fierce ref=0.7700 / cent=0.8981 / span=11.0st`、`curious cps=4.63 / ref=0.7481`）。这些数值只描述该次本机实验，不能替代对自然度和发音的听感评估。
   - **Stage B（本机对照实验）**：在同一 961 条 BS-RoFormer 干声扩展集上从 `clean2` 温和续训 `v5Dev` 声学模型（VITS/CFM，2 轮），以 `clean2 / e1 / e2` 作为对比项。
 
-**现在使用哪一版？** [默认配置](voice/model/sovits_info.json) 选用 expressive dry GPT e6 搭配 clean2 e2，采用 8 步 Midpoint RK2 和 `studio_pure_v2` 后处理。上面的 Stage B 是对照实验。只想听当前版本时，按[语音回复](#语音回复)启动即可，无需重训。
+**现在使用哪一版？** 两版共用 expressive dry GPT e6、clean2 e2 和 8 步 Midpoint RK2。本分支默认使用[自然对话版](voice/README.md#自然对话版)，在内存中加载 s164 微调权重并使用 `dialogue_plus` 后处理。下方示例为经典版，使用 `studio_pure_v2`。按[语音回复](#语音回复)启动即可，无需重训。
 
 ![Stage A 纯干声训练声纹相似度与原生疑问 F0 曲线](docs/images/voice-training-comparison.webp)
 

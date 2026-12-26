@@ -68,4 +68,6 @@ GPL 与 AGPL 代码可用于非商业用途，但受其管辖的再分发不能�
 
 ## 角色、模型、语音与演示媒体（严禁商用 · 侵权即删）
 
+本次获准随项目提供自然对话版的 GPT 微调增量及[八段必要的短参考音](voice/model/natural/references.json)。其中 `tone`、`neutral`、`playful`、`soft_low`、`happy` 来自 [BV1rrsD6CEgg](https://www.bilibili.com/video/BV1rrsD6CEgg/)，`name`、`gentle` 来自 [BV13S19zBE7m](https://www.bilibili.com/video/BV13S19zBE7m/)，`fierce` 来自 [BV1SuyszEERf](https://www.bilibili.com/video/BV1SuyszEERf/)。短参考音用于本机合成，完整录音、训练集和声纹向量均未随增量分发。
+
 灰泽满、原角色设计、原模型、声音权益及原作品的权利均归相应权利人所有。本仓库 `hazel/`、`voice/model/`、Releases `v1.0-models` 权重及 `docs/images/`、`docs/media/` 中的展示媒体仅供非官方同人学习交流与技术演示，**严禁任何形式的商业用途、付费售卖、二改牟利或冒充角色本人**（合成音频为 AI 合成语音，并非真实本人录音）。上述角色模型、声音参考与权重不适用本仓库代码和文档许可，未授予读者商用授权。**如涉及侵权或有任何异议，请提交 Issue 或联系维护者，确认后将第一时间彻底删除全部相关内容。** 使用第三方图片、声音或角色前请自行取得相应授权。

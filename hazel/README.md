@@ -24,10 +24,10 @@ npm --prefix hazel/desktop start
 
 这套桌宠连接本机 8767。构建只生成网页和桌宠资源，启动聊天用根目录的 02-Chat.cmd。源代码根目录的 desktop 是独立校准示例。
 
-打包前先审查 Git 跟踪清单，使用干净的 Electron 45.8.2 Windows x64 解压目录。从 Git 工作副本运行以下命令，目标 ZIP 须不存在。省略最后的参数可在首次设置语音时再下载两份权重。
+打包前先审查 Git 跟踪清单，使用干净的 Electron 45.8.2 Windows x64 解压目录。从 Git 工作副本运行以下命令，目标 ZIP 须不存在。两种包都应包含[自然对话增量和短参考音](../voice/README.md#自然对话版)。省略最后的参数可在首次设置语音时再下载两份基础权重。
 
 ~~~powershell
-py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.3.0-win64.zip --with-weights
+py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.4.0-win64.zip --with-weights
 ~~~
 
 按 F2 打开「桌面 → 微调大小」可设置 60% 到 200% 的缩放。测试时请区分 Windows 的显示缩放与角色自身的大小。完成上面的桌面构建和依赖安装后，可在仓库根目录测试 125% 显示缩放下的连续拖动、输入框、画布和控制台。

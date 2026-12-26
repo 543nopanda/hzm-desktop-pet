@@ -2,6 +2,22 @@
 
 本页按时间倒序记录重要变更。早期没有标签的提交按开发阶段归档。下载见 [GitHub Releases](https://github.com/543nopanda/hzm-desktop-pet/releases)。
 
+## v1.4.0（未发布）
+
+### 新增
+
+- GPT-SoVITS v5Dev 自然对话版加入 s164 微调增量和 8 段短参考音。启动时在内存中还原参数，保留原来的两份权重。
+
+### 修复
+
+- 分开处理单独念“灰泽满”、自我介绍后接话和名字收尾时的停顿。语音缓存按参考音、采样设置和模型区分。
+- 未安装 Gradio 时，允许重复初始化推理环境。
+
+### 变更与升级
+
+- 本分支的 `03-Voice.cmd` 默认启动自然对话版，使用较轻的 48 kHz 后处理。关闭语音服务后，运行 `.\03-Voice.cmd classic` 可使用原来的纯干声版。
+- 已有正常运行的 v1.3.0 环境无需重跑 `00-Voice-Setup.cmd` 和 `01-Setup.cmd`。升级源码时请保留已有权重，同步新版启动脚本和完整的 `voice/` 目录。新目录首次使用时，对话运行 01，语音运行 00。详见[语音说明](voice/README.md)。
+
 ## [v1.3.0](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0) - 2026-12-23
 
 ### 新增
