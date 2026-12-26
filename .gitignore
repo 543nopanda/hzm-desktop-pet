@@ -28,6 +28,14 @@
 *.wav
 !voice/model/hazel_ref.wav
 !voice/model/emotion_refs/*.wav
+!voice/model/natural/neutral.wav
+!voice/model/natural/gentle.wav
+!voice/model/natural/playful.wav
+!voice/model/natural/happy.wav
+!voice/model/natural/fierce.wav
+!voice/model/natural/soft_low.wav
+!voice/model/natural/name.wav
+!voice/model/natural/tone.wav
 *.mp3
 !docs/media/demo-neutral-ai.mp3
 !docs/media/demo-curious-ai.mp3

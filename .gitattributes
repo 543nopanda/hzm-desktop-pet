@@ -4,5 +4,6 @@
 *.cmd text eol=crlf
 
 *.wav binary
+*.xz binary
 *.ico binary
 *.png binary
