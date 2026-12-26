@@ -76,6 +76,12 @@ async function run(data){
       stats.macMenu=true;
     }
     await pc("document.querySelector('[data-tab=window]').click()");
+    for(const [mode,ratio] of [['eco',.37],['balanced',.47]]){
+      await pc(`document.querySelector('[data-option=quality][data-value=${mode}]').click()`);
+      for(let j=0;j<60&&await js('state.petMesh')!==ratio;j++)await pause(50);
+      assert.equal(await js('state.petMesh'),ratio,'quality '+mode);
+      await tick();
+    }
     stats.panel=true;
   }
   const wheel=async(delta,ctrl=true)=>{

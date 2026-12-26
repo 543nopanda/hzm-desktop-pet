@@ -35,6 +35,39 @@ test('drums, sustained chords and silent spectra leave the singing gate closed',
   }
 });
 
+test('slow painting collects ordered spectra only from the current playback interval',()=>{
+  const source=fs.readFileSync(require.resolve('../hazel/ui/vocal-gate.js'),'utf8');
+  const times=[], connections=[];
+  const capture={sample:(mid,side,time)=>{times.push(time);return false;},reset:()=>{times.length=0;}};
+  const make=vm.runInNewContext(source+'\ncreateVocalGate=()=>capture;createVocalSampler',{capture});
+  const analyser=()=>({
+    fftSize:4096, minDecibels:-100,maxDecibels:-5,
+    connect(target){connections.push(target);},getByteFrequencyData(){},
+  });
+  const a={audioCtx:{sampleRate:48000,createDelay:()=>({...analyser(),delayTime:{}}),createAnalyser:analyser},
+    freqData:new Uint8Array(2048),sideFreqData:new Uint8Array(2048),
+    analyser:analyser(),sideAnalyser:analyser(),singNodes:[]};
+  const sink={};
+  const sampler=make(a,sink);
+  for(const t of [0,.04,.08])sampler.sample(t);
+  assert.equal(a.singNodes.length,0);
+  sampler.sample(.79);
+  assert.equal(times.length,4);
+  assert.equal(connections.filter(t=>t===sink).length,2);
+  const nodes=a.singNodes.length;
+  sampler.sample(1.50);
+  const batch=times.slice(4);
+  assert.equal(batch.length,13);
+  assert.equal(batch.at(-1),1.5);
+  assert(batch.slice(1).every((t,i)=>Math.abs(t-batch[i]-.04)<1e-8));
+  assert.equal(a.singNodes.length,nodes);
+  sampler.reset();
+  sampler.sample(42);
+  assert.deepEqual(times,[42]);
+  sampler.sample(42.04);
+  assert.deepEqual(times,[42,42.04]);
+});
+
 test('dry vocal rests, seeking and the end of a short curve close the mouth immediately',()=>{
   const {amadeus:a,state,validSingingCurve,stepAmadeusLipSync:step}=lipSync();
   const track={fps:25,m:[85,0,90],r:[60,0,45],s:[50,0,45],h:[0,0,0],b:[60,90,90]};

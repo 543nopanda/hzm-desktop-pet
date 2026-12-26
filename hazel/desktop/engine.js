@@ -72,7 +72,7 @@ function setPetStyle(config){
     state.petMesh=mesh;
     // Geometry buffers are keyed by mesh. Release the old set on mode changes.
     for(const m of renderer.cache.values()){
-      const vao=renderer.buffers.get(m);
+      const vao=renderer.buffers?.get(m);
       if(vao&&renderer.gl){
         renderer.gl.deleteVertexArray(vao.array);
         renderer.gl.deleteBuffer(vao.data);renderer.gl.deleteBuffer(vao.indices);

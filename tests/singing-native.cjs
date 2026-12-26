@@ -13,8 +13,11 @@ if(report)fs.writeFileSync(report,'');
 app.commandLine.appendSwitch('mute-audio');
 app.commandLine.appendSwitch('disable-backgrounding-occluded-windows');
 const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+// Leave enough audio on either side of the seek points for an unaccelerated
+// Mac runner. The same detector and the same mouth assertions run throughout.
+const duration=process.platform==='darwin'||process.argv.includes('--slow-paint')?120:24;
 async function until(test,label){
-  const deadline=Date.now()+15000;
+  const deadline=Date.now()+30000;
   while(Date.now()<deadline){
     if(await test())return;
     await delay(100);
@@ -24,12 +27,12 @@ async function until(test,label){
 const fail=e=>{log(String(e.stack||e).slice(0,850));app.exit(1);};
 process.on('uncaughtException',fail);
 process.on('unhandledRejection',fail);
-setTimeout(()=>fail(Error('Test exceeded 150 s')),150000);
+setTimeout(()=>fail(Error('Test exceeded 300 s')),300000);
 app.on('will-quit',()=>fs.rmSync(dir,{recursive:true,force:true,maxRetries:3}));
 
 // Static chords and drums surround a synthetic vowel. No recordings.
 function wav(){
-  const hz=22050,n=hz*24,data=Buffer.alloc(44+2*n);
+  const hz=22050,n=hz*duration,data=Buffer.alloc(44+2*n);
   data.write('RIFF',0);data.writeUInt32LE(data.length-8,4);data.write('WAVEfmt ',8);
   data.writeUInt32LE(16,16);data.writeUInt16LE(1,20);data.writeUInt16LE(1,22);
   data.writeUInt32LE(hz,24);data.writeUInt32LE(2*hz,28);
@@ -39,7 +42,7 @@ function wav(){
   for(let i=0;i<n;i++){
     const t=i/hz, beat=t%.45;
     let value=.24*Math.sin(2*Math.PI*73*t)*Math.exp(-12*beat);
-    if(t<2 || t>=12){
+    if(t<2 || t>=duration/2){
       for(const f of [320,440,660,840,1100,1500,1700,2000,2500,2800,3150]){
         value+=.045*Math.sin(2*Math.PI*f*t);
       }
@@ -82,9 +85,11 @@ const click=s=>pc('document.querySelector('+JSON.stringify(s)+').click();true');
 const submit=s=>js('document.querySelector("#input").value='+JSON.stringify(s)+';document.querySelector("#composer").requestSubmit();true');
 const change=(s,v)=>pc('(()=>{const el=document.querySelector('+JSON.stringify(s)+');el.value='+JSON.stringify(v)+';el.dispatchEvent(new Event("input"));el.dispatchEvent(new Event("change"));return true;})()');
 const phase=p=>until(()=>state?.phase===p&&pc('document.querySelector(".player").dataset.phase==="'+p+'"'),p);
-const draw=()=>js('petModel.draw(performance.now());true');
+// Observe an actual displayed frame rather than forcing a second expensive draw.
+const draw=()=>js('new Promise(resolve=>requestAnimationFrame(()=>resolve(true)))');
 ipcMain.once('pet:ready',async()=>{
   await delay(350);
+  log('Renderer: '+await js('petModel.backend()'));
   await submit('/唱歌');
   await until(()=>panel&&!panel.webContents.isLoading()&&pc('document.querySelector("#song-list p")?.textContent.includes("导入")'),'empty list');
   assert.equal(asks,0);
@@ -103,7 +108,7 @@ ipcMain.once('pet:ready',async()=>{
   await until(async()=>{await draw();return js('amadeus.singGateOpen&&state.renderedMouth>.1');},'real-time mouth with volume zero');
   assert(await js('amadeus.sideFreqData.every(x=>x===0)'));
   await change('#song-seek',600);
-  await until(()=>js('amadeus.activeAudioEl.currentTime>=14.4&&!amadeus.activeAudioEl.seeking'),'instrumental break');
+  await until(()=>js('amadeus.activeAudioEl.currentTime>=.599*amadeus.activeAudioEl.duration&&!amadeus.activeAudioEl.seeking'),'instrumental break');
   for(let i=0;i<10;i++){
     await delay(85);await draw();
     assert(await js('!amadeus.singGateOpen&&state.renderedMouth===0&&!state.visemeRound&&!state.visemeSpread'));
@@ -128,7 +133,7 @@ ipcMain.once('pet:ready',async()=>{
   await click('#song-play');await phase('paused');await draw();
   assert(await js('!amadeus.speaking&&state.renderedMouth<.01'));
   await change('#song-seek',500);
-  await until(()=>js('Math.abs(amadeus.activeAudioEl.currentTime-12)<.15&&!amadeus.speaking'),'paused seek');
+  await until(()=>js('Math.abs(amadeus.activeAudioEl.currentTime-amadeus.activeAudioEl.duration/2)<.15&&!amadeus.speaking'),'paused seek');
   await click('#song-play');await phase('playing');
   await change('#song-seek',985);
   await until(()=>state.id!==first&&state.phase==='playing','auto-next');

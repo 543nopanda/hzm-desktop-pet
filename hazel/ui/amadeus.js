@@ -731,8 +731,7 @@
       a.singNodes = [stereo, a.singGain, splitter, midL, midR, sideL, sideR, a.sideAnalyser, silentSink];
       a.freqData = new Uint8Array(a.analyser.frequencyBinCount);
       a.sideFreqData = new Uint8Array(a.sideAnalyser.frequencyBinCount);
-      // Sample once per audio interval, independent of graphics frame rate.
-      a.vocalGate = createVocalGate(a.audioCtx.sampleRate / a.analyser.fftSize, a.freqData.length);
+      a.vocalGate = createVocalSampler(a, silentSink);
       a.vocalTimer = window.setInterval(() => {
         const audio = a.activeAudioEl;
         if (!audio || a.singTrackData) return;
@@ -740,9 +739,7 @@
           resetVocalGate(a);
           return;
         }
-        a.analyser.getByteFrequencyData(a.freqData);
-        a.sideAnalyser.getByteFrequencyData(a.sideFreqData);
-        a.vocalDetected = a.vocalGate.sample(a.freqData, a.sideFreqData, audio.currentTime);
+        a.vocalDetected = a.vocalGate.sample(audio.currentTime);
       }, 40);
     }
 

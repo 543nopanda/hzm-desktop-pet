@@ -142,6 +142,50 @@
       return {sample,reset};
     }
 
+    // A slow software-rendered frame can block several 40 ms timer ticks.
+    // Only when that happens, retain the last 480 ms on the silent analysis
+    // branch. DelayNodes run on the Web Audio clock, independent of painting.
+    // The audible signal always goes straight through the volume control.
+    function createVocalSampler(a, silentSink) {
+      const interval=.04, taps=[[a.analyser,a.sideAnalyser]];
+      const gate=createVocalGate(a.audioCtx.sampleRate/a.analyser.fftSize,a.freqData.length);
+      let last=null;
+      function delayAnalyser(source){
+        const delay=a.audioCtx.createDelay(interval);
+        delay.delayTime.value=interval;
+        const analyser=a.audioCtx.createAnalyser();
+        analyser.fftSize=source.fftSize;
+        analyser.smoothingTimeConstant=0;
+        analyser.minDecibels=source.minDecibels;
+        analyser.maxDecibels=source.maxDecibels;
+        source.connect(delay);
+        delay.connect(analyser);
+        a.singNodes.push(delay,analyser);
+        return analyser;
+      }
+      function sample(time){
+        const elapsed=last===null?0:time-last;
+        // A new bank cannot reconstruct audio from before its creation.
+        const count=Math.max(0,Math.min(taps.length-1,Math.round(elapsed/interval)-1));
+        if(elapsed>.12&&taps.length===1){
+          for(let i=0;i<12;i++)taps.push(taps.at(-1).map(delayAnalyser));
+          for(const analyser of taps.at(-1))analyser.connect(silentSink);
+        }
+        // Only replay intervals after the last sample. A seek, pause or
+        // buffering event starts a new epoch and must not reuse old vocals.
+        let detected=false;
+        for(let i=count;i>=0;i--){
+          const [mid,side]=taps[i];
+          mid.getByteFrequencyData(a.freqData);
+          side.getByteFrequencyData(a.sideFreqData);
+          detected=gate.sample(a.freqData,a.sideFreqData,time-i*interval);
+        }
+        last=time;
+        return detected;
+      }
+      return {sample,reset(){last=null;gate.reset();}};
+    }
+
     function validSingingCurve(data) {
       const n = data?.m?.length;
       return Number.isFinite(data?.fps) && data.fps > 0 && data.fps <= 240 && n > 0 && n <= 180000 &&

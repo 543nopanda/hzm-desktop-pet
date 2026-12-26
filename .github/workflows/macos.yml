@@ -48,6 +48,7 @@ jobs:
           python -m unittest discover -s tests -v
           node --test tests/desktop.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs tests/music-library.cjs tests/singer.cjs
       - name: Verify official Electron, build and sign the test bundle
+        id: package
         run: |
           version=$(python -c 'import package_macos as m; print(m.ELECTRON)')
           beta=$(python -c 'import package_macos as m; print(m.VERSION)')
@@ -73,6 +74,7 @@ jobs:
         run: |
           "$RUNNER_TEMP/runtime/Electron.app/Contents/MacOS/Electron" tests/singing-native.cjs --self-test
       - name: Test setup, chat restart, offline history and music with local fixtures
+        if: "!cancelled() && steps.package.outcome == 'success'"
         run: python tests/macos-smoke.py "$KIT" services
       - name: Upload the verified ZIP
         if: github.event_name != 'pull_request'
