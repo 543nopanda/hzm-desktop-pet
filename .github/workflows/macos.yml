@@ -1,0 +1,94 @@
+name: macOS desktop
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    name: Mac (${{ matrix.arch }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: arm64
+            runner: macos-15
+          - arch: x64
+            runner: macos-15-intel
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env:
+      ARCH: ${{ matrix.arch }}
+      PYTHONUTF8: '1'
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.11'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - name: Rebuild desktop and verify the web page
+        run: |
+          python -m pip install -r requirements.txt
+          python hazel/build_ui.py --check
+          python hazel/build_desktop.py
+          python hazel/build_desktop.py --check
+          for script in macos/*.command macos/run.sh; do
+            test -x "$script"
+            bash -n "$script"
+          done
+      - name: Check chat, history, window layout, song library and lip sync
+        run: |
+          python -m unittest discover -s tests -v
+          node --test tests/desktop.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs tests/music-library.cjs tests/singer.cjs
+      - name: Verify official Electron, build and sign the test bundle
+        run: |
+          version=$(python -c 'import package_macos as m; print(m.ELECTRON)')
+          beta=$(python -c 'import package_macos as m; print(m.VERSION)')
+          runtime="$RUNNER_TEMP/electron.zip"
+          curl -fLsS --retry 3 -o "$runtime" "https://github.com/electron/electron/releases/download/v$version/electron-v$version-darwin-$ARCH.zip"
+          out="$RUNNER_TEMP/hzm-desktop-pet-v$beta-macos-$ARCH.zip"
+          python package_macos.py --arch "$ARCH" --electron "$runtime" --out "$out"
+          ditto -x -k "$runtime" "$RUNNER_TEMP/runtime"
+          ditto -x -k "$out" "$RUNNER_TEMP/验收 副本"
+          kit="$RUNNER_TEMP/验收 副本/灰泽满桌宠-macOS-$ARCH"
+          test "$(tail -n 1 "$kit/BUILD.txt")" = "$GITHUB_SHA"
+          echo "MAC_ZIP=$out" >> "$GITHUB_ENV"
+          echo "KIT=$kit" >> "$GITHUB_ENV"
+          echo "HAZEL_APP=$kit/灰泽满桌宠.app/Contents/Resources/app" >> "$GITHUB_ENV"
+      - name: Launch the extracted app and measure visible rendering
+        run: python tests/macos-smoke.py "$KIT" app
+      - name: Exercise macOS menus, chat window, zoom and 2080 drag moves
+        run: |
+          export HAZEL_DRAG_REPORT="$RUNNER_TEMP/drag.json"
+          "$RUNNER_TEMP/runtime/Electron.app/Contents/MacOS/Electron" tests/drag-native.cjs --self-test
+          cat "$HAZEL_DRAG_REPORT"
+      - name: Exercise offline singing with a generated test signal
+        run: |
+          "$RUNNER_TEMP/runtime/Electron.app/Contents/MacOS/Electron" tests/singing-native.cjs --self-test
+      - name: Test setup, chat restart, offline history and music with local fixtures
+        run: python tests/macos-smoke.py "$KIT" services
+      - name: Upload the verified ZIP
+        if: github.event_name != 'pull_request'
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: ${{ env.MAC_ZIP }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
+      - name: Print download and checksum
+        if: github.event_name != 'pull_request'
+        env:
+          DOWNLOAD: ${{ steps.upload.outputs.artifact-url }}
+        run: |
+          cd "$RUNNER_TEMP"
+          shasum -a 256 "$(basename "$MAC_ZIP")" | tee SHA256.txt
+          echo "### [灰泽满桌宠 · macOS $ARCH]($DOWNLOAD)" >> "$GITHUB_STEP_SUMMARY"
+          echo "SHA-256  $(cut -c 1-64 SHA256.txt)" >> "$GITHUB_STEP_SUMMARY"
