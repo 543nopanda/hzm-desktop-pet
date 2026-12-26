@@ -1,6 +1,7 @@
 'use strict';
 const {contextBridge,ipcRenderer}=require('electron');
 contextBridge.exposeInMainWorld('petControls',{
+  mac:process.platform==='darwin',
   songs:action=>ipcRenderer.invoke('music:catalog',action),
   onSong:fn=>{ipcRenderer.on('panel:song',(_,data)=>fn(data));},
   onSing:fn=>{ipcRenderer.on('panel:sing',()=>fn());},

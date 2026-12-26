@@ -397,7 +397,7 @@
       } catch (err) {
         voiceBridge.online = false;
         voiceBridge.info = null;
-        setVoiceUI(false, '本地灰泽满语音离线', '运行“02-Chat.cmd 和 03-Voice.cmd”后点“检测”。也可导入本地音频测试口型。');
+        setVoiceUI(false, '本地灰泽满语音离线', '启动 02-Chat 和本机语音服务后点“检测”。Windows 可用 03-Voice.cmd，也可导入本地音频测试口型。');
         if (showFeedback) showToast('本地语音服务未启动，请先运行启动脚本');
         return null;
       } finally {
@@ -1058,7 +1058,7 @@
         showToast('LLM 未连接：请从 http://127.0.0.1:8767/ 打开本页');
         appendAmaNotice('LLM 未连接，未生成回复。');
         setAmaStatus('STANDBY', 'idle');
-        return {ok:false,error:'请先运行 02-Chat.cmd'};
+        return {ok:false,error:'请先运行 02-Chat'+(navigator.platform.startsWith('Mac')?'.command':'.cmd')};
       }
       try {
         const ep = llmUrl.replace(/\/+$/, '') + '/chat/completions';

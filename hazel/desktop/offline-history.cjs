@@ -2,14 +2,13 @@
 const path=require('node:path');
 const {existsSync}=require('node:fs');
 
-// Both hazel/desktop in the source tree and resources/app in a Windows
-// build are two levels below the installation. Never take a path or a
-// user ID from the renderer. The 02 launcher always uses this one ID.
-const file=path.resolve(__dirname,'..','..','vendor','Hzm-AI-Bot','user_memory','chat_history.sqlite3');
+// The main process supplies the data directory. The renderer cannot
+// select a database or an owner. The 02 launcher uses this one ID.
 const owner='amadeus_web_user';
 const limit=24;
 
-function readPage(data){
+function readPage(data,root=path.resolve(__dirname,'../..')){
+  const file=path.join(root,'vendor','Hzm-AI-Bot','user_memory','chat_history.sqlite3');
   if(!existsSync(file))return {ok:false};
   const {DatabaseSync}=require('node:sqlite');
   const db=new DatabaseSync(file,{readOnly:true,allowExtension:false});

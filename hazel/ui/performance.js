@@ -358,7 +358,7 @@
       }
       get('studio-copy').onclick=async()=>{
         try{await navigator.clipboard.writeText(path);showToast('已复制透明画面地址');}
-        catch(_){target.focus();target.select();showToast('地址已选中，按 Ctrl+C 复制');}
+        catch(_){target.focus();target.select();showToast('地址已选中，按 Ctrl+C 或 ⌘C 复制');}
       };
       get('studio-publish').onclick=()=>{
         p.resumeOutput=!p.publishing;

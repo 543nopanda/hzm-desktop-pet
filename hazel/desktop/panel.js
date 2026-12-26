@@ -2,6 +2,11 @@
 const api=window.petControls;
 const one=q=>document.querySelector(q);
 const all=q=>document.querySelectorAll(q);
+if(api.mac){
+  one('#zoom-key').textContent='⌘';
+  one('#chat-key').textContent='⌘ + 1';
+  one('[data-toggle=voice]').title='需自行在本机提供兼容的 8766 语音服务';
+}
 let prefs={},built=false,note='',summary='';
 function showStatus(){
   const singing=!one('#sing').hidden;
@@ -90,7 +95,7 @@ api.subscribe(({settings,status,expressions,movements,fitting})=>{
   summary=title+' · '+(status.fps?status.fps+' 帧/秒':'准备中');
   one('#pause').disabled=!status.motion;
   one('#pause').textContent=status.paused?'继续':'暂停';
-  note=status.notice||(status.busy?'正在等待回应…':'双击人物打开面板 · F3 切换追踪');
+  note=status.notice||(status.busy?'正在等待回应…':`双击人物打开面板 · ${api.mac?'⌘ + 3':'F3'} 切换追踪`);
   showStatus();
 });
 window.addEventListener('keydown',e=>{

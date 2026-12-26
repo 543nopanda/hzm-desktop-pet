@@ -111,7 +111,7 @@
   }
   let wheelTotal=0,lastWheel=-Infinity;
   portrait.addEventListener('wheel',e=>{
-    if(!e.ctrlKey)return;
+    if(!e.ctrlKey&&!(api.mac&&e.metaKey))return;
     e.preventDefault();
     if(drag||!e.deltaY||!hitTest(e.clientX,e.clientY))return;
     if(e.timeStamp-lastWheel>200||wheelTotal*e.deltaY<0)wheelTotal=0;

@@ -43,6 +43,8 @@ for _stream in (sys.stdout, sys.stderr):
         pass
 
 DEFAULT_ROOT = Path(__file__).resolve().parent
+# Artwork and code stay in the distribution. Only mutable state and user music move.
+DATA_ROOT = Path(os.environ.get('HZM_DESKTOP_DATA', DEFAULT_ROOT.parent)) / 'bridge'
 DEFAULT_VOICE_URL = "http://127.0.0.1:8766/tts"
 DEFAULT_VOICE_HEALTH = "http://127.0.0.1:8766/health"
 MOOD_POLICY = "fan-name-v2-consent"
@@ -401,7 +403,7 @@ from vad_emotion import EmotionEngine, MoodEngine, EXPR_LABELS, detect_expr_requ
 import random as _random
 
 EMOTION_ENGINE = EmotionEngine()
-MOOD_ENGINE = MoodEngine(DEFAULT_ROOT / "mood_state.json")
+MOOD_ENGINE = MoodEngine(DATA_ROOT / "mood_state.json")
 FIERCE_CORPUS_PATH = DEFAULT_ROOT / "fierce_corpus.json"
 _RUNTIME_MOOD_HINT: contextvars.ContextVar[str] = contextvars.ContextVar("_RUNTIME_MOOD_HINT", default="")
 
@@ -689,7 +691,7 @@ class HzmBridgeRunner:
             return None
 
 
-COVERS_MANIFEST = DEFAULT_ROOT / "covers_playlist.json"
+COVERS_MANIFEST = DATA_ROOT / "covers_playlist.json"
 AUDIO_MIME_MAP = {
     ".mp3": "audio/mpeg",
     ".wav": "audio/wav",
@@ -718,7 +720,7 @@ def _load_covers_manifest() -> list[dict[str, Any]]:
         if not re.fullmatch(r'[a-zA-Z0-9_-]+',tid):
             continue
         p = (COVERS_MANIFEST.parent / p_str).resolve()
-        if not p.is_relative_to((DEFAULT_ROOT / 'music').resolve()) or p.suffix.lower() not in AUDIO_MIME_MAP:
+        if not p.is_relative_to((DATA_ROOT / 'music').resolve()) or p.suffix.lower() not in AUDIO_MIME_MAP:
             continue
         if not p.is_file():
             continue
@@ -884,7 +886,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
             if match is None:
                 self._send_json(404, {"ok": False, "error": "未找到对应翻唱曲目"})
                 return
-            ls_path = DEFAULT_ROOT / "covers_lipsync" / f"{track_id}.json"
+            ls_path = DATA_ROOT / "covers_lipsync" / f"{track_id}.json"
             if not ls_path.is_file():
                 self._send_json(404, {"ok": False, "error": "该曲目尚无预计算口型曲线"})
                 return
@@ -990,7 +992,7 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
             core_ok = bool(runner and runner.core is not None)
             error = runner.import_error if runner else "not started"
             if core_ok and not cfg["ready"]:
-                error = "缺少 API Key: " + ", ".join(cfg["missing"]) + "（请运行 01-Setup.cmd）"
+                error = "缺少 API Key: " + ", ".join(cfg["missing"]) + "（请运行 01-Setup 配置对话）"
             elif core_ok and cfg["ready"] and not deps.get("llm_ready"):
                 error = f"本地 LLM 未就绪：{deps.get('llm_base_url')}（请先启动本地模型服务并检查 /v1/models）"
             elif core_ok and cfg["ready"] and not deps.get("embedding_ready"):
@@ -1412,7 +1414,7 @@ def main(argv: list[str] | None = None) -> None:
     AmadeusBridgeHandler.voice_health_url = health_url
     AmadeusBridgeHandler.runner = RUNNER
     try:
-        AmadeusBridgeHandler.history = ChatHistory(repo / "user_memory", args.user_id)
+        AmadeusBridgeHandler.history = ChatHistory(Path(os.environ.get("HZM_BOT_DATA", repo)) / "user_memory", args.user_id)
     except STORAGE_ERRORS:
         logging.warning("无法打开本机聊天记录，请检查 user_memory 目录的写入权限。")
 

@@ -8,6 +8,7 @@ const target=process.env.HAZEL_APP||path.resolve(__dirname,'../hazel/desktop');
 const {place,moveDrag}=require(path.join(target,'window-layout.cjs'));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const out=process.env.HAZEL_DRAG_REPORT;
+const mac=process.platform==='darwin';
 function finish(code,value){
   const data=JSON.stringify(value);
   if(out)fs.writeFileSync(out,data);
@@ -57,12 +58,29 @@ async function run(data){
       if(!panel.webContents.isLoading()&&await pc("document.querySelectorAll('[data-expr]').length>0"))break;
       await pause(80);
     }
+    if(mac){
+      const items=Menu.getApplicationMenu().items.flatMap(item=>item.submenu?.items||[]);
+      const command=key=>items.find(item=>item.accelerator==='Command+'+key);
+      for(const key of [',','1','2','3'])assert(command(key)?.enabled,'missing Command+'+key);
+      for(const role of ['cut','copy','paste','quit'])assert(items.some(item=>item.role===role));
+      command('2').click();
+      for(let j=0;j<40&&await pc("document.querySelector('#sing').hidden");j++)await pause(50);
+      assert(await pc("!document.querySelector('#sing').hidden"),'Command+2');
+      command('1').click();
+      const room=BrowserWindow.getAllWindows().find(w=>w!==win&&w!==panel);
+      assert(room&&!room.isVisible());
+      const ready=()=>room.webContents.executeJavaScript("!!document.querySelector('#hz-conversation')?.shadowRoot?.querySelector('#compose')");
+      for(let j=0;j<60&&(room.webContents.isLoading()||!await ready());j++)await pause(80);
+      assert(await ready(),'Command+1');
+      room.close();
+      stats.macMenu=true;
+    }
     await pc("document.querySelector('[data-tab=window]').click()");
     stats.panel=true;
   }
   const wheel=async(delta,ctrl=true)=>{
     await js(`document.querySelector('#portrait').dispatchEvent(new WheelEvent('wheel',{
-      bubbles:true,cancelable:true,ctrlKey:${ctrl},clientX:innerWidth/2,clientY:innerHeight*.35,deltaY:${delta}}))`);
+      bubbles:true,cancelable:true,${mac?'metaKey':'ctrlKey'}:${ctrl},clientX:innerWidth/2,clientY:innerHeight*.35,deltaY:${delta}}))`);
     await pause(120);
   };
   menu[1].click();await tick();
@@ -70,14 +88,14 @@ async function run(data){
   await wheel(-100,false);
   assert.deepEqual(win.getSize(),normal);
   await wheel(100);
-  assert(win.getSize()[0]<normal[0],'Ctrl wheel zoom-out');
+  assert(win.getSize()[0]<normal[0],'modified wheel zoom-out');
   if(pc)assert.equal(await pc("document.querySelector('#zoom-percent').textContent"),'95%');
   await wheel(-100);
   assert.deepEqual(win.getSize(),normal);
   menu[0].click();await tick();
-  win.webContents.sendInputEvent({type:'keyDown',keyCode:'0',modifiers:['control']});
+  win.webContents.sendInputEvent({type:'keyDown',keyCode:'0',modifiers:[mac?'meta':'control']});
   await pause(155);
-  assert.deepEqual(win.getSize(),normal,'Ctrl 0');
+  assert.deepEqual(win.getSize(),normal,'reset zoom');
   for(const zoom of [.8,1,1.2,1.45,...(pc?[.6,.93,1.07,2]:[])]){
     const button=menu.find(o=>o.label===Math.round(zoom*100)+'%');
     if(button)button.click();

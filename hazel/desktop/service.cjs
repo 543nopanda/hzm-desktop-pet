@@ -61,12 +61,12 @@ function decode(data){
   return {ok:true,text,expr,lean,voice,timeline,vad,historyId:meta.history_id};
 }
 // History is available even while the model and voice services are still warming up.
-async function conversation(key,body){
+async function conversation(key,body,root){
   const route=key==='page'?'/v1/conversation':'/v1/conversation/profile';
   try{return await send(8767,route,body);}
   catch(error){
     if(key!=='page'||error.code!=='ECONNREFUSED')throw error;
-    return require('./offline-history.cjs').readPage(body);
+    return require('./offline-history.cjs').readPage(body,root);
   }
 }
 async function ask(text){

@@ -2,11 +2,14 @@
 
 项目根目录：src/plugins/chatbot/ 往上数四级。
 """
+import os
 from pathlib import Path
 
 # ==================== 路径 ====================
 # constants.py -> chatbot -> plugins -> src -> 项目根
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+SOURCE_ROOT = Path(__file__).resolve().parents[3]
+# Mac 桌宠在用户目录持久化记忆和日志，随包的人格与语料仍从源码读取。
+PROJECT_ROOT = Path(os.environ.get("HZM_BOT_DATA", SOURCE_ROOT))
 
 # ==================== persona：20 个注入块，一块一个文件夹 ====================
 # 目录名 = "序号_块名"，**序号就是注入顺序**（core.build_message_list 按它排）。
@@ -14,7 +17,7 @@ PROJECT_ROOT = Path(__file__).resolve().parents[3]
 # ⚠️ **注入文案一律写在 block.json 里，不要写回 Python**（2026-10-16 从 4 个 py 文件里抽出来。
 #    抽之前文案散在 core/memory_v2/session_memory/context_probe，改一次要翻四处，
 #    而且骨架里说【行为指令】、代码里叫【当前情境下的行为指令】这种脱节就是这么来的）。
-PERSONA_DIR = PROJECT_ROOT / "persona"
+PERSONA_DIR = SOURCE_ROOT / "persona"
 INJECTION_DIR = PERSONA_DIR / "injection"
 # decision/ = **不进提示词、由代码自己决定的**那两份：入口的硬路由（legendary）+ 出口的配图判定（stickers）。
 DECISION_DIR = PERSONA_DIR / "decision"
@@ -244,7 +247,7 @@ WEIBO_STATE_FILE = PROJECT_ROOT / "data" / "weibo_state.json" # 微博去重状�
 
 # ==================== 语音回复（GPT-SoVITS） ====================
 SOVITS_URL = "http://127.0.0.1:9880/tts"         # GPT-SoVITS api_v2.py 起的服务
-SOVITS_REF_DIR = PROJECT_ROOT / "assets" / "voice_refs"  # 参考音频（ref_voice.wav+同名.txt 即可起步；ref_happy/lazy/serious 情绪档可选）
+SOVITS_REF_DIR = SOURCE_ROOT / "assets" / "voice_refs"  # 参考音频（ref_voice.wav+同名.txt 即可起步；ref_happy/lazy/serious 情绪档可选）
 VOICE_CACHE_DIR = PROJECT_ROOT / "data" / "voice_cache"   # TTS 合成缓存（text_hash→wav）
 # 语音触发下限：成句(≥30字)才朗读成语音条，更短的话打字——语音要像"话多一点才录给你听"，
 # 不是成句就出声。实测她回复常 20+ 字，下限 20 时语音过密，提到 30 更克制。

@@ -149,7 +149,7 @@ def main(argv: list[str] | None = None) -> int:
     except Exception as e:
         print(f"[x] 缺少 fastembed/onnxruntime：{e}")
         print("    请用已安装依赖的 Python 启动，例如：")
-        print(r"    local\bot-env\Scripts\python.exe bridge\local_embedding_server.py")
+        print(f'    "{sys.executable}" bridge/local_embedding_server.py')
         return 2
 
     try:

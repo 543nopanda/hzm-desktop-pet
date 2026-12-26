@@ -13,7 +13,9 @@ import urllib.request
 from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
-LOCAL = ROOT / 'local'
+# The macOS launchers keep configuration, memories and music outside the bundle.
+DATA = Path(os.environ.get('HZM_DESKTOP_DATA', ROOT))
+LOCAL = DATA / 'local'
 SETTINGS = LOCAL / 'settings.json'
 BOT = ROOT / 'vendor/Hzm-AI-Bot'
 BRIDGE = ROOT / 'bridge'
@@ -45,11 +47,12 @@ def configure():
     key = getpass.getpass('API Key（本机无鉴权可留空）：').strip()
     if not model or not (key or local):
         raise SystemExit('缺少模型名或密钥，未修改配置。')
-    LOCAL.mkdir(exist_ok=True)
+    LOCAL.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = SETTINGS.with_suffix('.tmp')
     tmp.write_text(json.dumps(dict(url=url, model=model, key=key or 'local'), indent=2), 'utf8')
     tmp.replace(SETTINGS)
-    print('已保存。接下来运行 02-Chat.cmd，修改配置后需重启对话。')
+    launcher = '02-Chat.command' if sys.platform == 'darwin' else '02-Chat.cmd'
+    print(f'已保存。接下来运行 {launcher}，修改配置后需重启对话。')
 
 
 def chat_env(cfg):
@@ -64,6 +67,8 @@ def chat_env(cfg):
     env.update(HZM_EMBED_BASE_URL='http://127.0.0.1:8090/v1', HZM_EMBED_MODEL=EMBED,
                ZHIPU_API_KEY='local-embed', INJECTION_V3='1', MEMORY_V2_SHADOW='1',
                MEMORY_V2_INJECT='1', VOICE_ENABLED='0')
+    if DATA != ROOT:
+        env['HZM_BOT_DATA'] = str(DATA / 'vendor/Hzm-AI-Bot')
     return env
 
 
@@ -85,7 +90,8 @@ def chat():
     try:
         if not ready():
             print('正在启动本机检索，首次可能下载 BGE。请保留此窗口。', flush=True)
-            embed = subprocess.Popen(python + [BRIDGE / 'local_embedding_server.py'], cwd=ROOT)
+            embed = subprocess.Popen(python + [BRIDGE / 'local_embedding_server.py',
+                                               '--cache-dir', LOCAL / 'models'], cwd=ROOT)
             while not ready():
                 if embed.poll() is not None:
                     raise SystemExit('检索启动失败，请检查网络、模型缓存与 8090 端口。')

@@ -42,6 +42,10 @@ ChatHistory(folder, "other").append("其他会话", "不得出现", 999)
   const before=fs.readFileSync(file);
   const page=await service.conversation('page',{});
   assert(page.readonly&&page.ok&&page.more);
+  const elsewhere=path.join(tmp,'Application Support','HzmDesktopPet');
+  // An explicit Mac data directory must not fall through to a portable install.
+  assert.deepEqual(await service.conversation('page',{},elsewhere),{ok:false});
+  assert.deepEqual(await service.conversation('page',{},tmp),page);
   assert.equal(page.turns.length,24);
   assert.equal(page.turns.at(-1).reply,'回复 27');
   const opts={thread:page.thread,version:page.version};

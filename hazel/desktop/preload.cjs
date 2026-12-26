@@ -6,6 +6,7 @@ function listen(event,callback){
   return ()=>ipcRenderer.removeListener(event,dispatch);
 }
 contextBridge.exposeInMainWorld('desktopPet',{
+  mac:process.platform==='darwin',
   onPointer:fn=>listen('pet:point',fn),
   onCommand:fn=>listen('pet:command',fn),
   hit:value=>ipcRenderer.send('pet:hit',value===true),

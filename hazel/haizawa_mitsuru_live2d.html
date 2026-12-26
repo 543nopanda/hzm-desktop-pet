@@ -612,7 +612,7 @@
         </div>
         <input type="text" readonly id="studio-target" aria-label="透明画面地址">
         <p id="studio-help">打开输出后，在 VTS 里选择「生成新的网页挂件」（Web Item），粘贴地址，开启透明背景。建议尺寸 1080 × 1200。</p>
-        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请用项目内的「02-Chat.cmd」。</p>
+        <p id="studio-offline" class="hidden">离线预览可直接切换动作和表情。联动透明输出和记忆请启动 02-Chat（Windows 用 .cmd，Mac 用 .command）。</p>
       </div>
 
       <!-- Tab 0: Amadeus Conversational Live2D Architecture -->
@@ -669,7 +669,7 @@
                 <button id="voice-test">▶ 试听</button>
               </div>
             </div>
-            <div id="voice-detail">运行“02-Chat.cmd 和 03-Voice.cmd”后会自动连接，也可导入本地音频。</div>
+            <div id="voice-detail">启动对话和本机语音服务后会自动连接，也可导入本地音频。</div>
           </div>
           <button id="btn-ama-preset-hzm" class="w-full flex items-center justify-between selected">
             <span>接入本地 Hzm-AI-Bot</span>
@@ -1103,6 +1103,7 @@ function createHazelConversation(api) {
   const jelly = defaultAvatar(me.src), older = $('#older'), status = $('#status'), query = $('#query');
   const shade = $('.shade'), search = $('#search'), menu = $('#options'), emojis = $('#emojis');
   const desktop = typeof api.window === 'function';
+  const launcher = navigator.platform.startsWith('Mac') ? '02-Chat.command' : '02-Chat.cmd';
   const saveDraft = api.bindDraft?.('chat',draft) || (() => {});
   const listen = (id, callback) => { $('#'+id).onclick = callback; };
   const node = (tag, cls, text) => {
@@ -1123,7 +1124,7 @@ function createHazelConversation(api) {
   }
   function connection(ok, text = '', offline = false) {
     readOnly = offline;
-    if (offline) text = '只读浏览 · 启动 02-Chat.cmd 后可继续聊天';
+    if (offline) text = `只读浏览 · 启动 ${launcher} 后可继续聊天`;
     else if (!text && writeWarning) text = writeWarning;
     draft.placeholder = offline ? '对话服务未启动' : '和小满说点什么…';
     $('#change').disabled = $('#reset').disabled = $('#clear').disabled = offline;
@@ -1300,7 +1301,7 @@ function createHazelConversation(api) {
   async function send() {
     const text = draft.value.trim();
     if (!text || busy || composing) return;
-    if (readOnly) { flash('请启动 02-Chat.cmd'); return; }
+    if (readOnly) { flash(`请启动 ${launcher}`); return; }
     busy = true;
     serial++;
     reading = false;
@@ -1413,7 +1414,7 @@ function createHazelConversation(api) {
   const file = $('#upload'), preview = $('canvas'), scale = $('#scale');
   function choose() {
     pop();
-    if (readOnly) { flash('修改头像请先启动 02-Chat.cmd'); return; }
+    if (readOnly) { flash(`修改头像请先启动 ${launcher}`); return; }
     if (busy) { flash('请等待本轮回复'); return; }
     file.value = '';
     file.click();
@@ -13914,7 +13915,7 @@ function createStudioHistory({shared, restore, warn}) {
       }
       get('studio-copy').onclick=async()=>{
         try{await navigator.clipboard.writeText(path);showToast('已复制透明画面地址');}
-        catch(_){target.focus();target.select();showToast('地址已选中，按 Ctrl+C 复制');}
+        catch(_){target.focus();target.select();showToast('地址已选中，按 Ctrl+C 或 ⌘C 复制');}
       };
       get('studio-publish').onclick=()=>{
         p.resumeOutput=!p.publishing;
@@ -14927,7 +14928,7 @@ function createStudioHistory({shared, restore, warn}) {
       } catch (err) {
         voiceBridge.online = false;
         voiceBridge.info = null;
-        setVoiceUI(false, '本地灰泽满语音离线', '运行“02-Chat.cmd 和 03-Voice.cmd”后点“检测”。也可导入本地音频测试口型。');
+        setVoiceUI(false, '本地灰泽满语音离线', '启动 02-Chat 和本机语音服务后点“检测”。Windows 可用 03-Voice.cmd，也可导入本地音频测试口型。');
         if (showFeedback) showToast('本地语音服务未启动，请先运行启动脚本');
         return null;
       } finally {
@@ -15588,7 +15589,7 @@ function createStudioHistory({shared, restore, warn}) {
         showToast('LLM 未连接：请从 http://127.0.0.1:8767/ 打开本页');
         appendAmaNotice('LLM 未连接，未生成回复。');
         setAmaStatus('STANDBY', 'idle');
-        return {ok:false,error:'请先运行 02-Chat.cmd'};
+        return {ok:false,error:'请先运行 02-Chat'+(navigator.platform.startsWith('Mac')?'.command':'.cmd')};
       }
       try {
         const ep = llmUrl.replace(/\/+$/, '') + '/chat/completions';

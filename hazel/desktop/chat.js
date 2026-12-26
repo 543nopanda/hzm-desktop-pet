@@ -20,6 +20,7 @@ function createHazelConversation(api) {
   const jelly = defaultAvatar(me.src), older = $('#older'), status = $('#status'), query = $('#query');
   const shade = $('.shade'), search = $('#search'), menu = $('#options'), emojis = $('#emojis');
   const desktop = typeof api.window === 'function';
+  const launcher = navigator.platform.startsWith('Mac') ? '02-Chat.command' : '02-Chat.cmd';
   const saveDraft = api.bindDraft?.('chat',draft) || (() => {});
   const listen = (id, callback) => { $('#'+id).onclick = callback; };
   const node = (tag, cls, text) => {
@@ -40,7 +41,7 @@ function createHazelConversation(api) {
   }
   function connection(ok, text = '', offline = false) {
     readOnly = offline;
-    if (offline) text = '只读浏览 · 启动 02-Chat.cmd 后可继续聊天';
+    if (offline) text = `只读浏览 · 启动 ${launcher} 后可继续聊天`;
     else if (!text && writeWarning) text = writeWarning;
     draft.placeholder = offline ? '对话服务未启动' : '和小满说点什么…';
     $('#change').disabled = $('#reset').disabled = $('#clear').disabled = offline;
@@ -217,7 +218,7 @@ function createHazelConversation(api) {
   async function send() {
     const text = draft.value.trim();
     if (!text || busy || composing) return;
-    if (readOnly) { flash('请启动 02-Chat.cmd'); return; }
+    if (readOnly) { flash(`请启动 ${launcher}`); return; }
     busy = true;
     serial++;
     reading = false;
@@ -330,7 +331,7 @@ function createHazelConversation(api) {
   const file = $('#upload'), preview = $('canvas'), scale = $('#scale');
   function choose() {
     pop();
-    if (readOnly) { flash('修改头像请先启动 02-Chat.cmd'); return; }
+    if (readOnly) { flash(`修改头像请先启动 ${launcher}`); return; }
     if (busy) { flash('请等待本轮回复'); return; }
     file.value = '';
     file.click();

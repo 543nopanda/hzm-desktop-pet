@@ -5,7 +5,8 @@ const path=require('node:path');
 const {pathToFileURL}=require('node:url');
 const service=require('./service.cjs');
 const {MusicLibrary,extensions}=require('./music-library.cjs');
-const library=new MusicLibrary();
+const mac=process.platform==='darwin';
+const modifier=mac?'⌘':'Ctrl';
 protocol.registerSchemesAsPrivileged([{scheme:'hazel-song',privileges:{
   standard:true,secure:true,corsEnabled:true,stream:true,supportFetchAPI:true
 }}]);
@@ -17,9 +18,14 @@ const {place,moveDrag}=require('./window-layout.cjs');
 const testing=app.isPackaged===false&&process.argv.includes('--self-test');
 const entry=pathToFileURL(path.join(__dirname,service.page)).href;
 app.setName(title);
-app.setAppUserModelId(fitting?'org.hzm.desktop.pet.fitting':'org.hzm.desktop.pet');
+if(process.platform==='win32')app.setAppUserModelId(fitting?'org.hzm.desktop.pet.fitting':'org.hzm.desktop.pet');
 const profile=service.identity+(fitting?'-fitting':'')+(testing?'-test':'');
-app.setPath('userData',path.join(app.getPath('appData'),profile));
+const userDir=path.join(app.getPath('appData'),profile);
+fs.mkdirSync(userDir,{recursive:true,mode:0o700});
+app.setPath('userData',userDir);
+// Finder may move or translocate a .app, so its bundle is never a data directory.
+const dataRoot=mac?userDir:path.resolve(__dirname,'../..');
+const library=new MusicLibrary(dataRoot);
 const config=path.join(app.getPath('userData'),'layout.json');
 app.enableSandbox();
 let win=null,watch=null,anchor=null,expressions=[],lastPoint='',forceHit=false,first=true;
@@ -114,12 +120,12 @@ function openConversation(){
   const y=Math.max(area.y,Math.min(b.y+b.height-height,area.y+area.height-height));
   const room=conversation=new BrowserWindow({
     width,height,x,y,minWidth:Math.min(width,334),minHeight:Math.min(height,416),show:false,
-    title:'灰泽满 · 聊天',frame:false,icon:service.icon,backgroundColor:'#ededed',fullscreenable:false,
+    title:'灰泽满 · 聊天',frame:false,icon:mac?undefined:service.icon,backgroundColor:'#ededed',fullscreenable:false,
     alwaysOnTop:settings.top,webPreferences:{preload:path.join(__dirname,'chat-preload.cjs'),
       contextIsolation:true,nodeIntegration:false,sandbox:true,webSecurity:true,devTools:testing,spellcheck:false}
   });
   bindPin(room);
-  room.setMenu(null);
+  if(!mac)room.setMenu(null);
   room.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   room.webContents.on('will-navigate',e=>e.preventDefault());
   room.webContents.on('will-attach-webview',e=>e.preventDefault());
@@ -140,7 +146,7 @@ function conversationControls(){
       if(!fromConversation(e)||!data||typeof data!=='object'||Array.isArray(data))return {ok:false};
       try{
         if(JSON.stringify(data).length>160000)return {ok:false};
-        return await service.conversation(key,data);
+        return await service.conversation(key,data,dataRoot);
       }catch(_){return {ok:false};}
     });
   }
@@ -161,11 +167,11 @@ function togglePanel(page){
   const x=b.x-area.x>=width+8?b.x-width-8:Math.min(b.x+b.width+8,area.x+area.width-width);
   const y=Math.max(area.y,Math.min(b.y+b.height-height,area.y+area.height-height));
   const p=panel=new BrowserWindow({width,height,x,y,minWidth:380,minHeight:460,show:false,
-    title:'灰泽满桌宠 · 控制台',icon:service.icon,backgroundColor:'#f4f6f5',autoHideMenuBar:true,
+    title:'灰泽满桌宠 · 控制台',icon:mac?undefined:service.icon,backgroundColor:'#f4f6f5',autoHideMenuBar:true,
     alwaysOnTop:settings.top,webPreferences:{preload:path.join(__dirname,'panel-preload.cjs'),
       contextIsolation:true,nodeIntegration:false,sandbox:true,devTools:testing,spellcheck:false}});
   bindPin(p);
-  p.setMenu(null);
+  if(!mac)p.setMenu(null);
   p.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   p.webContents.on('will-navigate',event=>event.preventDefault());
   p.webContents.on('did-finish-load',()=>{
@@ -253,6 +259,38 @@ function attachControls(){
     }
     if(k.key==='F2'){event.preventDefault();togglePanel();}
     if(k.key==='F3'){event.preventDefault();setSetting('tracking',!settings.tracking);}
+  });
+}
+// macOS has one application menu for all three windows. Preserve the
+// standard Cocoa edit roles for both text inputs, including IME text.
+function installMacMenu(){
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    {label:title,submenu:[
+      {role:'about',label:'关于'+title},
+      {type:'separator'},
+      {label:'打开控制台',accelerator:'Command+,',click:()=>togglePanel()},
+      {type:'separator'},
+      {role:'hide',label:'隐藏'+title},{role:'unhide',label:'全部显示'},
+      {role:'quit',label:'退出'+title}
+    ]},
+    {label:'编辑',submenu:[
+      {role:'undo',label:'撤销'},{role:'redo',label:'重做'},{type:'separator'},
+      {role:'cut',label:'剪切'},{role:'copy',label:'复制'},{role:'paste',label:'粘贴'},
+      {role:'selectAll',label:'全选'}
+    ]},
+    {label:'桌宠',submenu:[
+      {label:'聊天记录',accelerator:'Command+1',click:openConversation},
+      {label:'唱歌',accelerator:'Command+2',click:()=>togglePanel('sing')},
+      {label:'切换视线追踪',accelerator:'Command+3',click:()=>setSetting('tracking',!settings.tracking)},
+      {type:'separator'},
+      {label:'回到屏幕右下角',click:home},
+      {role:'minimize',label:'最小化'},{role:'close',label:'关闭窗口'}
+    ]}
+  ]));
+  app.on('activate',()=>{
+    if(!win||win.isDestroyed()||first)return;
+    if(win.isMinimized())win.restore();
+    win.show();applyPin(win);
   });
 }
 if(!testing&&!app.requestSingleInstanceLock())app.quit();
@@ -343,9 +381,9 @@ function menu(){
     {label:'大小',submenu:[...scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
       checked:settings.zoom===value,click:()=>setSetting('zoom',value)})),
       {type:'separator'},
-      {label:'放大 5%  ·  Ctrl + 滚轮上',enabled:settings.zoom<2,click:()=>zoomStep(1)},
-      {label:'缩小 5%  ·  Ctrl + 滚轮下',enabled:settings.zoom>.6,click:()=>zoomStep(-1)},
-      {label:'恢复 100%  ·  Ctrl + 0',click:()=>zoomStep(0)}
+      {label:`放大 5%  ·  ${modifier} + 滚轮上`,enabled:settings.zoom<2,click:()=>zoomStep(1)},
+      {label:`缩小 5%  ·  ${modifier} + 滚轮下`,enabled:settings.zoom>.6,click:()=>zoomStep(-1)},
+      {label:`恢复 100%  ·  ${modifier} + 0`,click:()=>zoomStep(0)}
     ]},
     {label:'回到屏幕右下角',click:home},
     {type:'separator'},{label:'退出'+title,click:()=>app.quit()}
@@ -413,7 +451,7 @@ function ipc(){
   });
   ipcMain.on('pet:zoom',(e,direction)=>{if(valid(e))zoomStep(direction);});
   win.webContents.on('before-input-event',(e,key)=>{
-    if(key.type==='keyDown'&&key.control&&!key.alt&&['0','+','=','-'].includes(key.key)){
+    if(key.type==='keyDown'&&(key.control||(mac&&key.meta))&&!key.alt&&['0','+','=','-'].includes(key.key)){
       e.preventDefault();
       zoomStep(key.key==='0'?0:key.key==='-'?-1:1);
     }
@@ -437,7 +475,7 @@ function ipc(){
       }
       return result;
     }
-    catch(_){return {ok:false,error:'请先运行 02-Chat.cmd，检查 8767 连接后重试'};}
+    catch(_){return {ok:false,error:`请先运行 02-Chat.${mac?'command':'cmd'}，检查 8767 连接后重试`};}
     finally{busy=false;}
   });
   ipcMain.handle('pet:voice',async(e,body)=>{
@@ -453,7 +491,7 @@ function start(){
   const bounds=initialBounds();
   win=new BrowserWindow({
     ...bounds,title,show:false,transparent:true,backgroundColor:'#00000000',
-    icon:service.icon,
+    icon:mac?undefined:service.icon,
     frame:false,resizable:false,maximizable:false,fullscreenable:false,hasShadow:false,
     alwaysOnTop:settings.top,autoHideMenuBar:true,skipTaskbar:false,
     webPreferences:{
@@ -465,7 +503,7 @@ function start(){
   bindPin(win);
   // Initial BrowserWindow creation may round the frame twice on Windows.
   if(process.platform==='win32')win.setBounds(bounds,false);
-  win.setMenu(null);
+  if(!mac)win.setMenu(null);
   win.webContents.setWindowOpenHandler(()=>({action:'deny'}));
   win.webContents.on('will-navigate',e=>e.preventDefault());
   win.webContents.on('will-attach-webview',e=>e.preventDefault());
@@ -475,6 +513,7 @@ function start(){
   screen.on('display-removed',()=>resize(settings.zoom));
   screen.on('display-metrics-changed',()=>resize(settings.zoom));
   ipc();attachControls();conversationControls();
+  if(mac)installMacMenu();
   if(!testing){
     watch=setInterval(point,1000/40);
     win.on('minimize',()=>{clearInterval(watch);anchor=null;});
