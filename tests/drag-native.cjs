@@ -7,6 +7,15 @@ assert(process.argv.includes('--self-test')&&!app.isPackaged);
 const target=process.env.HAZEL_APP||path.resolve(__dirname,'../hazel/desktop');
 const {place,moveDrag}=require(path.join(target,'window-layout.cjs'));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+async function waitFor(check,label){
+  const deadline=Date.now()+15000;
+  while(Date.now()<deadline){
+    if(await check())return;
+    await pause(50);
+  }
+  throw Error('timeout waiting for '+label);
+}
+const loaded=(page,name)=>page.getURL().endsWith('/'+name)&&!page.isLoadingMainFrame();
 const out=process.env.HAZEL_DRAG_REPORT;
 const mac=process.platform==='darwin';
 let finished=false,stage='startup';
@@ -59,10 +68,8 @@ async function run(data){
     const panel=BrowserWindow.getAllWindows().find(w=>w!==win);
     assert(panel&&!panel.isVisible());
     pc=code=>panel.webContents.executeJavaScript(code);
-    for(let j=0;j<60;j++){
-      if(!panel.webContents.isLoading()&&await pc("document.querySelectorAll('[data-expr]').length>0"))break;
-      await pause(80);
-    }
+    await waitFor(()=>loaded(panel.webContents,'panel.html')&&
+      pc("document.querySelectorAll('[data-expr]').length>0"),'controls');
     if(mac){
       stage='Mac menu';
       const items=Menu.getApplicationMenu().items.flatMap(item=>item.submenu?.items||[]);
@@ -70,14 +77,12 @@ async function run(data){
       for(const key of [',','1','2','3'])assert(command(key)?.enabled,'missing Command+'+key);
       for(const role of ['cut','copy','paste','quit'])assert(items.some(item=>item.role===role));
       command('2').click();
-      for(let j=0;j<40&&await pc("document.querySelector('#sing').hidden");j++)await pause(50);
-      assert(await pc("!document.querySelector('#sing').hidden"),'Command+2');
+      await waitFor(()=>pc("!document.querySelector('#sing').hidden"),'Command+2');
       command('1').click();
       const room=BrowserWindow.getAllWindows().find(w=>w!==win&&w!==panel);
       assert(room&&!room.isVisible());
       const ready=()=>room.webContents.executeJavaScript("!!document.querySelector('#hz-conversation')?.shadowRoot?.querySelector('#compose')");
-      for(let j=0;j<60&&(room.webContents.isLoading()||!await ready());j++)await pause(80);
-      assert(await ready(),'Command+1');
+      await waitFor(()=>loaded(room.webContents,'chat.html')&&ready(),'Command+1');
       room.close();
       stats.macMenu=true;
     }
@@ -85,8 +90,7 @@ async function run(data){
     stage='quality changes';
     for(const [mode,ratio] of [['eco',.37],['balanced',.47]]){
       await pc(`document.querySelector('[data-option=quality][data-value=${mode}]').click()`);
-      for(let j=0;j<60&&await js('state.petMesh')!==ratio;j++)await pause(50);
-      assert.equal(await js('state.petMesh'),ratio,'quality '+mode);
+      await waitFor(async()=>await js('state.petMesh')===ratio,'quality '+mode);
       await tick();
     }
     stats.panel=true;
@@ -97,7 +101,7 @@ async function run(data){
     await js(`document.querySelector('#portrait').dispatchEvent(new WheelEvent('wheel',{
       bubbles:true,cancelable:true,${mac?'metaKey':'ctrlKey'}:${ctrl},clientX:innerWidth/2,clientY:innerHeight*.35,deltaY:${delta}}))`);
     if(!ctrl)await pause(120);
-    else for(let j=0;j<100&&win.getSize()[0]===previous;j++)await pause(50);
+    else await waitFor(()=>win.getSize()[0]!==previous,'wheel zoom');
     await tick();
   };
   menu[1].click();await tick();
@@ -111,7 +115,7 @@ async function run(data){
   assert.deepEqual(win.getSize(),normal);
   menu[0].click();await tick();
   win.webContents.sendInputEvent({type:'keyDown',keyCode:'0',modifiers:[mac?'meta':'control']});
-  for(let j=0;j<100&&win.getSize()[0]!==normal[0];j++)await pause(50);
+  await waitFor(()=>win.getSize()[0]===normal[0],'reset zoom');
   assert.deepEqual(win.getSize(),normal,'reset zoom');
   for(const zoom of [.8,1,1.2,1.45,...(pc?[.6,.93,1.07,2]:[])]){
     stage='drag '+zoom;
@@ -119,9 +123,23 @@ async function run(data){
     if(button)button.click();
     else await pc(`(()=>{const slider=document.querySelector('#pet-zoom');
       slider.value=${zoom};slider.dispatchEvent(new Event('input'));slider.dispatchEvent(new Event('change'));})()`);
-    await pause(100);
-    if(pc)assert.equal(await pc("document.querySelector('#zoom-percent').textContent"),Math.round(zoom*100)+'%');
-    await tick();await pause(60);
+    if(pc)await waitFor(async()=>await pc("document.querySelector('#zoom-percent').textContent")===
+      Math.round(zoom*100)+'%','zoom indicator');
+    // The native resize, renderer viewport, and backing store may settle
+    // on three different frames. Begin counting mutations only once the
+    // requested balanced resolution is actually on screen.
+    const targetBounds=place(display,zoom);
+    await waitFor(async()=>{
+      const [w,h]=win.getContentSize();
+      if(Math.abs(w-targetBounds.width)>2||Math.abs(h-targetBounds.height)>2)return false;
+      return js(`(()=>{
+        const p=document.querySelector('#portrait'),c=document.querySelector('canvas');
+        const d=Math.min(1.6,Math.max(1.4,devicePixelRatio),850/p.clientHeight);
+        return Math.abs(innerWidth-${w})<=2&&Math.abs(innerHeight-${h})<=2&&
+          c.width===Math.round(p.clientWidth*d)&&c.height===Math.round(p.clientHeight*d);
+      })()`);
+    },'canvas resize at '+zoom);
+    await tick();
     const before=await sample(),dim=win.getSize();
     assert(before[3]>0&&before[4]>0,'empty canvas');
     const origin={left:0,top:0,x:0,y:0};
@@ -142,8 +160,7 @@ async function run(data){
     assert.equal(await js('changeCount'),0,'canvas reset');
     assert.equal(await js("document.querySelector('#input').value"),'保留草稿');
     if(mac)console.log('PASS drag',zoom,stats.moves);
-    const bounds=place(display,zoom);
-    assert(Math.abs(dim[0]-bounds.width)<=2&&Math.abs(dim[1]-bounds.height)<=2);
+    assert(Math.abs(dim[0]-targetBounds.width)<=2&&Math.abs(dim[1]-targetBounds.height)<=2);
   }
   if(pc&&out){
     const panel=BrowserWindow.getAllWindows().find(w=>w!==win);

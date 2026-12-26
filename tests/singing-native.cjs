@@ -91,7 +91,7 @@ ipcMain.once('pet:ready',async()=>{
   await delay(350);
   log('Renderer: '+await js('petModel.backend()'));
   await submit('/唱歌');
-  await until(()=>panel&&!panel.webContents.isLoading()&&pc('document.querySelector("#song-list p")?.textContent.includes("导入")'),'empty list');
+  await until(()=>panel&&panel.webContents.getURL().endsWith('/panel.html')&&!panel.webContents.isLoadingMainFrame()&&pc('document.querySelector("#song-list p")?.textContent.includes("导入")'),'empty list');
   assert.equal(asks,0);
   assert(await pc('document.querySelector("#song-play").disabled'));
   await click('#song-import');
