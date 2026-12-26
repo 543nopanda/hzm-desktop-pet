@@ -679,7 +679,33 @@ def shape_expressive_prosody(
         return audio
 
 
+def apply_dialogue_plus(audio: np.ndarray, sr: int) -> np.ndarray:
+    """Light 48 kHz processing for the natural voice. Preserve consonants and pauses."""
+    if sr != 48000 or audio.ndim != 1 or audio.size < 48 or not np.isfinite(audio).all():
+        raise ValueError("自然对话需要有效的 48 kHz 单声道音频")
+    out = sosfiltfilt(butter(2, 85, fs=sr, btype="highpass", output="sos"), audio.astype("float64"))
+    # The zero-phase forward/backward pair doubles the individual filter gain.
+    for gain, hz, q, shelf in (
+        (0.35, 230, 0.85, False), (-0.55, 590, 0.85, False), (0.65, 2850, 0.86, False),
+        (1.75, 5100, 0.8, False), (-0.65, 7100, 1.35, False), (-3.0, 11500, 0.71, True),
+    ):
+        out = sosfiltfilt(_sos_biquad(gain * 0.5, hz, q, sr, shelf=shelf), out)
+    out = sosfiltfilt(butter(4, 14800, fs=sr, btype="lowpass", output="sos"), out)
+    out = gentle_compressor(out, sr, threshold_db=-17.5, ratio=1.7)
+    out = suppress_breath_air(out, sr, split_hz=5200, max_atten_db=3.5)
+    out = soft_downward_expander(out, sr, threshold_db=-35, max_atten_db=-20, ratio=2.3,
+                                attack_ms=15, release_ms=102, lookahead_ms=6, rms_win_ms=25)
+    frame = round(sr * 0.02)
+    frames = out[:len(out) // frame * frame].reshape(-1, frame)
+    active = frames[np.sqrt(np.mean(frames * frames, axis=1)) > 0.022]
+    rms = max(0.0001, float(np.sqrt(np.mean(active ** 2)))) if len(active) else 0.1
+    scale = min(1.6, max(0.65, 0.106 / rms), 0.94 / max(1e-8, float(np.abs(out).max())))
+    return out * scale
+
+
 def purify_wav(audio: np.ndarray, sr: int, profile: str) -> np.ndarray:
+    if profile == "dialogue_plus":
+        return apply_dialogue_plus(audio, sr)
     if profile == "studio_pure_v2":
         return apply_studio_pure_v2(audio, sr, atten_lim_db=14.0)
     if profile == "studio_pure":

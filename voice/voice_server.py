@@ -9,12 +9,18 @@ The server binds to 127.0.0.1:8766:
   POST /tts  {text|input, rate?} -> audio/wav
 """
 import argparse, asyncio, hashlib, io, json, os, re, sys, threading, time
+from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+if __package__:
+    from .natural_voice import MODEL_ID, MODEL_LABEL, choose_route, load_references
+else:
+    from natural_voice import MODEL_ID, MODEL_LABEL, choose_route, load_references
+
 HERE = Path(__file__).resolve().parent
 CACHE_DIR = HERE / "cache"
-CACHE_DIR.mkdir(parents=True, exist_ok=True)
 
 AMADEUS_TOOLS = HERE
 SOVITS_REPO = Path(os.environ.get("HZM_GSV_ROOT", HERE.parent / "local" / "GPT-SoVITS")).resolve()
@@ -255,6 +261,7 @@ def reuse_cuda_buffers(engine):
 
 
 def load_engine(args):
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
     if not REF_AUDIO.is_file():
         raise FileNotFoundError(f"Reference audio missing: {REF_AUDIO}")
     info = read_info()
@@ -262,6 +269,7 @@ def load_engine(args):
     t0 = time.time()
 
     if args.version in ("v5dev", "v5turbo"):
+        natural = args.version == "v5dev" and getattr(args, "profile", "classic") == "natural"
         if not V5_TRIAL_DIR.is_dir():
             raise FileNotFoundError(f"v5_trial dir missing: {V5_TRIAL_DIR}")
         if args.version == "v5dev":
@@ -281,6 +289,18 @@ def load_engine(args):
             backend_str = info.get("backend") or "gpt-sovits-v5dev"
             model_name_str = info.get("model_name") or "GPT-SoVITS v5Dev Midpoint8"
             header_str = "hazel-gpt-sovits-v5dev-mid8-studio-pure-v2"
+            if natural:
+                post_profile = "dialogue_plus"
+                post_id = "hazel-dialogue-plus-1"
+                post_meta = {"type": post_profile, "profile": post_profile, "sample_rate": 48000}
+                model_key = MODEL_ID
+                label = MODEL_LABEL
+                header_str = "hazel-gpt-sovits-v5dev-natural-s164"
+                backend_str = "GPT-SoVITS v5Dev clean2 + expressive e6 + s164, Midpoint8, dialogue_plus"
+                model_name_str = "GPT-SoVITS v5Dev Natural s164"
+                # Classic listening scores and single-reference metadata do not describe this profile.
+                info = {**info, "reference_source": "灰泽满自然对话短句微调",
+                        "phase2_metrics": None, "speaker_similarity": None}
         else:
             gpt_weights = _resolve_weight(info.get("v5turbo_gpt_weights") or info.get("gpt_weights"), model_dir)
             vits_weights = _resolve_weight(info.get("v5turbo_vits_weights"), model_dir)
@@ -312,8 +332,11 @@ def load_engine(args):
         from studio_clean import purify_wav, shape_expressive_prosody
         import soundfile as sf
 
+        emo_default, emo_expr_map, emo_presets = load_emotion_config(model_dir) if args.version == "v5dev" else ("neutral", {}, {})
+        references = load_references(model_dir, emo_presets, (REF_AUDIO, REF_TEXT)) if natural else {}
         engine = load_opt_v5(
             variant=args.version,
+            natural_voice=natural,
             gpt_weights=gpt_weights,
             vits_weights=vits_weights,
             force_version=args.version,
@@ -333,18 +356,21 @@ def load_engine(args):
             text_split_method=split_method,
         )
         # Warm up unique emotion reference slots so live switching has zero reload latency.
-        emo_default, emo_expr_map, emo_presets = load_emotion_config(model_dir) if args.version == "v5dev" else ("neutral", {}, {})
         if emo_presets:
             wy = wsr = None
             warmed_refs = set()
             for e_key, preset in emo_presets.items():
-                r_key = (str(preset["path"]), preset["text"])
+                route = choose_route("准备好了。", e_key, args.seed) if natural else None
+                ref = references[route.prompt] if route else (preset["path"], preset["text"])
+                tone = references["tone"] if route and route.use_tone else None
+                r_key = (str(ref[0]), ref[1], tone)
                 if r_key in warmed_refs:
                     continue
                 warmed_refs.add(r_key)
                 w_bytes, _ = engine(
                     "准备好了。",
-                    reference=(preset["path"], preset["text"]),
+                    reference=ref,
+                    tone_reference=tone,
                     override_steps=sample_steps,
                     override_cfg=preset.get("cfg_rate", cfg_rate),
                     override_ode_solver=ode_solver,
@@ -384,6 +410,8 @@ def load_engine(args):
 
         STATE.update({
             "engine": engine,
+            "natural_refs": references,
+            "voice_profile": "natural" if natural else "classic",
             "device": args.device,
             "version": args.version,
             "load_seconds": round(time.time() - t0, 2),
@@ -564,7 +592,20 @@ def synth_wav(text, rate=None, emotion=None, vad=None):
     synth_text = enhance_tts_prosody(text, emo_key) if (STATE["version"] == "v5dev" and preset) else text
     if STATE["version"] == "v5dev":
         synth_text = segment_balanced_tts(synth_text)
+    references = STATE.get("natural_refs")
+    route = choose_route(text, emo_key, STATE["seed"]) if references else None
+    tone = None
+    if route:
+        active_ref, active_ref_text = references[route.prompt]
+        tone = references["tone"] if route.use_tone else None
+        synth_text = route.prepare(synth_text)
     ref_hash = hashlib.sha1(active_ref.read_bytes()).hexdigest()[:12]
+    if route:
+        # Identical visible text can have different prompt, pacing or timbre settings.
+        tone_hash = hashlib.sha256(tone[0].read_bytes()).hexdigest() if tone else None
+        signature = [active_ref_text, tone_hash, route.seed, route.connected, eff_temp, eff_frag,
+                     eff_speed, eff_cfg, preset["top_k"], preset["top_p"]]
+        ref_hash += hashlib.sha256(json.dumps(signature).encode()).hexdigest()
     key = hashlib.sha1("|".join([
         synth_text, f"{eff_speed:.3f}", f"{eff_cfg:.2f}", STATE["version"], emo_key, vad_bucket, ref_hash,
         str(STATE.get("model_key", "base")), STATE.get("postprocess_id", V5DEV_POSTPROCESS_ID)
@@ -588,9 +629,13 @@ def synth_wav(text, rate=None, emotion=None, vad=None):
             }
             if preset else None
         )
+        if route:
+            override_sampling = route.sampling(override_sampling)
+            utt_seed = route.seed
         raw_wav, meta = STATE["engine"](
             synth_text,
             reference=(active_ref, active_ref_text) if preset else None,
+            tone_reference=tone,
             override_steps=STATE["sample_steps"],
             override_cfg=eff_cfg,
             override_ode_solver=STATE["ode_solver"],
@@ -658,6 +703,8 @@ class Handler(BaseHTTPRequestHandler):
                 "label": LABEL,
                 "model_name": STATE.get("model_name") or info.get("model_name") or ("GPT-SoVITS " + STATE["version"]),
                 "model_label": STATE["label"], "model_id": STATE.get("model_key"),
+                "profile": STATE.get("voice_profile", "classic"),
+                "gpt_update": "gpt-e6-s164.xz" if STATE.get("natural_refs") else None,
                 "ode_solver": STATE.get("ode_solver"),
                 "sample_steps": STATE.get("sample_steps"),
                 "cfg_rate": STATE.get("cfg_rate"),
@@ -672,8 +719,9 @@ class Handler(BaseHTTPRequestHandler):
                 "text_voice": None, "pitch_shift": 0, "cors": True,
                 "realism_method": "few-shot reference conditioning (timbre + articulation/prosody)",
                 "postprocess": STATE["postprocess"],
-                "reference": REF_AUDIO.name, "reference_seconds": info.get("reference_seconds", 3.98),
-                "reference_text": REF_TEXT, "load_seconds": STATE["load_seconds"],
+                "reference": "per-utterance" if STATE.get("natural_refs") else REF_AUDIO.name,
+                "reference_seconds": None if STATE.get("natural_refs") else info.get("reference_seconds", 3.98),
+                "reference_text": None if STATE.get("natural_refs") else REF_TEXT, "load_seconds": STATE["load_seconds"],
                 "speaker_similarity": info.get("speaker_similarity"),
                 "phase2_metrics": info.get("phase2_metrics"),
                 "trained_on": info.get("reference_source", "2026-12-14 电台 参考片段"),
@@ -702,7 +750,9 @@ class Handler(BaseHTTPRequestHandler):
                         pass
             with STATE["lock"]:
                 t0 = time.time()
-                data, meta = synth_wav(text, rate, emotion=emotion, vad=(vad_in or None))
+                data, meta = self.server.inference.submit(
+                    synth_wav, text, rate, emotion=emotion, vad=vad_in or None
+                ).result()
                 dt = time.time() - t0
             self.send_response(200); self._cors()
             self.send_header("Content-Type", "audio/wav")
@@ -719,27 +769,37 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"ok": False, "error": f"{type(e).__name__}: {e}", "label": LABEL})
 
 
+@contextmanager
+def voice_service(args):
+    # CUDA libraries keep per-thread workspaces. Warm up and render on one
+    # worker while the HTTP threads still answer status checks independently.
+    with ThreadPoolExecutor(max_workers=1, thread_name_prefix="hazel-voice") as worker:
+        worker.submit(load_engine, args).result()
+        with ThreadingHTTPServer((args.host, args.port), Handler) as srv:
+            srv.inference = worker
+            yield srv
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8766)
     ap.add_argument("--device", default="cuda", choices=("cuda", "cpu"))
     ap.add_argument("--version", default="v5dev", choices=("v5dev",))
+    ap.add_argument("--profile", default="natural", choices=("natural", "classic"),
+                    help="自然对话 s164 或旧版纯干声 e6")
     ap.add_argument("--top-k", type=int, default=13)
     ap.add_argument("--top-p", type=float, default=0.87)
     ap.add_argument("--temperature", type=float, default=0.78)
     ap.add_argument("--seed", type=int, default=42)
     args = ap.parse_args()
-    load_engine(args)
-    srv = ThreadingHTTPServer((args.host, args.port), Handler)
-    print(f"[voice] listening on http://{args.host}:{args.port} | GPT-SoVITS {args.version}", flush=True)
-    print("[voice] open the Live2D page and press '检测' or '试听' in the LLM/TTS panel", flush=True)
-    try:
-        srv.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        srv.server_close()
+    with voice_service(args) as srv:
+        print(f"[voice] listening on http://{args.host}:{srv.server_port} | GPT-SoVITS {args.version}", flush=True)
+        print("[voice] open the Live2D page and press '检测' or '试听' in the LLM/TTS panel", flush=True)
+        try:
+            srv.serve_forever()
+        except KeyboardInterrupt:
+            pass
 
 if __name__ == "__main__":
     main()

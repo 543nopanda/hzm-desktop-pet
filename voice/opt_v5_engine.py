@@ -384,6 +384,7 @@ def load_opt_v5(
     ode_solver: str = "euler",
     sampling_override: dict | None = None,
     text_split_method: str = "cut5",
+    natural_voice: bool = False,
 ):
     ref, transcript, sampling = read_profile()
     sampling = dict(sampling)
@@ -425,7 +426,40 @@ def load_opt_v5(
         reuse_reference = True
         retain_allocator = True
         acoustic_reference = None
+        tone_reference = None
         ref_slots: dict[tuple[str, str], dict] = {}
+
+        def init_t2s_weights(self, weights_path):
+            super().init_t2s_weights(weights_path)
+            if natural_voice:
+                from natural_weights import apply_delta
+                self.natural_digest = apply_delta(self.t2s_model)
+
+        @torch.inference_mode()
+        def prepare_tone(self, reference):
+            """Cache a second prompt for the decoder only. Never alter the GPT prompt."""
+            if reference is None:
+                self.tone_reference = None
+                return
+            path, text = reference
+            key = (str(path), text)
+            if key not in self.ref_slots:
+                previous = self.prompt_cache
+                try:
+                    self.prompt_cache = self._empty_prompt_cache()
+                    self.set_ref_audio(str(path))
+                    phones, bert, normalized = self.text_preprocessor.segment_and_extract_feature_for_text(
+                        text, "all_zh", self.configs.version
+                    )
+                    self.prompt_cache.update(prompt_text=text, prompt_lang="all_zh", phones=phones,
+                                             bert_features=bert, norm_text=normalized)
+                    self.ref_slots[key] = {
+                        "prompt_cache": self.prompt_cache,
+                        "acoustic_reference": v5_reference(self),
+                    }
+                finally:
+                    self.prompt_cache = previous
+            self.tone_reference = self.ref_slots[key]["acoustic_reference"]
 
         @staticmethod
         def _empty_prompt_cache() -> dict:
@@ -452,7 +486,7 @@ def load_opt_v5(
             cfg = (1.30 if self.configs.version == "v5dev" else 0.0) if cfg_rate is None else float(cfg_rate)
             if self.acoustic_reference is None:
                 self.acoustic_reference = v5_reference(self)
-            r = self.acoustic_reference
+            r = self.acoustic_reference if self.tone_reference is None else self.tone_reference
             t0 = time.perf_counter()
             target, _ = self.vits_model.decode_encp(semantic_tokens, phones, r[3], r[5], speed)
             mel = synthesize_v5_mel(
@@ -500,7 +534,7 @@ def load_opt_v5(
 
     ref_key = (str(ref), transcript)
 
-    def synthesize(text: str, *, reference=None, streaming: bool = False,
+    def synthesize(text: str, *, reference=None, tone_reference=None, streaming: bool = False,
                    override_steps: int | None = None, override_cfg: float | None = None,
                    override_sway: float | None = ..., override_cfg_stop: float | None = ...,
                    override_noise_temp: float | None = ...,
@@ -524,6 +558,12 @@ def load_opt_v5(
             opt_cfg["batch_cfg"] = override_batch_cfg
 
         ref_audio, ref_text = reference or (ref, transcript)
+        if tone_reference is not None and torch.cuda.is_available():
+            # TTS.run disables TF32 when seeding. The second reference is cached
+            # before run, so use the same precision even on the very first call.
+            torch.backends.cuda.matmul.allow_tf32 = False
+            torch.backends.cudnn.allow_tf32 = False
+        tts.prepare_tone(tone_reference)
         cur_key = (str(ref_audio), ref_text)
         cached_slot = tts.ref_slots.get(cur_key) if tts.reuse_reference else None
         if cached_slot is not None:
