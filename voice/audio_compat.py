@@ -35,5 +35,5 @@ def prepare_inference():
     sys.modules.setdefault("jieba_fast.posseg", jieba.posseg)
     # tools.my_utils imports Gradio only for the optional training UI.
     import importlib.util
-    if importlib.util.find_spec("gradio") is None:
+    if "gradio" not in sys.modules and importlib.util.find_spec("gradio") is None:
         sys.modules["gradio"] = types.ModuleType("gradio")
