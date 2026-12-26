@@ -166,6 +166,7 @@ ipcMain.once('pet:ready',async()=>{
   await submit('恢复说话');
   await until(()=>voices===1,'chat voice restored');
   log('PASS decoding error, retry, wardrobe, motion interruption and chat voice restored');
+  log('PASS complete');
   app.quit();
 });
 require(path.join(target,'main.cjs'));

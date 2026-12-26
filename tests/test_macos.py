@@ -56,6 +56,18 @@ class MacPackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 package.verify_runtime(package.DESKTOP / 'package.json', arch)
 
+    def test_zip_filenames(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp).resolve() / package.TITLE
+            folder.mkdir()
+            (folder / '使用说明.md').write_text('测试', 'utf8')
+            archive = folder.parent / 'mac.zip'
+            package.zip_bundle(folder, archive)
+            with package.ZipFile(archive) as z:
+                doc = z.getinfo(f'{package.TITLE}/使用说明.md')
+                self.assertTrue(doc.flag_bits & 0x800)
+                self.assertEqual(z.read(doc), '测试'.encode())
+
     def test_bundle_names(self):
         with tempfile.TemporaryDirectory() as tmp:
             for suffix in ['', ' Helper', ' Helper (Renderer)', ' Helper (GPU)']:

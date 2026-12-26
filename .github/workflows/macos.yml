@@ -70,9 +70,14 @@ jobs:
           export HAZEL_DRAG_REPORT="$RUNNER_TEMP/drag.json"
           "$RUNNER_TEMP/runtime/Electron.app/Contents/MacOS/Electron" tests/drag-native.cjs --self-test
           cat "$HAZEL_DRAG_REPORT"
+          node -e 'const r=require(process.env.HAZEL_DRAG_REPORT); if(r.moves!==2080 || !r.macMenu || !r.panel || r.sizes.length!==8)process.exit(1)'
       - name: Exercise offline singing with a generated test signal
+        if: "!cancelled() && steps.package.outcome == 'success'"
         run: |
+          export HAZEL_SING_REPORT="$RUNNER_TEMP/singing.txt"
+          trap 'if [[ -f "$HAZEL_SING_REPORT" ]]; then cat "$HAZEL_SING_REPORT"; fi' EXIT
           "$RUNNER_TEMP/runtime/Electron.app/Contents/MacOS/Electron" tests/singing-native.cjs --self-test
+          grep -Fxq 'PASS complete' "$HAZEL_SING_REPORT"
       - name: Test setup, chat restart, offline history and music with local fixtures
         if: "!cancelled() && steps.package.outcome == 'success'"
         run: python tests/macos-smoke.py "$KIT" services

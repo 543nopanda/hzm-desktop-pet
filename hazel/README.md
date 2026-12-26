@@ -60,11 +60,13 @@ python3.11 package_macos.py --arch "$arch" \
   --out "$HOME/Downloads/hzm-desktop-pet-v1.4.0-beta.1-macos-$arch.zip"
 ```
 
-[打包脚本](../package_macos.py) 对照官方 SHA-256 和项目版本，写入图标、应用名和应用标识，逐层进行本机临时签名，使用 `ditto` 保留应用内的符号链接。试用包未经 Apple 公证。保留创建时的 ZIP，重新压缩可能影响文件权限和签名。
+[打包脚本](../package_macos.py) 对照官方 SHA-256 和项目版本，写入图标、应用名和应用标识，逐层进行本机临时签名，将中文文件名标记为 UTF-8 并保留应用内的符号链接，使用 `ditto` 解压复测。试用包未经 Apple 公证。保留创建时的 ZIP，重新压缩可能影响文件权限和签名。
 
 [Mac 检查](../.github/workflows/macos.yml) 在两种处理器上分别解压、核对签名和架构、启动桌宠、检查渲染、操作菜单并测试拖动和唱歌。服务检查使用临时用户目录和本机模拟的模型状态接口，验证配置、对话重启、离线历史和网页歌单。它不验证真实模型回答质量、云端权限、语音合成或从浏览器下载后的首次打开提示。
 
 Mac 版本的 01、02、04 启动脚本放在 `macos/`。程序和服务共用 `~/Library/Application Support/HzmDesktopPet/`，不向应用包写入记忆和歌单。对话依赖使用独立 Python 环境，Intel 版单独选择带 x86_64 预编译包的 ONNX Runtime。
+
+桌宠优先使用 WebGL 2。系统无法提供加速时会回退到 Canvas 2D，均衡和轻量模式会减少需要逐个裁剪的网格三角形。高清模式保留原有精度。可在「桌面 → 画质」中切换。
 
 ## 桌宠唱歌
 

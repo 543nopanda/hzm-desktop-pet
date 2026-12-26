@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import platform
 import plistlib
@@ -11,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tempfile
+from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 from package_windows import APP, ROOT
 
@@ -177,6 +179,24 @@ def prepare_app(runtime, folder):
     return rename_bundle(app)
 
 
+def zip_bundle(folder, archive):
+    # Explicit UTF-8 file names avoid garbled Chinese names in non-Apple ZIP
+    # readers. Store framework links as links, never as duplicate libraries.
+    with ZipFile(archive, 'x', compression=ZIP_DEFLATED, compresslevel=5) as output:
+        for path in [folder, *sorted(folder.rglob('*'))]:
+            name = path.relative_to(folder.parent).as_posix()
+            if path.is_symlink():
+                target = os.readlink(path)
+                if os.path.isabs(target) or not path.resolve(strict=True).is_relative_to(folder):
+                    raise ValueError(f'无效的应用内链接 {name}')
+                info = ZipInfo(name)
+                info.create_system = 3
+                info.external_attr = path.lstat().st_mode << 16
+                output.writestr(info, os.fsencode(target))
+            else:
+                output.write(path, name)
+
+
 def package(archive, output, arch):
     if sys.platform != 'darwin' or platform.machine() != {'arm64': 'arm64', 'x64': 'x86_64'}[arch]:
         raise SystemExit('请在对应架构的 Mac 上构建和验证签名。')
@@ -197,7 +217,7 @@ def package(archive, output, arch):
         app = prepare_app(runtime, folder)
         sign_bundle(app)
         packed = Path(temp) / 'test.zip'
-        run('ditto', '-c', '-k', '--norsrc', '--keepParent', folder, packed)
+        zip_bundle(folder, packed)
         packed.rename(output)
     print(output.name, digest(output), flush=True)
 

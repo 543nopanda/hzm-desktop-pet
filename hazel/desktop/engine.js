@@ -3,9 +3,17 @@
 // Reuse the same UV flow and silhouette as the studio. At desktop scale
 // project fewer interior points, retaining the narrow guide rails.
 function tunePetRenderer(stage){
-  if(!stage.gl)return;
   const surface=stage.surface.bind(stage);
   stage.surface=(key,img,rect,cols,rows,map,options={})=>{
+    if(!stage.gl){
+      // Canvas 2D clips and transforms each triangle separately. Use a
+      // smaller lattice for the desktop preview, leaving small patches and
+      // the full-detail mode intact. No changes to artwork, UV flow or pose.
+      const base=options.compact??[cols,rows].map(n=>Math.max(1,Math.round(n*.4)));
+      const ratio=state.petMesh>=.7?1:state.petMesh<.4?.36:.5;
+      const compact=base.map(n=>Math.min(n,Math.max(5,Math.ceil(n*ratio))));
+      return surface(key,img,rect,cols,rows,map,{...options,compact});
+    }
     const compact=options.compact||[];
     const axes=[cols,rows].map((n,i)=>{
       if(n<=8)return n;

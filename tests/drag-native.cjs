@@ -9,13 +9,17 @@ const {place,moveDrag}=require(path.join(target,'window-layout.cjs'));
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 const out=process.env.HAZEL_DRAG_REPORT;
 const mac=process.platform==='darwin';
+let finished=false,stage='startup';
 function finish(code,value){
+  if(finished)return;
+  finished=true;
   const data=JSON.stringify(value);
   if(out)fs.writeFileSync(out,data);
   console.log(data);app.exit(code);
 }
 function fail(e){finish(1,{error:String(e.stack||e)});}
-const timer=setTimeout(()=>fail('timeout'),120000);
+// On a hosted Mac without a GPU each frame is rendered in software.
+const timer=setTimeout(()=>fail('timeout at '+stage),mac?300000:120000);
 process.on('unhandledRejection',fail);
 process.on('uncaughtException',fail);
 let win,items;
@@ -31,12 +35,13 @@ Menu.buildFromTemplate=template=>{
 app.once('browser-window-created',(_,w)=>{win=w;});
 ipcMain.once('pet:ready',(_,data)=>run(data).catch(fail));
 async function run(data){
+  stage='context menu';
   assert(!data.error&&!win.isVisible());
   const display=screen.getPrimaryDisplay(),wc=win.webContents;
   const js=code=>wc.executeJavaScript(code);
   const sample=()=>js(`[innerWidth,innerHeight,document.querySelector('#composer').getBoundingClientRect().width,
       document.querySelector('canvas').width,document.querySelector('canvas').height]`);
-  const stats={dpi:display.scaleFactor,sizes:[],moves:0};
+  const stats={dpi:display.scaleFactor,backend:await js('petModel.backend()'),sizes:[],moves:0};
   const tick=()=>js('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done(1))))');
   await tick();
   await js("document.querySelector('#portrait').dispatchEvent(new MouseEvent('contextmenu',{bubbles:true,cancelable:true}))");
@@ -59,6 +64,7 @@ async function run(data){
       await pause(80);
     }
     if(mac){
+      stage='Mac menu';
       const items=Menu.getApplicationMenu().items.flatMap(item=>item.submenu?.items||[]);
       const command=key=>items.find(item=>item.accelerator==='Command+'+key);
       for(const key of [',','1','2','3'])assert(command(key)?.enabled,'missing Command+'+key);
@@ -76,6 +82,7 @@ async function run(data){
       stats.macMenu=true;
     }
     await pc("document.querySelector('[data-tab=window]').click()");
+    stage='quality changes';
     for(const [mode,ratio] of [['eco',.37],['balanced',.47]]){
       await pc(`document.querySelector('[data-option=quality][data-value=${mode}]').click()`);
       for(let j=0;j<60&&await js('state.petMesh')!==ratio;j++)await pause(50);
@@ -84,10 +91,14 @@ async function run(data){
     }
     stats.panel=true;
   }
+  stage='wheel';
   const wheel=async(delta,ctrl=true)=>{
+    const previous=win.getSize()[0];
     await js(`document.querySelector('#portrait').dispatchEvent(new WheelEvent('wheel',{
       bubbles:true,cancelable:true,${mac?'metaKey':'ctrlKey'}:${ctrl},clientX:innerWidth/2,clientY:innerHeight*.35,deltaY:${delta}}))`);
-    await pause(120);
+    if(!ctrl)await pause(120);
+    else for(let j=0;j<100&&win.getSize()[0]===previous;j++)await pause(50);
+    await tick();
   };
   menu[1].click();await tick();
   const normal=win.getSize();
@@ -100,9 +111,10 @@ async function run(data){
   assert.deepEqual(win.getSize(),normal);
   menu[0].click();await tick();
   win.webContents.sendInputEvent({type:'keyDown',keyCode:'0',modifiers:[mac?'meta':'control']});
-  await pause(155);
+  for(let j=0;j<100&&win.getSize()[0]!==normal[0];j++)await pause(50);
   assert.deepEqual(win.getSize(),normal,'reset zoom');
   for(const zoom of [.8,1,1.2,1.45,...(pc?[.6,.93,1.07,2]:[])]){
+    stage='drag '+zoom;
     const button=menu.find(o=>o.label===Math.round(zoom*100)+'%');
     if(button)button.click();
     else await pc(`(()=>{const slider=document.querySelector('#pet-zoom');
@@ -111,6 +123,7 @@ async function run(data){
     if(pc)assert.equal(await pc("document.querySelector('#zoom-percent').textContent"),Math.round(zoom*100)+'%');
     await tick();await pause(60);
     const before=await sample(),dim=win.getSize();
+    assert(before[3]>0&&before[4]>0,'empty canvas');
     const origin={left:0,top:0,x:0,y:0};
     sizeEvents.length=0;
     await js('changeCount=0');
@@ -128,6 +141,7 @@ async function run(data){
     assert.equal(sizeEvents.length,0,'unexpected native resize');
     assert.equal(await js('changeCount'),0,'canvas reset');
     assert.equal(await js("document.querySelector('#input').value"),'保留草稿');
+    if(mac)console.log('PASS drag',zoom,stats.moves);
     const bounds=place(display,zoom);
     assert(Math.abs(dim[0]-bounds.width)<=2&&Math.abs(dim[1]-bounds.height)<=2);
   }
