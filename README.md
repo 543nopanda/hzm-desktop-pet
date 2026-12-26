@@ -1,6 +1,6 @@
 ![灰泽满桌宠 · 原版短发实机画面](docs/images/cover.webp)
 
-# ~~桌泽满灰宠~~
+# 灰泽满桌宠　~~桌泽满灰宠~~
 
 > [!WARNING]
 > **严禁商用 · 侵权即删声明**：本项目为非官方同人学习与技术演示项目，**严禁任何形式的商业用途、付费售卖、二改牟利或冒充角色本人**。项目公开的灰泽满 Live2D 模型、AI 语音参考及微调权重所涉原角色形象与声音权益均归相应权利人所有；**如涉及侵权或有任何异议，请提交 Issue 或联系维护者，确认后将第一时间彻底删除全部相关模型、音频与权重文件。**
@@ -12,17 +12,18 @@
 
 查看完整更新记录请见 [CHANGELOG.md](./CHANGELOG.md) 或 [Releases](https://github.com/543nopanda/hzm-desktop-pet/releases)。
 
-**第一次来，想先把小满放在桌面上？** 下载下面的轻量包，右键选「全部提取」，打开解压后的文件夹，双击 **`灰泽满桌宠.exe`**。等她出现在右下角，双击人物，去「动作」里点一次「娘摇」。到这一步不用装 Python，也不用填 API Key。
+**第一次来，想先把小满放在桌面上？** Windows 用下方轻量包，全部提取后双击 `灰泽满桌宠.exe`。Mac 先看[芯片和下载步骤](#mac-试用版)，再打开 `灰泽满桌宠.app`。等她出现在右下角，双击人物，去「动作」里点一次「娘摇」。到这一步不用装 Python，也不用填 API Key。
 
-[透明桌宠](#透明桌宠) · [网页试用](#快速试用) · [透明输出](#透明输出) · [文字对话](#文字对话) · [语音回复](#语音回复) · [翻唱与口型](docs/music.md) · [常见问题](#常见问题) · [开发和测试](#开发和测试)
+[透明桌宠](#透明桌宠) · [Mac 试用版](#mac-试用版) · [网页试用](#快速试用) · [透明输出](#透明输出) · [文字对话](#文字对话) · [语音回复](#语音回复) · [翻唱与口型](docs/music.md) · [常见问题](#常见问题) · [开发和测试](#开发和测试)
 
-**本仓库提供 Windows 桌宠、灰泽满完整网页模型与分层源文件、对话和记忆组件、干声情绪参考音及微调语音权重。** [v1.3.0 发布页](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0) 里选一个包就够了。
+**Windows 正式版为 [v1.3.0](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0)，Mac 试用版为 v1.4.0-beta.1。** 按系统选择一份下载即可。仓库另提供灰泽满完整网页模型与分层源文件、对话和记忆组件、干声情绪参考音及微调语音权重。
 
 | 下载 | 适合谁 | 解压后有什么 |
 | --- | --- | --- |
 | [Windows 轻量包 · 213 MB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-lite-win64.zip) | 想先玩桌宠、看动作或接入文字聊天 | EXE、网页、源码、Bot 人格与检索索引、语音安装器。以后装语音时自动补齐两份微调权重 |
 | [Windows 完整包 · 1.13 GB](https://github.com/543nopanda/hzm-desktop-pet/releases/download/v1.3.0/hzm-desktop-pet-v1.3.0-win64.zip) | 确定要用训练好的声音 | 轻量包全部内容，另附 GPT 和 SoVITS 微调权重。首次使用语音仍需安装依赖、下载第三方底模 |
-| [源码 ZIP · main](https://github.com/543nopanda/hzm-desktop-pet/archive/refs/heads/main.zip) | 只想看网页、改模型或自己构建 | 包含网页、源码和配置脚本，不带 EXE。解压后先进入含 `README.md` 的目录 |
+| [Mac 试用包 · GitHub Actions](https://github.com/543nopanda/hzm-desktop-pet/actions?query=branch%3Afeat%2Fmacos-desktop) | Apple 芯片选 `arm64`，Intel 选 `x64` | 桌宠应用、离线网页、可选文字对话与歌单脚本。仅临时签名，未经 Apple 公证。下载需登录 GitHub |
+| [源码 · main](https://github.com/543nopanda/hzm-desktop-pet/archive/refs/heads/main.zip) / [Mac 分支](https://github.com/543nopanda/hzm-desktop-pet/archive/refs/heads/feat/macos-desktop.zip) | 看网页、改模型或自己构建 | 源码 ZIP 不带桌宠程序。解压后先进入含 `README.md` 的目录 |
 
 <details>
 <summary>展开查看模型、语音权重和各部分源码</summary>
@@ -73,7 +74,7 @@
 
 ```mermaid
 flowchart LR
-  Desk["桌宠 EXE<br/>鼠标跟随与单输入框"] <--> BR["8767 本地桥接<br/>心情与表情时间轴"]
+  Desk["桌宠 .exe / .app<br/>鼠标跟随、快捷输入与聊天窗口"] <--> BR["8767 本地桥接<br/>心情与表情时间轴"]
   UI["网页控制台"] <-->|"聊天和语音"| BR
   UI -->|"数字姿态"| Link["本机 WebSocket"]
   Link --> Stage["透明舞台 /stage"]
@@ -100,6 +101,17 @@ flowchart LR
 
 <br clear="right">
 
+### Mac 试用版
+
+1. 在苹果菜单的「关于本机」查看芯片。M 系列选 **arm64**，Intel 选 **x64**。桌宠要求 macOS 13 或更新系统。Apple 芯片上的可选文字对话环境建议用 macOS 14 或更新系统。
+2. 登录 GitHub，打开[试用分支的运行记录](https://github.com/543nopanda/hzm-desktop-pet/actions?query=branch%3Afeat%2Fmacos-desktop)，选择最近一次带绿色对勾的 **macOS desktop**，在页面底部 **Artifacts** 下载文件名以 `macos-arm64.zip` 或 `macos-x64.zip` 结尾的包。构建产物保留 30 天，页面摘要列出了 SHA-256。
+3. 完整解压，把 **灰泽满桌宠.app** 拖进「应用程序」后双击。包内使用临时签名，尚无 Apple 开发者签名或公证。请核对来源和摘要，遇到系统拦截时按 [Apple 的官方说明](https://support.apple.com/zh-cn/102445)判断。无法确认来源或提示已损坏时请停止打开。
+4. 双击人物或按 **⌘ + 逗号** 打开控制台。按住人物拖动位置，双指点按打开右键菜单。应用处于前台时，在菜单栏「桌宠」里用 **⌘1** 打开聊天记录、**⌘2** 唱歌、**⌘3** 切换视线追踪，按 **⌘Q** 退出。
+
+下方表格里的 F2 操作也可以从控制台进入。Mac 上用 ⌘ 滚动缩放，聚焦人物后按 ⌘0 恢复大小。想用文字对话或网页歌单，请保留整个解压目录，按 [Mac 使用说明](macos/README.md) 操作。升级前先退出程序并停止服务，备份 `~/Library/Application Support/HzmDesktopPet/`。Mac 包不含 Windows 的 NVIDIA 语音安装器和语音模型。
+
+### 常用操作
+
 | 想做什么 | 在哪里操作 |
 | --- | --- |
 | 换个表情 | 右键「切换表情」或「更多表情」，也可以在 F2 的「表情」页查看全部 25 个选项，含自然状态和「眼巴巴」 |
@@ -119,7 +131,7 @@ flowchart LR
 <details>
 <summary>开发者选项 · 从分层源码启动灰泽满桌宠</summary>
 
-准备 Python 3.11 和 Node.js 24。在含 `README.md` 的仓库根目录打开 PowerShell，按顺序执行。
+Mac 见 [macOS 构建](hazel/README.md#macos-构建)。Windows 准备 Python 3.11 和 Node.js 24。在含 `README.md` 的仓库根目录打开 PowerShell，按顺序执行。
 
 ```powershell
 py -3.11 hazel/build_ui.py
@@ -150,12 +162,12 @@ npm.cmd --prefix hazel/desktop start
 
 **把灰泽满放进 OBS 或网页挂件**
 
-1. 首次按[文字对话](#文字对话)完成环境配置，运行 `02-Chat.cmd` 并保留终端窗口。浏览器打开 [http://127.0.0.1:8767/](http://127.0.0.1:8767/)。
+1. 首次按[文字对话](#文字对话)完成环境配置，运行 Windows 的 `02-Chat.cmd` 或 Mac 的 `macos/02-Chat.command`，保留终端窗口。浏览器打开 [http://127.0.0.1:8767/](http://127.0.0.1:8767/)。
 2. 在网页「演出」页向下找到「透明画面」，点 **开启输出**，再点「预览」检查人物是否出现。控制页出现“等待网页挂件”时，说明还没有接收端连接。
 3. 点「复制地址」。在 OBS 新增「浏览器」来源，粘贴 [http://127.0.0.1:8767/stage](http://127.0.0.1:8767/stage)，宽高可先填 **1080 × 1200**。在 VTube Studio 中也可以将同一地址作为 Web Item 使用。
 4. 保持控制页开启。在控制页点「娘摇」，确认输出画面跟着动。用完点「关闭输出」。如果提示“其他页面正在输出”，先去另一个控制页关闭输出。
 
-`/stage` 显示网页控制台驱动的角色，不跟随桌面 EXE 的状态。这里传递的是角色姿态，项目没有摄像头面捕入口。
+`/stage` 显示网页控制台驱动的角色，不跟随桌宠窗口的状态。这里传递的是角色姿态，项目没有摄像头面捕入口。
 
 <details>
 <summary>开发者选项 · 单独运行「潮汐」校准舞台（8768）</summary>
@@ -188,8 +200,8 @@ python3 -m venv .venv
 
 ### 第一次配置
 
-1. 在 Windows 安装带 Python Launcher 的 [Python 3.11 x64](https://www.python.org/downloads/windows/)。打开 PowerShell 输入 `py -3.11 --version`，显示 `Python 3.11.x` 就能继续。
-2. 双击解压目录里的 **`01-Setup.cmd`**。等它创建 `local/bot-env` 并装好依赖，再按提示填下面三项。首次需要联网，输入密钥时窗口不会显示字符。
+1. Windows 安装带 Python Launcher 的 [Python 3.11 x64](https://www.python.org/downloads/windows/)，在 PowerShell 输入 `py -3.11 --version`。Mac 安装 [Python 3.11](https://www.python.org/downloads/macos/)，在终端输入 `python3.11 --version`。显示 `Python 3.11.x` 就能继续。
+2. Windows 双击解压目录里的 **`01-Setup.cmd`**，Mac 双击 **`macos/01-Setup.command`**。等它创建 `local/bot-env` 并装好依赖，再按提示填下面三项。首次需要联网，输入密钥时窗口不会显示字符。
 
 | 提示 | 填什么 | 容易填错的地方 |
 | --- | --- | --- |
@@ -197,26 +209,26 @@ python3 -m venv .venv
 | 模型 ID | 服务提供的准确模型名 | 本机需先加载模型，并确保服务支持查询 `/v1/models`。这里不填声音权重的文件名 |
 | API Key | 上面所选服务签发的密钥 | 本机未启用鉴权时可留空。密钥保存在 `local/settings.json`，请勿截图或把文件发给别人 |
 
-3. 双击 **`02-Chat.cmd`**，保持终端窗口开启。首次会下载本机 BGE 检索模型，已经附带配套索引，无需再申请额外的向量接口。
+3. Windows 双击 **`02-Chat.cmd`**，Mac 双击 **`macos/02-Chat.command`**，保持终端窗口开启。首次会下载本机 BGE 检索模型，已经附带配套索引，无需再申请额外的向量接口。
 4. 打开 [对话状态](http://127.0.0.1:8767/health)。看到 `"chat_ready": true` 后，在桌宠下方输入框或 [网页控制台](http://127.0.0.1:8767/) 的「对话」里发一句“今天过得怎么样？”。收到正常回复，才能确认云端密钥、模型权限和额度也可用。
 5. 再试试“小满，笑一个”。这是聊天里的请求，她有可能拒绝。想直接看笑容，就在桌宠输入 `/笑` 或用 F2 选择表情。`/微笑`、`/眨眼` 和 `/恢复` 也能离线使用。
 
 ### 聊天记录与头像
 
-启动同一目录的 `02-Chat.cmd`，在桌宠点输入框左侧的气泡，或在网页选择「对话 → 聊天记录」。也可直接打开[本机聊天页](http://127.0.0.1:8767/#chat)。灰泽满在左侧，右侧默认是头顶樱桃和奶油、会轻轻摇晃的绿冻。点绿冻或输入栏里的头像，可选 JPG、PNG、WebP 图片，拖动和缩放后保存。右上角「…」可以恢复绿冻。
+启动对应系统的 02 对话脚本，在桌宠点输入框左侧的气泡，或在网页选择「对话 → 聊天记录」。也可直接打开[本机聊天页](http://127.0.0.1:8767/#chat)。灰泽满在左侧，右侧默认是头顶樱桃和奶油、会轻轻摇晃的绿冻。点绿冻或输入栏里的头像，可选 JPG、PNG、WebP 图片，拖动和缩放后保存。右上角「…」可以恢复绿冻。
 
-- **查看和搜索**　向上翻看更早的消息，点放大镜或按 `Ctrl+F` 搜索。按回车发送，`Shift+Enter` 换行。点输入框上方的笑脸可在光标处插入表情，第一排第四个是 😅「流汗黄豆」。桌宠和本机网页共用聊天记录及头像。已经使用过新版服务后，即使关闭 02，桌宠仍可只读查看该目录的记录。
+- **查看和搜索**　向上翻看更早的消息，点放大镜或按 `Ctrl+F`（Mac 用 `⌘F`）搜索。按回车发送，`Shift+Enter` 换行。点输入框上方的笑脸可在光标处插入表情，第一排第四个是 😅「流汗黄豆」。桌宠和本机网页共用聊天记录及头像。已经使用过新版服务后，即使关闭 02，桌宠仍可只读查看该目录的记录。
 - **关闭网页再打开**　不用开启日志。网页自动用 `localStorage` 保存最近最多 200 轮对话、草稿和头像。重新打开同一浏览器里的同一地址或同一文件即可恢复。双击打开的 HTML 只显示该文件的浏览器记录。无痕窗口关闭、清理网站数据或浏览器禁用存储时，浏览器副本可能丢失。已被旧版覆盖的对话无法补回。
 - **清空记录**　右上角「… → 清空聊天记录」需要确认。在本机聊天页或桌宠中清空会同步移除共享记录。单独文件页只能清空该浏览器副本。更换电脑前请关闭服务，备份下方的记忆目录。新记录保存在其中的 `chat_history.sqlite3`，首次会接回旧目录仍保留的完整问答。翻阅记录不会重新发给模型，清空记录也不会删除单独保存的偏好和短期上下文。
 
 ### 以后怎么开
 
-- **只想让她陪在桌面上**，直接双击 EXE。
-- **想聊天**，启动 `02-Chat.cmd` 和 EXE。也可以只开 02 和网页控制台。
-- **想听语音**，按下节安装一次，以后再开 `03-Voice.cmd`。关闭桌宠后若要停止后台服务，在对应窗口按 `Ctrl+C`。
+- **只想让她陪在桌面上**，直接双击桌宠应用。
+- **想聊天**，启动对应系统的 02 对话脚本和桌宠。也可以只开 02 和网页控制台。
+- **Windows 想听语音**，按下节安装一次，以后再开 `03-Voice.cmd`。关闭桌宠后若要停止后台服务，在对应窗口按 `Ctrl+C`。
 - **想换模型**，停止旧服务，重跑 01 再开 02。默认主回复和辅助任务共用同一模型，使用同一服务的不同模型时，可在配置文件里另填 `reply_model` 和 `aux_model`。
 
-**记忆与隐私**　首次使用会建立你自己的记忆。使用云端接口时，消息、相关记忆和人格上下文会交给你选的服务商，可能产生费用。迁移前关闭服务，按需备份 `vendor/Hzm-AI-Bot/user_memory/` 和 `bridge/mood_state.json`。换电脑后重新配置密钥。请勿分享已经使用过的整个文件夹。
+**记忆与隐私**　Windows 的数据目录是解压目录，Mac 的数据目录为 `~/Library/Application Support/HzmDesktopPet/`。下列路径相对于数据目录。`local/settings.json` 以明文保存接口密钥，请勿分享。首次使用会建立你自己的记忆。使用云端接口时，消息、相关记忆和人格上下文会交给你选的服务商，可能产生费用。迁移前关闭服务，按需备份 `vendor/Hzm-AI-Bot/user_memory/` 和 `bridge/mood_state.json`。换电脑后重新配置密钥。请勿分享已经使用过的整个文件夹。
 
 <details>
 <summary>开发者选项 · 为「潮汐」校准示例接入自定义聊天模块</summary>
@@ -233,6 +245,8 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 
 ### 语音回复
 
+以下安装步骤适用于 Windows。Mac 可连接自行准备的兼容本机语音服务（8766），无需语音也可使用文字聊天、动作和本地歌曲播放。
+
 1. 先让文字对话跑通。当前安装脚本面向 Windows、Python 3.11 x64 和支持 CUDA 12.8 的 NVIDIA 驱动。准备好 FFmpeg，在终端用 `ffmpeg -version` 检查它能否被找到。
 2. **首次**双击 `00-Voice-Setup.cmd`。它会建立独立的 `local/voice-env`，安装 PyTorch、GPT-SoVITS 及依赖，下载底模并检查两份微调权重。等两个文件都显示 `SHA256 OK`。若已经下载完整包，脚本会复用已有的微调权重。
 3. **日常**保留 `02-Chat.cmd` 运行，再双击 `03-Voice.cmd`。等 [语音状态](http://127.0.0.1:8766/health) 显示 `"ok": true`，在桌宠右键勾选「语音回复」，或到网页「对话」里检测语音。
@@ -245,12 +259,12 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | 现象 | 按顺序检查 |
 | --- | --- |
 | 找不到 EXE，或看见的是「潮汐」 | 从发布页选 `win64.zip` 并完整解压。灰泽满的网页在 `hazel/`，桌宠源码在 `hazel/desktop/` |
-| 没有 01、02 等脚本 | 检查下载的是不是旧版 v1.0。可以将 v1.3.0 解压到新目录，保留原有记忆备份 |
+| 没有 01、02 等脚本 | Mac 在解压目录的 `macos/` 中找 `.command` 文件。Windows 在解压目录找 `.cmd`，若是旧版 v1.0，请备份记忆再换新版 |
 | 双击脚本提示找不到 `py` | 检查 Python Launcher 和 3.11 是否已安装，重新打开终端运行 `py -3.11 --version` |
 | 下载依赖时报 TLS 或连接中断 | 确认可以访问 PyPI 和模型下载源，重试对应安装脚本。请保留证书校验 |
 | 文字一直没回复 | 先看 [8090 检索](http://127.0.0.1:8090/health)，再看 [8767 对话](http://127.0.0.1:8767/v1/health) 中的 `error`。401 常见于密钥有误，404 先查接口地址和模型名 |
 | 有文字，没声音 | 查看 [8766 语音](http://127.0.0.1:8766/health)，确认预热完成、语音回复已开启。显存不足时先释放显存，再重启 03 |
-| 提示 8767 已占用 | `02-Chat.cmd` 和 `04-Music.cmd` 共用此端口，二选一。02 已带歌单功能 |
+| 提示 8767 已占用 | 02 对话和 04 歌单脚本共用此端口，二选一。02 已带歌单功能 |
 | 输出画面空白 | 使用 8767 的控制页点「开启输出」，保持页面打开。先用「预览」确认画面，再核对浏览器源地址末尾有 `/stage` |
 
 ## 开发和测试
@@ -266,6 +280,7 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 | [desktop](desktop/README.md) | 「潮汐」校准示例，使用 8768 |
 | [hazel/desktop/](hazel/desktop/) | 灰泽满 Electron 桌宠、单行输入、快捷指令、F2 控制台、聊天窗口与本地歌单 |
 | [assistant_setup.py](assistant_setup.py) · [package_windows.py](package_windows.py) | 配置聊天、启动检索或歌单、校验权重与制作 Windows 包 |
+| [Mac 使用说明](macos/README.md) · [package_macos.py](package_macos.py) · [Mac 检查](.github/workflows/macos.yml) | 在 Apple 芯片与 Intel Mac 上分别构建和验证试用包 |
 | [Hzm-AI-Bot](vendor/Hzm-AI-Bot/UPSTREAM.md) | 对话核心、人格、语料和本地向量索引的版本及改动记录 |
 | [hazel/](hazel/README.md) | 灰泽满完整 Live2D 网页模型、分层源文件 `ui/` 与构建脚本 `build_ui.py` / `build_desktop.py` |
 | [bridge/](bridge/) | 本机 `8767` 桥接服务、VAD 情绪与心情系统、BGE 嵌入服务 |
@@ -275,9 +290,12 @@ python serve.py --bot-module my_local_core --user-id desktop-test
 
 ```sh
 python hazel/build_ui.py --check
+python hazel/build_desktop.py
 python hazel/build_desktop.py --check
 node tests/geometry.cjs
-node --test tests/desktop.cjs tests/window-layout.cjs tests/music-library.cjs tests/singer.cjs
+node tests/hat-geometry.cjs
+node tests/cream-geometry.cjs
+node --test tests/desktop.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs tests/music-library.cjs tests/singer.cjs
 python -m unittest discover -s tests -v
 ```
 
@@ -341,7 +359,7 @@ python -m unittest discover -s tests -v
 
 **临时听一首**，在网页点「♪ 翻唱」→「＋ 导入」选择本地音频。浏览器直接播放并驱动口型，重新打开页面后需要重新选择。
 
-**保存常用歌单**，把音频放进 `bridge/music/`，按 [歌单格式](docs/music.md) 写好 `bridge/covers_playlist.json`。桌宠在「唱歌」页点刷新就能看到。网页已启动 02 时，直接刷新 [网页控制台](http://127.0.0.1:8767/)。只想听歌，可单独开 `04-Music.cmd`。访问 [已识别曲目](http://127.0.0.1:8767/covers) 检查导入结果。预计算口型按曲目 ID 从 `bridge/covers_lipsync/` 读取。
+**保存常用歌单**，在上文的[数据目录](#以后怎么开)里，把音频放进 `bridge/music/`，按 [歌单格式](docs/music.md) 写好 `bridge/covers_playlist.json`。桌宠在「唱歌」页点刷新就能看到。网页已启动 02 时，直接刷新 [网页控制台](http://127.0.0.1:8767/)。只想听歌，Windows 单独开 `04-Music.cmd`，Mac 开 `macos/04-Music.command`。访问 [已识别曲目](http://127.0.0.1:8767/covers) 检查导入结果。预计算口型按曲目 ID 从 `bridge/covers_lipsync/` 读取。
 
 ### 6. 记忆检索与角色语料蒸馏
 

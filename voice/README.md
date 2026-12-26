@@ -2,6 +2,8 @@
 
 [返回桌宠安装](../README.md) · [中性试听](../docs/media/demo-neutral-ai.mp3) · [疑问句](../docs/media/demo-curious-ai.mp3) · [加强语气](../docs/media/demo-fierce-ai.mp3)
 
+本页的安装脚本面向 Windows x64 和 NVIDIA 显卡。Mac 试用包不含此安装环境，文字聊天与本地音乐功能可独立使用，详见 [Mac 使用说明](../macos/README.md)。
+
 语音是可选的 AI 合成。请勿将其作为真人发言传播。角色与录音的权利不随程序许可证转移，仅限非商用学习与技术演示，异议处理见 [第三方说明](../THIRD_PARTY.md)。
 
 ## 从零开始

@@ -18,7 +18,7 @@
 | --- | --- | --- |
 | [python-websockets/websockets](https://github.com/python-websockets/websockets/blob/52b100c233e58fd063a744d3eb0ad642ed2c10cc/LICENSE) | 用户安装的可选回环通信库 | BSD-3-Clause 允许非商用。再分发时保留声明与免责声明，未经许可不得以作者名义背书。 |
 | [MureasAm/Hzm-AI-Bot](https://github.com/MureasAm/Hzm-AI-Bot/tree/fd1ff932c6f31a272e8174e6d1ae1f027d4c3707) | 含 chatbot 和 persona 的适配版本，详见 [变更](vendor/Hzm-AI-Bot/UPSTREAM.md) | 保留 [MIT 版权与许可](vendor/Hzm-AI-Bot/LICENSE)，不附用户历史。 |
-| [Electron 45.8.2](https://github.com/electron/electron/blob/v45.8.2/LICENSE) | 透明桌宠、托管本地页面、原生菜单和鼠标坐标。Windows 整合包附带运行时和原许可文件。 | MIT 允许非商用。版权归 Electron contributors 和 GitHub Inc.。若分发运行时，应保留其 LICENSE，另核对随附的 LICENSES.chromium.html、编解码器等第三方条款。Git 源码不包含运行时。 |
+| [Electron 45.8.2](https://github.com/electron/electron/blob/v45.8.2/LICENSE) | 透明桌宠、托管本地页面、原生菜单和鼠标坐标。Windows 整合包和 Mac 试用包附带对应架构的运行时与原许可文件。Mac 应用的 `Contents/Resources/` 中保留 `LICENSE.electron.txt` 和 `LICENSES.chromium.html`。 | MIT 允许非商用。版权归 Electron contributors 和 GitHub Inc.。若分发运行时，应保留其 LICENSE，另核对随附的 LICENSES.chromium.html、编解码器等第三方条款。Git 源码不包含运行时。 |
 | [Playwright](https://github.com/microsoft/playwright/blob/ba4fc3602541909f603dd18c3eef8d82c4935b81/LICENSE) | 开发期间驱动浏览器检查界面与采集截图 | Apache-2.0 允许非商用。未打包浏览器或驱动，分发依赖时另查 NOTICE 和对应条款。 |
 
 ### 桌面安装依赖

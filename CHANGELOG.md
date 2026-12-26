@@ -2,6 +2,27 @@
 
 本页按时间倒序记录重要变更。早期没有标签的提交按开发阶段归档。下载见 [GitHub Releases](https://github.com/543nopanda/hzm-desktop-pet/releases)。
 
+## v1.4.0-beta.1 - 2026-12-26（Mac 分支试用，未正式发布）
+
+### 新增
+
+- 增加 Apple 芯片和 Intel 两种 macOS 桌宠包，包含离线桌宠、完整网页和可选的文字聊天、网页歌单脚本。菜单栏提供控制台、聊天记录、唱歌、视线追踪和窗口复位。
+- 在两种 Mac 上分别校验运行时、解压签名、桌宠窗口、唱歌和对话数据。通过检查后提供[试用分支构建下载](https://github.com/543nopanda/hzm-desktop-pet/actions?query=branch%3Afeat%2Fmacos-desktop)，保留 30 天。
+
+### 修复
+
+- 为 Intel Mac 选用兼容的 ONNX Runtime 依赖，修正对话界面中的启动提示，补齐新检出源码的桌宠生成步骤。
+
+### 变更
+
+- Mac 把个人配置、歌单、聊天记录和记忆保存在 `~/Library/Application Support/HzmDesktopPet/`。更换应用前请退出并备份该目录。Windows 保持原目录。
+- 试用包使用临时签名，未经 Apple 公证。Mac 不含 Windows NVIDIA 语音环境。网页、动作和本地音乐可离线运行。
+
+### 下载与升级
+
+- Windows 仍使用 [v1.3.0](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0)，无需重跑 `00-Voice-Setup.cmd` 或 `01-Setup.cmd`。
+- Mac 按[使用说明](macos/README.md)选择架构。只用桌宠无需运行设置脚本，首次使用文字对话请运行 `macos/01-Setup.command`，日常使用 `macos/02-Chat.command`。
+
 ## [v1.3.0](https://github.com/543nopanda/hzm-desktop-pet/releases/tag/v1.3.0) - 2026-12-23
 
 ### 新增

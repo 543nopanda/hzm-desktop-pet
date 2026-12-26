@@ -27,7 +27,7 @@ npm --prefix hazel/desktop start
 打包前先审查 Git 跟踪清单，使用干净的 Electron 45.8.2 Windows x64 解压目录。从 Git 工作副本运行以下命令，目标 ZIP 须不存在。省略最后的参数可在首次设置语音时再下载两份权重。
 
 ~~~powershell
-py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.3.0-win64.zip --with-weights
+py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.4.0-beta.1-win64.zip --with-weights
 ~~~
 
 按 F2 打开「桌面 → 微调大小」可设置 60% 到 200% 的缩放。测试时请区分 Windows 的显示缩放与角色自身的大小。完成上面的桌面构建和依赖安装后，可在仓库根目录测试 125% 显示缩放下的连续拖动、输入框、画布和控制台。
@@ -36,6 +36,35 @@ py -3.11 package_windows.py --electron local/electron --out hzm-desktop-pet-v1.3
 node --test tests/desktop.cjs tests/window-layout.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe tests/drag-native.cjs --self-test --force-device-scale-factor=1.25
 ~~~
+
+## macOS 构建
+
+直接试用请看 [Mac 使用说明](../macos/README.md)。从源码启动时，在仓库根目录使用 Python 3.11、Node.js 24 和 npm。普通预览不需要安装对话或语音依赖。
+
+```sh
+python3.11 hazel/build_ui.py
+python3.11 hazel/build_desktop.py
+npm --prefix hazel/desktop ci --ignore-scripts
+npm --prefix hazel/desktop run install-runtime
+npm --prefix hazel/desktop start
+```
+
+使用 Git 检出的干净副本制作试用包。先安装 Xcode 命令行工具，再从 [Electron 45.8.2](https://github.com/electron/electron/releases/tag/v45.8.2) 下载匹配本机的 darwin ZIP，保留原文件名并放到「下载」文件夹。在 Apple 芯片 Mac 用原生 arm64 终端，Intel Mac 在下方第一行改用 `arch=x64`。准备好上面生成的桌宠资源，输出文件应尚不存在。
+
+```sh
+arch=arm64
+python3.11 hazel/build_ui.py --check
+python3.11 hazel/build_desktop.py --check
+python3.11 package_macos.py --arch "$arch" \
+  --electron "$HOME/Downloads/electron-v45.8.2-darwin-$arch.zip" \
+  --out "$HOME/Downloads/hzm-desktop-pet-v1.4.0-beta.1-macos-$arch.zip"
+```
+
+[打包脚本](../package_macos.py) 对照官方 SHA-256 和项目版本，写入图标、应用名和应用标识，逐层进行本机临时签名，使用 `ditto` 保留应用内的符号链接。试用包未经 Apple 公证。保留创建时的 ZIP，重新压缩可能影响文件权限和签名。
+
+[Mac 检查](../.github/workflows/macos.yml) 在两种处理器上分别解压、核对签名和架构、启动桌宠、检查渲染、操作菜单并测试拖动和唱歌。服务检查使用临时用户目录和本机模拟的模型状态接口，验证配置、对话重启、离线历史和网页歌单。它不验证真实模型回答质量、云端权限、语音合成或从浏览器下载后的首次打开提示。
+
+Mac 版本的 01、02、04 启动脚本放在 `macos/`。程序和服务共用 `~/Library/Application Support/HzmDesktopPet/`，不向应用包写入记忆和歌单。对话依赖使用独立 Python 环境，Intel 版单独选择带 x86_64 预编译包的 ONNX Runtime。
 
 ## 桌宠唱歌
 
@@ -64,7 +93,7 @@ py -3.11 -B -m unittest discover -s tests -p test_conversation.py
 node --test tests/studio-history.cjs tests/chat-history.cjs
 ~~~
 
-双击 `hazel/preview/Hazel-chat.html` 可直接打开聊天窗口。浏览器按地址或文件路径缓存最近最多 200 轮完整问答和草稿。用同一份 `02-Chat.cmd` 启动的[本机网页](http://127.0.0.1:8767/#chat)与桌宠共享记录。关闭本机服务后，桌宠可以只读浏览该目录里已有的默认账号记录。模型仍用原来的上下文长度。
+双击 `hazel/preview/Hazel-chat.html` 可直接打开聊天窗口。浏览器按地址或文件路径缓存最近最多 200 轮完整问答和草稿。用同一份 02 对话脚本启动的[本机网页](http://127.0.0.1:8767/#chat)与桌宠共享记录。关闭本机服务后，桌宠可以只读浏览该目录里已有的默认账号记录。模型仍用原来的上下文长度。
 
 ## 奶油白裙
 
