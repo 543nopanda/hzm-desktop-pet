@@ -1048,15 +1048,24 @@ class AmadeusBridgeHandler(BaseHTTPRequestHandler):
 
     def do_POST(self) -> None:
         port = self.server.server_port
-        if (self.headers.get("Host") not in (f"127.0.0.1:{port}", f"localhost:{port}") or
-                self.headers.get("Origin") not in (None, "null", f"http://127.0.0.1:{port}", f"http://localhost:{port}")):
-            self._send_json(403, {"error": "Local requests only"})
-            return
-        path = self.path.split("?", 1)[0].rstrip("/") or "/"
         try:
             length = int(self.headers.get("Content-Length", "0") or 0)
         except ValueError:
             length = -1
+        if (self.headers.get("Host") not in (f"127.0.0.1:{port}", f"localhost:{port}") or
+                self.headers.get("Origin") not in (None, "null", f"http://127.0.0.1:{port}", f"http://localhost:{port}")):
+            self.close_connection = True
+            self._send_json(403, {"error": "Local requests only"})
+            # Windows can reset a socket closed with unread POST data, losing
+            # the 403. Discard one bounded read after replying. Never parse it.
+            if 0 < length <= 200000:
+                try:
+                    self.connection.settimeout(.1)
+                    self.rfile.read1(length)
+                except OSError:
+                    pass
+            return
+        path = self.path.split("?", 1)[0].rstrip("/") or "/"
         if not 0 <= length <= 200000:
             self._send_json(413, {"error": "Body too large"})
             return
