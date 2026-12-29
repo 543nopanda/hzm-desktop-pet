@@ -37,6 +37,19 @@ node --test tests/desktop.cjs tests/window-layout.cjs
 & .\hazel\desktop\node_modules\electron\dist\electron.exe tests/drag-native.cjs --self-test --force-device-scale-factor=1.25
 ~~~
 
+### 心情和鼠标穿透（开发版）
+
+右键人物或按 F2 进入「桌面」。默认显示心情值，开关会保存。桌宠与网页共用心情数据。快捷输入和独立聊天窗口从同一条回复读取分数，平时每 30 秒读取一次本机 `GET /mood`。隐藏数字时停止轮询。服务没启动时，桌宠只读本机默认账号的存档，沿用心情随时间回归的规则。没有存档时显示「—」。这项显示不会主动发起对话、朗读或表情请求。
+
+开启「点击穿透」后，人物和输入框让鼠标点到下方窗口，控制台和独立聊天窗仍可操作。用 Ctrl + Alt + P、托盘樱桃或再次打开程序恢复，快捷键冲突时控制台会提示可用的方式。穿透仅本次有效。普通模式下仍按人物轮廓判断可点击区域。
+
+在 Windows 上构建桌宠后，可从仓库根目录运行以下检查。测试使用独立窗口和模拟对话，不读写真实聊天记录。
+
+~~~powershell
+node --test tests/desktop-mood.cjs
+& .\hazel\desktop\node_modules\electron\dist\electron.exe tests/desktop-mood-native.cjs --self-test --test-mood
+~~~
+
 ## 桌宠唱歌
 
 桌宠与网页共用 `ui/vocal-gate.js` 的本地歌声检测。没有配套干声曲线时，以 40 毫秒为间隔读取中置和侧向频谱。检测器使用连续六帧的频谱统计量和十个隐藏单元，校准用的是本机对照曲目与合成信号。包内仅有通用数值系数，不含校准音频。暂停、拖动及切歌时重置检测，聊天语音仍使用独立的口型逻辑。
