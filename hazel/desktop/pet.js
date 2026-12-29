@@ -6,6 +6,33 @@
   const inputBox=document.getElementById('composer'),message=document.getElementById('message');
   const view=document.getElementById('live2d-canvas');
   const prompt=field.placeholder;
+  const mood=document.getElementById('mood'),score=document.getElementById('mood-score');
+  const levels={great:'心情超好',good:'心情不错',normal:'一般般',low:'有点小烦',bad:'心情不好'};
+  let clickThrough=false,passHint='';
+  function renderMood(value){
+    const ready=Number.isInteger(value?.score)&&value.score>=0&&value.score<=100;
+    const label=ready?(levels[value.level]||'心情')+' · '+value.score+'/100'+
+      (value.offline?'（按本机存档估算）':''):'心情暂不可用，等待本机对话服务';
+    score.textContent=ready?String(value.score):'—';
+    mood.dataset.level=ready?value.level:'unknown';
+    mood.title=label;
+    mood.setAttribute('aria-label',label);
+    if(ready)mood.setAttribute('aria-valuenow',String(value.score));
+    else mood.removeAttribute('aria-valuenow');
+  }
+  function fitPrompt(){
+    const available=inputBox.clientWidth-(mood.hidden?0:56)-53;
+    const compact=available<(clickThrough?126:105);
+    if(clickThrough)field.placeholder=compact?'已穿透':(passHint||'点击穿透中');
+    else field.placeholder=compact?'说点什么…':prompt;
+  }
+  function setPassThrough(enabled){
+    clickThrough=enabled;
+    if(enabled){release();field.blur();wheelTotal=0;}
+    inputBox.inert=enabled;fitPrompt();
+    prevHit=null;lastMask=-Infinity;
+    updateHit();
+  }
   const matte=document.createElement('canvas');
   const brush=matte.getContext('2d',{willReadFrequently:true});
   let silhouette=null,lastMask=-Infinity,prevHit=null,drag=false;
@@ -42,6 +69,7 @@
     silhouette=null;lastMask=-Infinity;
   }
   function hitTest(x,y){
+    if(clickThrough)return false;
     const r=inputBox.getBoundingClientRect();
     if(x>=r.left&&x<r.right&&y>=r.top&&y<r.bottom)return true;
     if(!silhouette||x<0||y<0||x>=portrait.clientWidth||y>=portrait.clientHeight-3)return false;
@@ -51,7 +79,7 @@
     return silhouette[i+3]>30;
   }
   function updateHit(){
-    const hit=drag||hitTest(cursor.x,cursor.y);
+    const hit=!clickThrough&&(drag||hitTest(cursor.x,cursor.y));
     if(prevHit!==hit){prevHit=hit;api.hit(hit);}
   }
   function point({x,y}){
@@ -92,7 +120,7 @@
       // Snapshot only this canvas while its WebGL buffer is valid. Small
       // transient alpha map, never a capture of the underlying screen.
       const inside=cursor.x>=0&&cursor.y>=0&&cursor.x<innerWidth&&cursor.y<innerHeight;
-      if(!silhouette||(!drag&&inside&&time-lastMask>110)){
+      if(!clickThrough&&(!silhouette||(!drag&&inside&&time-lastMask>110))){
         brush.clearRect(0,0,matte.width,matte.height);
         brush.drawImage(view,0,0,matte.width,matte.height);
         silhouette=brush.getImageData(0,0,matte.width,matte.height).data;
@@ -175,7 +203,7 @@
   field.addEventListener('blur',()=>{if(note&&!composition)showMessage();});
   field.addEventListener('input',()=>{
     hideMessage();
-    field.placeholder=prompt;
+    fitPrompt();
     if(note&&!composition)showMessage();
   });
   field.addEventListener('keydown',e=>{
@@ -243,7 +271,7 @@
   const send=async e=>{
     e.preventDefault();
     const text=field.value.trim();
-    if(!text||busy||composition||performance.now()-compositionEnd<60)return;
+    if(clickThrough||!text||busy||composition||performance.now()-compositionEnd<60)return;
     // If a reply arrived during editing, let the user read it without
     // overwriting or sending the draft. Enter again to send that draft.
     if(note&&note.kind!=='busy'){
@@ -278,6 +306,10 @@
   document.getElementById('open-chat').addEventListener('click',()=>api.conversation());
   api.onPointer(point);
   api.onCommand(({action,value})=>{
+    if(action==='mood')renderMood(value);
+    if(action==='showMood'){mood.hidden=!value;fitPrompt();updateHit();}
+    if(action==='clickThrough')setPassThrough(value);
+    if(action==='passHint'){passHint=value;fitPrompt();}
     if(action==='shortcut')directExpression(value,true);
     if(action==='conversation-reply'){
       const turn=++version;
@@ -304,11 +336,12 @@
     if(action==='tracking'){tracking=value;point(cursor);report();}
     if(action==='voice'){voiceOn=value;if(!voiceOn&&!singer.active)stopSound();}
     if(action==='stop'){singer.stop();model.endMotion();stopSound();hideMessage();notice='';report();}
-    if(action==='focus'){hideMessage();field.focus();}
+    if(action==='focus'&&!clickThrough){hideMessage();field.focus();}
   });
   window.addEventListener('beforeunload',()=>{version++;singer.stop();stopSound();});
   new ResizeObserver(requestResize).observe(portrait);
   window.addEventListener('resize',requestResize);
+  window.addEventListener('resize',fitPrompt);
   resize();
   model.init(view).then(()=>requestAnimationFrame(draw)).catch(error=>{
     console.error('Avatar initialization failed',error.name);

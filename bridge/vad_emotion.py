@@ -754,27 +754,116 @@ EXPR_REQUEST_ALIASES: list[tuple[tuple[str, ...], str]] = [
     (("常规风纪", "恢复正常", "回正", "中性", "neutral"), "neutral"),
 ]
 
+_APOLOGY_PATTERN = r"(对不起|抱歉|别生气|不要生气|原谅|哄哄|哄你|乖啦|乖哦|是我不好|我错了)"
 _MOOD_POSITIVE_RULES: list[tuple[str, float]] = [
-    (r"(对不起|抱歉|别生气|原谅|哄哄|哄你|乖啦|乖哦|是我不好)", 10.0),
+    (_APOLOGY_PATTERN, 10.0),
     (r"(最喜欢|好喜欢|爱你|超可爱|太可爱|好漂亮|真好看|好听|天才|真棒|好棒|厉害|夸夸)", 7.5),
     (r"(抱抱|摸摸|贴贴|蹭蹭|陪你|辛苦啦|辛苦了|晚安|早安|谢谢|感谢|开心)", 5.5),
     (r"(你好|嗨|嘿嘿|嘻嘻|哈哈|不错|挺好)", 2.0),
 ]
 
 _MOOD_NEGATIVE_RULES: list[tuple[str, float]] = [
-    (r"(滚|垃圾|废物|恶心|讨厌你|去死|闭嘴|傻逼|笨死了|蠢)", -11.0),
-    (r"(烦死|好烦|真烦|差评|难看|难听|太差|别吵|别烦|凶你|生气了|不理你)", -7.0),
-    (r"(笨蛋|傻瓜|菜|慢死|无聊|切[，,！!]|哼[！!]|才不要)", -3.0),
+    (r"(差评|别吵|别烦|凶你|不理你|生气了)", -7.0),
+    (r"(慢死|无聊|切[，,！!]|哼[！!]|才不要)", -3.0),
 ]
 
+# An isolated adjective is ambiguous in free-form chat. Only direct addresses,
+# standalone insults and dismissive commands can build a streak. In particular
+# "菜" and "滚" must not match 买菜 / 滚动 as isolated substrings.
+_HAZEL_NAME = r"(?:灰泽满|小满|满满|满酱|满桑|hazel)"
+_INSULT = re.compile(
+    rf"(?:{_HAZEL_NAME}[啊呀]?)?(?:我(?:觉得|看))?(?:你|妳|{_HAZEL_NAME})?"
+    r"(?:这(?:个?人|家伙))?"
+    r"(?:的?(?:声音|样子|态度|说话|唱歌|长得|唱得|说得|做得|画得|看起来))?"
+    r"(?:怎么|为什么|咋|也|还|简直|实在|又)?(?:真的是|真是|就是|是不是|是|这个|这|真的|真|也)?"
+    r"(?:太|很|好|这么|那么|最|特别|非常|超级|真|真是)?(?:个|一个|一只|一坨)?大?"
+    r"(?P<word>笨蛋|蠢货|蠢材|笨比|傻瓜|傻子|傻逼|傻比|sb|白痴|智障|坏蛋|坏女人|笨|傻|蠢|猪头|蠢猪|猪|"
+    r"垃圾(?:东西)?|废物|废柴|没有?用(?:的(?:东西|家伙|废物))?|没脑子|脑子有病|有病|恶心|丑八怪|丑|难听|难看|讨厌|惹人烦|"
+    r"烦人|烦|菜狗|菜鸡|菜|差劲|差|烂|无能|无聊|没意思|一无是处|让人失望|让人不舒服|"
+    r"(?:啥|什么)(?:都不会|也不是)|一点用(?:都|也)没有|就这点本事|烦不烦|笨又蠢|讨人厌)"
+    rf"(?:死|透|爆|极)?[了啦啊呀呢吧哇哦哈的诶哎嘛哼吗]*(?:你|{_HAZEL_NAME})?",
+    re.IGNORECASE,
+)
+_DISMISSAL = re.compile(
+    rf"(?:{_HAZEL_NAME})?(?:(?:我)?(?:真的?|真是)?(?:最|很|好|太|特别|非常|超级|越来越|有点|一点也)?"
+    rf"(?:讨厌|恨|烦|受够|不喜欢|不想理|不想再理)(?:死|透)?了?(?:你|{_HAZEL_NAME})|"
+    r"(?:你)?(?:赶紧|快|快点|能不能)?(?:给我)?(?:闭嘴|滚开|滚蛋|滚远点|滚出去|滚|离我远一?点|去死|别来?烦我|别吵|别这么烦|烦死我)"
+    r"|越看你越(?:觉得)?烦)(?:死|透)?[了啦啊呀呢吧哇哦哈的嘛]*", re.IGNORECASE,
+)
+_QUOTED_SPEECH = re.compile(r"""“[^“”]*”|「[^「」]*」|『[^『』]*』|"[^"]*"|‘[^‘’]*’|'[^']*'""")
+_REPORTED = re.compile(r"谁说|跟我读|复述|造句|例如|比如|你说自己|被骂|如果我说|开玩笑|才怪|(?:跟我|对我|告诉我)说|"
+                       r"(?:他|她|人家|别人|同事|朋友|有人)(?:刚才|刚刚|昨天|刚|曾经)?(?:跟我|对我)?(?:说|骂|讨厌)")
+_AFFECTION = re.compile(r"(?:小|可爱的?)(?:笨蛋|傻瓜|坏蛋|笨笨)|(?:笨蛋|傻瓜|坏蛋).{0,6}(?:可爱|喜欢|爱你)|"
+                        r"(?<!不)(?:喜欢|爱).{0,6}(?:笨蛋|傻瓜|坏蛋)|(?<!不)可爱")
+_OTHER_TOPIC = re.compile(r"(?:这|那|这个|那个|这部|那部|这首|那首|你的?|你推荐的)(?:件衣服|电影|歌|游戏|工作|视频|朋友)|"
+                          r"你(?:觉不觉得|觉得|知道我|会做菜|说的那)|陪我聊|我(?:感觉|觉得)?自己")
+# Asking how Hazel feels or whether she dislikes the speaker reverses the target.
+_FEELING_QUESTION = re.compile(
+    r"(?:讨厌|不喜欢|嫌弃|生气)我|(?<!别)(?<!别来)烦我(?:吗|么|了么)|你(?:是不是|现在|看上去|看起来|好像).{0,4}(?:不高兴|难过|心情|烦)"
+    r"|我知道你|你怎么了|你(?:今天|现在)?(?:很|好)?烦吗|你没(?:有)?让我失望"
+)
+_VOCATIVE = re.compile(rf"^{_HAZEL_NAME}[啊呀啦嘛~～\s]*[，,。！!、\s]+", re.IGNORECASE)
+_ADDRESSEE = re.compile(rf"你|妳|{_HAZEL_NAME}", re.IGNORECASE)
+_EDGE_SYMBOLS = re.compile(r"^\W+|\W+$")
+
+
 SCOLD_REQUEST_RE = re.compile(
-    r"(骂我|骂一下|骂一句|凶我|凶一下|来点凶的|炸毛|开麦骂|骂醒我|怼我|嫌弃我|骂得凶|给我骂|来句活了)"
+    r"骂我|骂一下|骂一句|凶我|凶一下|来点凶的|炸毛|开麦骂|骂醒我|怼我|嫌弃我|骂得凶|给我骂|来句活了"
+)
+_SCOLD_COMMAND = re.compile(
+    rf"(?:{_HAZEL_NAME})?(?:请|麻烦|求求|快|再|我想让|我想看|我想听|让|希望|想看)?(?:你|小满)?"
+    r"(?:能不能|能|可以|可不可以|给我|帮我|对我|来个|来一个|表演一下|试试|再|快|狠狠地?|开启|打开|切换到|进入){0,3}"
+    rf"(?:{SCOLD_REQUEST_RE.pattern})"
+    r"(?:一下|一句|几句|一顿|一个|一点|模式|给我看|试试|看看|行不行|好不好|可以吗){0,2}"
+    r"[呀吧吗嘛呗啊啦哦]*", re.IGNORECASE,
 )
 
 
 def detect_scold_request(text: str) -> bool:
-    """Detect when a user explicitly asks Hazel to scold or act cute-fierce."""
-    return bool(SCOLD_REQUEST_RE.search(str(text or "").strip()))
+    """Only an explicit request, not a quote or a complaint, forces a full reply."""
+    message = _QUOTED_SPEECH.sub("引用", str(text or ""))
+    if not SCOLD_REQUEST_RE.search(message) or _REPORTED.search(message):
+        return False
+    return bool(_SCOLD_COMMAND.fullmatch(re.sub(r"[\s,，。!！?？~～.]+", "", message)))
+
+
+def _protect_context(text: str) -> bool:
+    """Exclude reported, affectionate and negated speech before any escalation."""
+    return bool(
+        _FEELING_QUESTION.search(text) or SCOLD_REQUEST_RE.search(text)
+        or _REPORTED.search(text) or _AFFECTION.search(text)
+        or re.search(_APOLOGY_PATTERN, text) or re.search(
+            r"(?<!是)(?<!啥也)(?<!什么也)不是|不(?:会觉得|敢骂|觉得|认为|讨厌|嫌弃|笨|丑|傻|蠢|差|难听|难看)|"
+            r"(?<!烦)不烦|没(?:有)?(?:说|觉得|讨厌)|自己|是不是生气", text
+        )
+    )
+
+
+def _direct_insult_cost(text: str) -> float:
+    """Return one first-offence cost per message, independent of repetitions."""
+    other_topic = _OTHER_TOPIC.search(text)
+    for part in re.split(r"[，,。.!！?？;；\n~～…]+", _QUOTED_SPEECH.sub("引用", text)):
+        clause = _EDGE_SYMBOLS.sub("", re.sub(r"\s+", "", part))
+        if (other_topic or clause.startswith(("这", "那"))) and not _ADDRESSEE.search(clause):
+            continue
+        # An emphatic repetition in one send still counts as a single turn.
+        repeated = re.fullmatch(r"(笨蛋|坏蛋|傻瓜|废物|垃圾|讨厌你|滚)\1+", clause)
+        if repeated:
+            clause = repeated[1]
+        if _DISMISSAL.fullmatch(clause):
+            return 11.0
+        insult = _INSULT.fullmatch(clause)
+        if not insult:
+            continue
+        word = insult["word"]
+        if word in ("烦", "差", "菜", "无聊", "傻", "烂", "猪") and not _ADDRESSEE.search(clause):
+            continue
+        if word in ("笨蛋", "坏蛋", "傻瓜", "笨", "傻", "菜", "坏女人"):
+            return 3.0
+        if word in ("难看", "难听", "烦", "烦人", "讨厌", "无聊", "差", "差劲"):
+            return 7.0
+        return 11.0
+    return 0.0
 
 
 MOOD_SEMANTIC_ANCHORS: dict[str, tuple[float, str, list[str]]] = {
@@ -944,6 +1033,10 @@ class MoodEngine:
     BASELINE = 74.0
     DEFAULT_SCORE = 78.0
     DRIFT_HALF_LIFE_S = 1800.0  # 30 minutes
+    INSULT_GAP_S = 5 * 60
+    INSULT_TURNS = 3
+    MILD_TARGET = 22.0  # Inside the existing 14–28 band, with room for recovery.
+    HOSTILE_MIN_SIM = 0.68
 
     def __init__(self, state_file: Path | str | None = None, embed_base_url: str = "", embed_model: str = "BAAI/bge-small-zh-v1.5"):
         self._lock = threading.Lock()
@@ -1042,7 +1135,7 @@ class MoodEngine:
             }
             self._users[user_id] = rec
             return rec
-        score = float(rec.get("score", self.DEFAULT_SCORE))
+        score = float(rec.setdefault("score", self.DEFAULT_SCORE))
         last_ts = float(rec.get("ts", now))
         elapsed = max(0.0, now - last_ts)
         if elapsed > 1.0:
@@ -1096,31 +1189,63 @@ class MoodEngine:
             self._save()
             return self._format_snap(rec)
 
+    @staticmethod
+    def _clear_insults(rec: dict[str, Any]) -> None:
+        rec.pop("insult_count", None)
+        rec.pop("last_insult_at", None)
+
+    def _commit_mood(self, rec: dict[str, Any], score: float, reason: str, source: str) -> dict[str, Any]:
+        """Commit the score and its cause under the same lock as the streak."""
+        old = float(rec["score"])
+        rec["score"] = round(_clamp(score, 0.0, 100.0), 2)
+        rec["ts"] = time.time()
+        rec["reason"] = reason
+        rec["source"] = source
+        rec["last_delta"] = round(rec["score"] - old, 2)
+        self._save()
+        return self._format_snap(rec)
+
     def adjust(self, user_id: str = "default", *, delta: float | None = None,
                score: float | None = None, reason: str = "", source: str = "manual") -> dict[str, Any]:
         with self._lock:
             rec = self._ensure_user(user_id)
-            cur = float(rec.get("score", self.DEFAULT_SCORE))
-            if score is not None:
-                nxt = float(score)
-                actual_delta = nxt - cur
-            elif delta is not None:
-                nxt = cur + float(delta)
-                actual_delta = float(delta)
+            self._clear_insults(rec)
+            nxt = float(score) if score is not None else float(rec["score"]) + float(delta or 0)
+            return self._commit_mood(rec, nxt, reason, source)
+
+    def _apply_insult(self, user_id: str, cost: float) -> dict[str, Any]:
+        with self._lock:
+            rec = self._ensure_user(user_id)
+            # /mood refreshes rec["ts"] during drift. Only a new chat message
+            # can move this separate clock. Do not persist any message text.
+            now = time.time()
+            gap = now - float(rec.get("last_insult_at", 0))
+            count = int(rec.get("insult_count", 0)) if 0 <= gap <= self.INSULT_GAP_S else 0
+            count = min(count + 1, self.INSULT_TURNS)
+            rec.update(insult_count=count, last_insult_at=now)
+            current = float(rec["score"])
+            if count == 1:
+                reason = "被说得有点不开心" if cost >= 7 else "被怼了一下"
             else:
-                nxt = cur
-                actual_delta = 0.0
-            rec["score"] = round(_clamp(nxt, 0.0, 100.0), 2)
-            rec["ts"] = time.time()
-            if reason:
-                rec["reason"] = reason
-            rec["source"] = source
-            rec["last_delta"] = round(actual_delta, 2)
-            self._save()
-            return self._format_snap(rec)
+                # Split the remaining distance over turns two and three, so a
+                # full mood bar also reacts. Never raise an already low score.
+                remaining = max(1, self.INSULT_TURNS + 1 - count)
+                cost = max(11.0, cost, (current - self.MILD_TARGET) / remaining)
+                reason = "又被说了一次，有点委屈" if count == 2 else "连续被说了好几次"
+            return self._commit_mood(rec, current - cost, reason, "direct_insult")
 
     def update_from_user_message(self, user_msg: str, user_id: str = "default") -> dict[str, Any]:
         txt = str(user_msg or "").strip()
+        if not txt:
+            return self.snapshot(user_id)
+        protected = _protect_context(txt)
+        cost = 0.0 if protected else _direct_insult_cost(txt)
+        if cost:
+            return self._apply_insult(user_id, cost)
+        # Greeting her before describing a bad day is not about her.
+        addressed = _ADDRESSEE.search(_VOCATIVE.sub("", txt))
+        personal = (not protected and not _OTHER_TOPIC.search(txt) and not _QUOTED_SPEECH.search(txt)
+                    and bool(addressed or re.search(r"差评|才不要|哼[！!]|切[，,！!]", txt)))
         # Fan identity carries no sentiment. Keep genuine praise, criticism and
         # greetings in the rest of the message, even with a stale client.
         fan_context = bool(re.search(r"绿\s*冻|投\s*喂", txt))
@@ -1142,16 +1267,15 @@ class MoodEngine:
                 kw_reason = "收到暖心的话" if d >= 5.5 else "聊天很愉快"
                 break
         neg_d = 0.0
-        for pat, d in _MOOD_NEGATIVE_RULES:
+        for pat, d in (_MOOD_NEGATIVE_RULES if personal else ()):
             if re.search(pat, txt, re.IGNORECASE):
                 neg_d = min(neg_d, d)
                 break
+        if personal and re.search(r"你.{0,4}(?:难听|难看|太差|真烦|好烦)", txt):
+            neg_d = min(neg_d, -7.0)
         if neg_d < 0:
             kw_delta += neg_d
-            if abs(neg_d) >= 9:
-                kw_reason = "被说得有点不开心"
-            elif not kw_reason:
-                kw_reason = "被怼了一下"
+            kw_reason = "被怼了一下"
 
         # Local 8090 BGE semantic sentiment scoring (non-blocking graceful fallback)
         sem = None
@@ -1159,8 +1283,12 @@ class MoodEngine:
             with self._lock:
                 sem = self._score_message_bge(semantic_text)
 
+        if sem is not None and not personal and sem[0] in ("sarcasm_tease", "hostile_annoy"):
+            sem = None
         if sem is not None:
             sem_lbl, sem_d, sem_sim, sem_reason = sem
+            if sem_lbl == "hostile_annoy" and addressed and sem_sim >= self.HOSTILE_MIN_SIM:
+                return self._apply_insult(user_id, max(7.0, -sem_d))
             if sem_lbl in ("sarcasm_tease", "hostile_annoy") and sem_sim >= 0.62:
                 # High-confidence negative/sarcastic semantics override naive positive trap keywords
                 final_delta = min(sem_d, kw_delta) if kw_delta < 0 else sem_d
@@ -1197,6 +1325,7 @@ class MoodEngine:
         with self._lock:
             rec = self._ensure_user(user_id)
             score = float(rec.get("score", self.DEFAULT_SCORE))
+            self._clear_insults(rec)
             lvl, mood_lbl = mood_level_info(score)
             prob = accept_probability(score, key)
             accepted = (key == "neutral") or (prob > 0.0 and random.random() < prob)
@@ -1210,7 +1339,6 @@ class MoodEngine:
                     rec["reason"] = f"答应做了「{label}」"
                     rec["source"] = "expr_request"
                     rec["last_delta"] = round(d_acc, 2)
-                    self._save()
                 refusal_expr = key
                 if lvl == "great":
                     msg = f"好呀～心情超好，给你做「{label}」看！"
@@ -1236,7 +1364,7 @@ class MoodEngine:
                 rec["reason"] = f"拒绝了「{label}」"
                 rec["source"] = "expr_request"
                 rec["last_delta"] = -1.5
-                self._save()
+            self._save()
 
             return {
                 "accepted": accepted,

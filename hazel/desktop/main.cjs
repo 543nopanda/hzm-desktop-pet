@@ -1,5 +1,5 @@
 'use strict';
-const {app,BrowserWindow,Menu,screen,ipcMain,session,protocol,dialog}=require('electron');
+const {app,BrowserWindow,Menu,Tray,globalShortcut,screen,ipcMain,session,protocol,dialog}=require('electron');
 const fs=require('node:fs');
 const path=require('node:path');
 const {pathToFileURL}=require('node:url');
@@ -23,7 +23,7 @@ app.setPath('userData',path.join(app.getPath('appData'),profile));
 const config=path.join(app.getPath('userData'),'layout.json');
 app.enableSandbox();
 let win=null,watch=null,anchor=null,expressions=[],lastPoint='',forceHit=false,first=true;
-const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0,
+const settings={zoom:1,tracking:true,voice:false,top:true,glasses:0,showMood:true,clickThrough:false,
   singNext:true,singMic:true,singExpr:true,singVolume:.65,
   hair:'bob',outfit:'uniform',hat:fitting?3:0,ears:false,pin:false,shadow:true,blink:true,breath:true,
   view:572,sway:.36,physics:1,hairMotion:1,turn:25,loop:false,speed:1,quality:'balanced'};
@@ -58,7 +58,9 @@ function allowed(key,v){
   return typeof v==='boolean';
 }
 function syncPanel(){
-  if(panel&&!panel.isDestroyed())panel.webContents.send('panel:state',{settings,status,expressions,movements,fitting});
+  if(panel&&!panel.isDestroyed())panel.webContents.send('panel:state',{
+    settings,status,expressions,movements,fitting,controls:{key:recoveryKey,tray:!!recoveryTray}
+  });
 }
 // Electron 45 on Windows can leave a floating window without WS_EX_TOPMOST.
 function applyPin(target){
@@ -72,6 +74,61 @@ function bindPin(target){
   target.on('restore',refresh);
   refresh();
 }
+// Only the avatar is transparent to clicks. Keep other windows interactive.
+let recoveryTray=null,recoveryKey=false;
+const restoreKey='Control+Alt+P';
+function stopRecovery(){
+  if(recoveryKey){globalShortcut.unregister(restoreKey);recoveryKey=false;}
+  if(recoveryTray){recoveryTray.destroy();recoveryTray=null;}
+}
+function startRecovery(){
+  const restore=()=>setSetting('clickThrough',false);
+  try{recoveryKey=globalShortcut.register(restoreKey,restore);}catch(_){recoveryKey=false;}
+  try{
+    recoveryTray=new Tray(service.icon);
+    recoveryTray.setToolTip(title+' · 单击恢复鼠标操作'+(recoveryKey?' (Ctrl+Alt+P)':''));
+    recoveryTray.on('click',restore);
+    recoveryTray.setContextMenu(Menu.buildFromTemplate([
+      {label:'恢复鼠标操作',click:restore},
+      {label:'打开控制台',click:()=>togglePanel()},
+      {type:'separator'},{label:'退出'+title,click:()=>app.quit()}
+    ]));
+  }catch(_){
+    if(recoveryTray){recoveryTray.destroy();recoveryTray=null;}
+  }
+  // Reopening the app also restores input, even if a shortcut is occupied.
+}
+function changeClickThrough(enabled){
+  if(enabled)startRecovery();else stopRecovery();
+  anchor=null;hit=false;lastPoint='';
+  if(enabled&&win.isFocused())win.blur();
+  command('clickThrough',enabled);
+  if(enabled)command('passHint',recoveryKey?'Ctrl+Alt+P 恢复':recoveryTray?'点托盘樱桃恢复':'再开桌宠恢复');
+  applyHit();
+  point();
+}
+
+// A response to a slow background read must not replace a newer chat result.
+const moodEnabled=!testing||process.argv.includes('--test-mood');
+let moodWatch=null,moodRevision=0,moodPending=false;
+async function refreshMood(){
+  if(!settings.showMood||moodPending||!moodEnabled||!service.readMood)return;
+  moodPending=true;
+  const version=moodRevision;
+  let value=null;
+  try{value=await service.readMood();}catch(_){}
+  finally{moodPending=false;}
+  if(settings.showMood&&version===moodRevision)command('mood',value);
+}
+function watchMood(){
+  clearInterval(moodWatch);moodWatch=null;
+  command('showMood',settings.showMood);
+  if(!settings.showMood||!moodEnabled||!service.readMood)return;
+  void refreshMood();
+  moodWatch=setInterval(refreshMood,30000);
+  moodWatch.unref();
+}
+
 function setSetting(key,v){
   if(!allowed(key,v)||settings[key]===v)return;
   if(key==='view'&&v>=1000&&settings.outfit!=='cream')return;
@@ -81,7 +138,9 @@ function setSetting(key,v){
     if(key==='hat'&&v)settings.ears=false;
     if(key==='outfit'&&v==='uniform'&&settings.view>=1000)settings.view=730;
     settings[key]=v;
-    if(key==='top'){
+    if(key==='clickThrough')changeClickThrough(v);
+    else if(key==='showMood')watchMood();
+    else if(key==='top'){
       applyPin(win);
       applyPin(panel);
       applyPin(conversation);
@@ -128,7 +187,7 @@ function openConversation(){
   room.loadURL(conversationUrl).catch(()=>{if(!room.isDestroyed())room.close();});
 }
 function conversationControls(){
-  ipcMain.on('pet:conversation',e=>{if(valid(e))openConversation();});
+  ipcMain.on('pet:conversation',e=>{if(valid(e)&&!settings.clickThrough)openConversation();});
   ipcMain.on('conversation:window',(e,action)=>{
     if(!fromConversation(e))return;
     if(action==='minimize')conversation.minimize();
@@ -259,6 +318,8 @@ if(!testing&&!app.requestSingleInstanceLock())app.quit();
 else{
   app.on('second-instance',(_,argv)=>{
     if(!win||win.isDestroyed())return;
+    if(settings.clickThrough)setSetting('clickThrough',false);
+    if(testing)return;
     if(win.isMinimized())win.restore();
     win.show();applyPin(win);win.focus();
     if(argv.includes('--chat'))openConversation();
@@ -273,7 +334,7 @@ function initialBounds(){
   try{
     const saved=JSON.parse(fs.readFileSync(config,'utf8'));
     if(saved.hat===2)saved.hat=0;
-    for(const key of Object.keys(settings))if(allowed(key,saved[key]))settings[key]=saved[key];
+    for(const key of Object.keys(settings))if(key!=='clickThrough'&&allowed(key,saved[key]))settings[key]=saved[key];
     if(settings.hat)settings.ears=false;
     if(settings.outfit!=='cream'&&settings.view>=1000)settings.view=730;
     if(Number.isSafeInteger(saved.x)&&Number.isSafeInteger(saved.y)){
@@ -286,7 +347,7 @@ function initialBounds(){
 function saveLayout(){
   if(testing||!win||win.isDestroyed())return;
   const {x,y}=win.getBounds();
-  try{fs.writeFileSync(config,JSON.stringify({...settings,x,y}));}catch(_){}
+  try{fs.writeFileSync(config,JSON.stringify({...settings,clickThrough:false,x,y}));}catch(_){}
 }
 // Keep one bottom-centre reference for a sequence of zoom steps so
 // fractional rounding cannot make the window walk across the desktop.
@@ -339,7 +400,8 @@ function menu(){
     }))},
     ...(service.hasVoice?[option('语音回复','voice')]:[]),
     {label:'停止朗读',visible:service.hasVoice&&settings.voice,click:()=>command('stop')},
-    {type:'separator'},option('保持置顶','top'),
+    {type:'separator'},option('保持置顶','top'),option('显示心情值','showMood'),
+    option('点击穿透','clickThrough'),
     {label:'大小',submenu:[...scales.map(value=>({label:Math.round(value*100)+'%',type:'radio',
       checked:settings.zoom===value,click:()=>setSetting('zoom',value)})),
       {type:'separator'},
@@ -350,13 +412,14 @@ function menu(){
     {label:'回到屏幕右下角',click:home},
     {type:'separator'},{label:'退出'+title,click:()=>app.quit()}
   ];
-  forceHit=true;win.setIgnoreMouseEvents(false);
+  forceHit=true;applyHit();
   Menu.buildFromTemplate(items).popup({window:win,callback:()=>{forceHit=false;lastPoint='';applyHit();}});
 }
 let hit=false;
 function applyHit(){
   if(!win||win.isDestroyed())return;
-  if(hit||anchor||forceHit)win.setIgnoreMouseEvents(false);
+  if(settings.clickThrough)win.setIgnoreMouseEvents(true);
+  else if(hit||anchor||forceHit)win.setIgnoreMouseEvents(false);
   else win.setIgnoreMouseEvents(true,{forward:true});
 }
 function point(){
@@ -380,6 +443,7 @@ function ipc(){
       pair.every(v=>typeof v==='string'&&v.length<=26)).slice(0,32);
     command('configure',settings);command('glasses',settings.glasses);command('tracking',settings.tracking);
     if(service.hasVoice)command('voice',settings.voice);
+    watchMood();command('clickThrough',settings.clickThrough);
     if(process.argv.includes('--check-render'))command('check-render');
     if(panel){syncPanel();command('report',true);}
     if(!testing&&first){
@@ -398,9 +462,9 @@ function ipc(){
       fs.writeFileSync(path.join(app.getPath('userData'),'performance.json'),JSON.stringify(out));
     });
   }
-  ipcMain.on('pet:hit',(e,enabled)=>{if(valid(e)){hit=enabled===true;applyHit();}});
+  ipcMain.on('pet:hit',(e,enabled)=>{if(valid(e)&&!settings.clickThrough){hit=enabled===true;applyHit();}});
   ipcMain.on('pet:drag',(e,dragging)=>{
-    if(!valid(e))return;
+    if(!valid(e)||settings.clickThrough)return;
     if(dragging&&!anchor){
       const {x,y}=screen.getCursorScreenPoint(),[left,top]=win.getPosition();
       resizeOrigin=null;
@@ -411,18 +475,18 @@ function ipc(){
     }
     applyHit();
   });
-  ipcMain.on('pet:zoom',(e,direction)=>{if(valid(e))zoomStep(direction);});
+  ipcMain.on('pet:zoom',(e,direction)=>{if(valid(e)&&!settings.clickThrough)zoomStep(direction);});
   win.webContents.on('before-input-event',(e,key)=>{
-    if(key.type==='keyDown'&&key.control&&!key.alt&&['0','+','=','-'].includes(key.key)){
+    if(!settings.clickThrough&&key.type==='keyDown'&&key.control&&!key.alt&&['0','+','=','-'].includes(key.key)){
       e.preventDefault();
       zoomStep(key.key==='0'?0:key.key==='-'?-1:1);
     }
   });
-  ipcMain.on('pet:menu',e=>{if(valid(e))menu();});
+  ipcMain.on('pet:menu',e=>{if(valid(e)&&!settings.clickThrough)menu();});
   let busy=false;
   ipcMain.handle('pet:chat',async(e,input)=>{
     const room=fromConversation(e);
-    if((!room&&!valid(e))||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
+    if((!room&&(!valid(e)||settings.clickThrough))||typeof input!=='string'||!input.trim()||input.length>400)return {ok:false};
     if(busy)return {ok:false,error:'上一条消息还在等回复'};
     if(room&&/^[\/／]/.test(input.trim())){
       command('shortcut',input.trim());
@@ -432,6 +496,11 @@ function ipc(){
     try{
       const result=await service.ask(input.trim());
       if(result.ok){
+        moodRevision++;
+        if(settings.showMood){
+          if(result.mood)command('mood',result.mood);
+          else void refreshMood();
+        }
         if(room)command('conversation-reply',result);
         else if(conversation&&!conversation.isDestroyed())conversation.webContents.send('conversation:refresh');
       }
@@ -482,4 +551,4 @@ function start(){
   }
   win.loadURL(entry).catch(()=>app.quit());
 }
-app.on('before-quit',()=>{app.isQuitting=true;clearInterval(watch);service.close();});
+app.on('before-quit',()=>{app.isQuitting=true;clearInterval(watch);clearInterval(moodWatch);stopRecovery();service.close();});

@@ -50,8 +50,9 @@ jobs:
       - run: python hazel/build_ui.py --cream
       - run: python hazel/build_ui.py --cream --check
       - run: node --check tests/hazel-native.cjs
+      - run: node --check tests/desktop-mood-native.cjs
       - run: node --check tests/singing-native.cjs
-      - run: node --test tests/desktop.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs tests/music-library.cjs tests/singer.cjs
+      - run: node --test tests/desktop.cjs tests/desktop-mood.cjs tests/window-layout.cjs tests/studio-history.cjs tests/chat-history.cjs tests/music-library.cjs tests/singer.cjs
       - run: npm --prefix hazel/desktop ci --ignore-scripts
       - run: npm --prefix hazel/desktop run install-runtime
       - name: Check the window and canvas at 125% scaling
