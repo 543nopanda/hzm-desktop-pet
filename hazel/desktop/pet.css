@@ -18,9 +18,9 @@ body.loaded{opacity:1}
   box-shadow:0 2px 3px #16332e12,0 5px 14px #12232a22;overflow:hidden;border:1px solid #c4d4ce}
 #composer:focus-within{border-color:#609b89;box-shadow:0 0 0 2px #a0d9c966,0 6px 15px #102a3520}
 #composer[aria-busy=true]{border-color:#82a99c}
-#composer.pending::after{content:"";position:absolute;top:50%;right:11px;width:7px;height:7px;border-radius:50%;
+#composer.pending::after{content:"";position:absolute;top:50%;right:calc(11px + var(--mood-width));width:7px;height:7px;border-radius:50%;
   translate:0 -50%;background:#418674;pointer-events:none}
-#composer.pending input{padding-right:23px}
+#composer.pending #input{padding-right:calc(23px + var(--mood-width))}
 #message,input{font:inherit;color:var(--ink);width:100%;background:none;box-sizing:border-box}
 input{appearance:none;display:block;outline:none;line-height:1.5;padding:9px 16px;border:0;caret-color:#598e7e;user-select:text}
 input::placeholder{color:#687e7a}
@@ -37,3 +37,25 @@ input::placeholder{color:#687e7a}
 #message.error{color:#974144}
 #message.busy{color:var(--mint)}
 @media(max-width:285px){:root{font-size:13px}#composer{left:5%;width:90%}}
+/* Reserve a column for the score even when a reply wraps or the IME is active. */
+#composer{--mood-width:56px}
+#composer:has(#mood[hidden]){--mood-width:0px}
+#composer :is(input,#message){padding-right:calc(12px + var(--mood-width))}
+#mood{position:absolute;top:50%;transform:translateY(-50%);right:10px;z-index:2;display:flex;
+  align-items:center;justify-content:center;gap:4px;padding:0 7px;border-radius:14px;min-width:44px;
+  color:#8b394d;background:#ffedf0;line-height:23px;font-size:12px;font-weight:600;
+  font-variant-numeric:tabular-nums;cursor:default}
+#mood svg{width:14px;height:14px;fill:#e76880}
+#mood[data-level="normal"]{color:#825421;background:#fff1dc}
+#mood[data-level="normal"] svg{fill:#d38a39}
+#mood:is([data-level="low"],[data-level="bad"]){color:#635585;background:#eee9fa}
+#mood:is([data-level="low"],[data-level="bad"]) svg{fill:#937abd}
+#mood[data-level="unknown"]{background:#edf3f2;color:#5d726d}
+#mood[data-level="unknown"] svg{fill:#8caaa3}
+@media(max-width:240px){
+  #composer{--mood-width:48px}
+  #composer :is(input,#message){padding-left:36px}
+  #open-chat{left:2px}
+  #mood{right:8px;min-width:38px;gap:3px;padding:0 5px;font-size:11px;line-height:21px}
+  #mood svg{width:12px;height:12px}
+}

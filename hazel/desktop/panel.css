@@ -23,6 +23,7 @@ main{flex:1;padding:16px 18px;overflow-y:auto;scrollbar-width:thin;scrollbar-col
 #faces button[data-expr=neutral]{grid-column:1/-1}
 #motions{grid-template-columns:repeat(2,1fr);margin-bottom:10px}
 label{margin-top:12px;font-size:13px}
+#window .bar+.bar{margin-top:8px}
 .bar button{flex:1;font-size:13px;padding-inline:4px}
 #look h2{margin:10px 0 5px}
 #look h2:first-child{margin-top:0}

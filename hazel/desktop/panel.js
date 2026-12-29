@@ -59,8 +59,14 @@ for(const [key,text,max] of [['sway','身体摇摆',1],['physics','物理摆动'
   bar.onchange=()=>put(key,Number(bar.value));
   label.append(text,bar,out);one('#sliders').append(label);
 }
-api.subscribe(({settings,status,expressions,movements,fitting})=>{
+api.subscribe(({settings,status,expressions,movements,fitting,controls={}})=>{
   prefs=settings;
+  const hint=one('#pass-tip');
+  const restore=controls.tray?'单击托盘里的樱桃':'再打开一次桌宠';
+  const tip=settings.clickThrough?
+    '已穿透。'+(controls.key?'按 Ctrl + Alt + P 或':'')+restore+'即可恢复。':
+    '开启后可点击人物和输入框后面的窗口。再开一次桌宠即可恢复。';
+  if(hint.textContent!==tip)hint.textContent=tip;
   music.settings(settings);
   if(!built&&expressions.length){
     for(const [id,label] of expressions){
